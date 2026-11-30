@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -77,7 +78,8 @@ func (g *Gateway) readChannel(ctx context.Context, input contracts.Input) (contr
 	if err != nil {
 		return contracts.Result{}, fmt.Errorf("discord channel read: %w", err)
 	}
-	return contracts.DataResult(renderMessages(g.msgs, msgs)), nil
+	kept := slices.DeleteFunc(msgs, func(msg dctl.Message) bool { return operatorPost(msg, g.ownsAuthor) })
+	return contracts.DataResult(renderMessages(g.msgs, kept)), nil
 }
 
 func (g *Gateway) postChannel(ctx context.Context, in contracts.Input) (contracts.Result, error) {

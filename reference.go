@@ -30,7 +30,7 @@ func (r *router) reference(ctx context.Context, msg messageCreate) *dctl.Message
 		return nil
 	}
 	ref := msg.Referenced
-	if operatorOnly(*ref) {
+	if operatorPost(*ref, r.acl.owns) {
 		return nil
 	}
 	if carries(*ref) {
@@ -48,7 +48,7 @@ func (r *router) reference(ctx context.Context, msg messageCreate) *dctl.Message
 		r.log.Warn("read replied-to message failed", "err", err)
 		return nil
 	}
-	if got == nil || operatorOnly(*got) || !carries(*got) {
+	if got == nil || operatorPost(*got, r.acl.owns) || !carries(*got) {
 		return nil
 	}
 	return got

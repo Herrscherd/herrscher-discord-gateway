@@ -147,6 +147,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 
 	gateway.deletes = switchSetting(cfg.Get("message_deletes"), false)
 	gateway.selfID = appID
+	plat.selfID = appID
 
 	allowPath, err := allowStorePath()
 	if err != nil {
