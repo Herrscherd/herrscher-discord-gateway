@@ -27,11 +27,11 @@ func (g *Gateway) PostForOperator(ctx context.Context, conv contracts.Conversati
 	limit := g.voices.textLimit(conv.ID) - utf8.RuneCountInString(operatorOnlyMark)
 	var sent []string
 	for _, part := range splitText(text, limit) {
-		id, err := g.postOne(ctx, conv, operatorOnlyMark+part)
+		partID, err := g.postOne(ctx, conv, operatorOnlyMark+part)
 		if err != nil {
 			return contracts.MessageID(strings.Join(sent, operatorPartSeparator)), fmt.Errorf("discord operator post: %w", err)
 		}
-		sent = append(sent, string(id))
+		sent = append(sent, string(partID))
 	}
 	return contracts.MessageID(strings.Join(sent, operatorPartSeparator)), nil
 }
@@ -40,11 +40,11 @@ func (g *Gateway) PostForOperator(ctx context.Context, conv contracts.Conversati
 // satisfies contracts.OperatorPoster.
 func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conversation, msg contracts.MessageID) error {
 	var failed error
-	for id := range strings.SplitSeq(string(msg), operatorPartSeparator) {
-		if id == "" {
+	for partID := range strings.SplitSeq(string(msg), operatorPartSeparator) {
+		if partID == "" {
 			continue
 		}
-		if err := g.c.DeleteMessage(ctx, conv.ID, id); err != nil {
+		if err := g.c.DeleteMessage(ctx, conv.ID, partID); err != nil {
 			failed = errors.Join(failed, fmt.Errorf("discord operator withdraw: %w", err))
 		}
 	}
