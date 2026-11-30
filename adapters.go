@@ -144,6 +144,9 @@ func rawMessages(msgs []dctl.Message) []rawMsg {
 	out := make([]rawMsg, 0, len(msgs))
 	for i := range msgs {
 		msg := msgs[i]
+		if operatorOnly(msg) {
+			continue
+		}
 		atts := make([]contracts.Attachment, 0, len(msg.Attachments))
 		for _, attachment := range msg.Attachments {
 			atts = append(atts, contracts.Attachment{
