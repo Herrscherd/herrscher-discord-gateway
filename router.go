@@ -425,7 +425,7 @@ func (r *router) context(ctx context.Context, msg messageCreate) string {
 	var builder strings.Builder
 	for i := range msgs {
 		prev := msgs[i]
-		if prev.ID == msg.ID {
+		if prev.ID == msg.ID || operatorPost(prev, r.acl.owns) {
 			continue
 		}
 		if body := flattenLines(strings.TrimSpace(prev.Content)); body != "" {

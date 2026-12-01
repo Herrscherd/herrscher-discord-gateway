@@ -17,6 +17,15 @@ func (v voicedClient) Send(ctx context.Context, conv, content string) (*dctl.Mes
 	return discordClient{target.client}.Send(ctx, target.channel, text)
 }
 
+func (v voicedClient) SendOperatorOnly(ctx context.Context, conv, content string) (*dctl.Message, error) {
+	target := v.bots.at(conv)
+	text, err := target.frameOperator(content)
+	if err != nil {
+		return nil, err
+	}
+	return target.client.Messages().Send(ctx, target.channel, text)
+}
+
 func (v voicedClient) Reply(ctx context.Context, conv, replyTo, content string) (*dctl.Message, error) {
 	target := v.bots.at(conv)
 	text, err := target.frame(content)

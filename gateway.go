@@ -16,6 +16,7 @@ const gatewayKind = "discord"
 
 type client interface {
 	Send(ctx context.Context, channelID, content string) (*dctl.Message, error)
+	SendOperatorOnly(ctx context.Context, channelID, content string) (*dctl.Message, error)
 	Reply(ctx context.Context, channelID, replyTo, content string) (*dctl.Message, error)
 	SendFiles(ctx context.Context, channelID, content string, files []dctl.File) (*dctl.Message, error)
 	ReplyFiles(ctx context.Context, channelID, replyTo, content string, files []dctl.File) (*dctl.Message, error)
@@ -413,19 +414,23 @@ func (g *Gateway) Delete(ctx context.Context, channelID, messageID string) error
 type discordClient struct{ c *dctl.Client }
 
 func (d discordClient) Send(ctx context.Context, channelID, content string) (*dctl.Message, error) {
-	return d.c.Messages().Send(ctx, channelID, content)
+	return d.c.Messages().Send(ctx, channelID, withoutOperatorMark(content))
+}
+
+func (d discordClient) SendOperatorOnly(ctx context.Context, channelID, content string) (*dctl.Message, error) {
+	return d.c.Messages().Send(ctx, channelID, operatorOnlyMark+withoutOperatorMark(content))
 }
 
 func (d discordClient) Reply(ctx context.Context, channelID, replyTo, content string) (*dctl.Message, error) {
-	return d.c.Messages().Reply(ctx, channelID, replyTo, content)
+	return d.c.Messages().Reply(ctx, channelID, replyTo, withoutOperatorMark(content))
 }
 
 func (d discordClient) SendFiles(ctx context.Context, channelID, content string, files []dctl.File) (*dctl.Message, error) {
-	return d.c.Messages().SendFiles(ctx, channelID, content, files)
+	return d.c.Messages().SendFiles(ctx, channelID, withoutOperatorMark(content), files)
 }
 
 func (d discordClient) ReplyFiles(ctx context.Context, channelID, replyTo, content string, files []dctl.File) (*dctl.Message, error) {
-	return d.c.Messages().ReplyFiles(ctx, channelID, replyTo, content, files)
+	return d.c.Messages().ReplyFiles(ctx, channelID, replyTo, withoutOperatorMark(content), files)
 }
 
 func (d discordClient) React(ctx context.Context, channelID, messageID, emoji string) error {
@@ -437,7 +442,7 @@ func (d discordClient) Unreact(ctx context.Context, channelID, messageID, emoji 
 }
 
 func (d discordClient) SendSelectMenu(ctx context.Context, channelID, replyTo, content, customID string, options []dctl.SelectOption) (*dctl.Message, error) {
-	return d.c.Components().SendSelectMenu(ctx, channelID, replyTo, content, customID, options)
+	return d.c.Components().SendSelectMenu(ctx, channelID, replyTo, withoutOperatorMark(content), customID, options)
 }
 
 func (d discordClient) ReadMessages(ctx context.Context, channelID string, limit int, after string) ([]dctl.Message, error) {
@@ -475,7 +480,7 @@ func (d discordClient) AddThreadMember(ctx context.Context, threadID, userID str
 }
 
 func (d discordClient) EditMessage(ctx context.Context, channelID, messageID, content string) (*dctl.Message, error) {
-	return d.c.Messages().Edit(ctx, channelID, messageID, content)
+	return d.c.Messages().Edit(ctx, channelID, messageID, withoutOperatorMark(content))
 }
 
 func (d discordClient) DeleteMessage(ctx context.Context, channelID, messageID string) error {

@@ -56,7 +56,7 @@ func (a *ChannelAdmin) CreateUnder(ctx context.Context, parentID, name string) (
 // a thread.
 func (a *ChannelAdmin) ForumPost(ctx context.Context, forumID, name, content string) (string, error) {
 	target := a.bots.at(forumID)
-	post, err := target.client.Threads().ForumPost(ctx, target.channel, name, content)
+	post, err := target.client.Threads().ForumPost(ctx, target.channel, name, withoutOperatorMark(content))
 	if err != nil {
 		return "", fmt.Errorf("discord forum post: %w", err)
 	}
@@ -97,9 +97,10 @@ func (a *ChannelAdmin) ChannelRef(id string) string { return "<#" + id + ">" }
 // contracts.ChannelReader and contracts.MenuRouter (the consumer's read/
 // channel-bootstrap/reaction/status/routed-menu surface).
 type Platform struct {
-	bots  *voiceBots
-	sinks *sinks
-	binds *bindStore
+	bots   *voiceBots
+	sinks  *sinks
+	binds  *bindStore
+	selfID string
 }
 
 type rawMsg struct {
@@ -140,10 +141,13 @@ func (p *Platform) EnsureChannel(ctx context.Context, parentID, name string) (co
 	return contracts.Channel{ID: channel.ID, Name: channel.Name}, nil
 }
 
-func rawMessages(msgs []dctl.Message) []rawMsg {
+func rawMessages(msgs []dctl.Message, owns func(userID string) bool) []rawMsg {
 	out := make([]rawMsg, 0, len(msgs))
 	for i := range msgs {
 		msg := msgs[i]
+		if operatorPost(msg, owns) {
+			continue
+		}
 		atts := make([]contracts.Attachment, 0, len(msg.Attachments))
 		for _, attachment := range msg.Attachments {
 			atts = append(atts, contracts.Attachment{
@@ -183,7 +187,7 @@ func (p *Platform) Read(ctx context.Context, channelID string, limit int, after 
 	if err != nil {
 		return nil, fmt.Errorf("discord read: %w", err)
 	}
-	raws := rawMessages(msgs)
+	raws := rawMessages(msgs, p.ownsAuthor)
 	for idx := range raws {
 		if raws[idx].msg.ChannelID == target.channel {
 			raws[idx].msg.ChannelID = channelID

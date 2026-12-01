@@ -147,7 +147,7 @@ func (s speaker) limit() int {
 }
 
 func (s speaker) frame(content string) (string, error) {
-	text := s.header + content
+	text := s.header + withoutOperatorMark(content)
 	if n := utf8.RuneCountInString(text); n > gatewayMaxLen {
 		return "", fmt.Errorf("%w: %d characters, the limit is %d", errTooLong, n, gatewayMaxLen)
 	}

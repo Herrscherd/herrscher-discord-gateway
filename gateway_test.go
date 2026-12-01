@@ -71,6 +71,10 @@ func (f *fakeClient) Send(_ context.Context, ch, content string) (*dctl.Message,
 	return &dctl.Message{ID: "m1"}, nil
 }
 
+func (f *fakeClient) SendOperatorOnly(ctx context.Context, ch, content string) (*dctl.Message, error) {
+	return f.Send(ctx, ch, operatorOnlyMark+content)
+}
+
 func (f *fakeClient) Reply(_ context.Context, ch, to, content string) (*dctl.Message, error) {
 	f.replied = append(f.replied, outReply{ch, to, content})
 	f.trace = append(f.trace, fmt.Sprintf("reply %s %s %q", ch, to, content))
