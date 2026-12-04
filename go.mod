@@ -6,11 +6,11 @@ toolchain go1.27.4
 
 require (
 	github.com/Herrscherd/dctl v1.11.0
-	github.com/Herrscherd/herrscher-contracts v0.54.0
+	github.com/Herrscherd/herrscher-contracts v0.58.0
 	github.com/coder/websocket v1.8.15
 )
 
 require (
 	github.com/nicksnyder/go-i18n/v2 v2.7.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 )
