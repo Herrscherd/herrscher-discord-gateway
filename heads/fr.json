@@ -425,6 +425,36 @@
     "other": "ℹ️"
   },
   {
+    "id": "session.banner.no_repo_worktree",
+    "description": "Tête de la notice : la bannière d'une nouvelle session sans projet, dans son propre arbre de travail",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_worktree_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session sans projet, dans son propre arbre de travail, avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_shared",
+    "description": "Tête de la notice : la bannière d'une nouvelle session partagée sans projet",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_shared_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session partagée sans projet, avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_not_git",
+    "description": "Tête de la notice : la bannière d'une nouvelle session sans projet, hors dépôt git",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_not_git_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session sans projet, hors dépôt git, avec un modèle",
+    "other": "ℹ️"
+  },
+  {
     "id": "session.mcp_profile",
     "description": "Tête de la notice : la notice du profil MCP appliqué à une session",
     "other": "ℹ️"

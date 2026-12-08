@@ -425,6 +425,36 @@
     "other": "ℹ️"
   },
   {
+    "id": "session.banner.no_repo_worktree",
+    "description": "Head of the notice that the banner of a new session with no project, in its own worktree",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_worktree_model",
+    "description": "Head of the notice that the banner of a new session with no project, in its own worktree with a model",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_shared",
+    "description": "Head of the notice that the banner of a new shared session with no project",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_shared_model",
+    "description": "Head of the notice that the banner of a new shared session with no project and a model",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_not_git",
+    "description": "Head of the notice that the banner of a new session with no project, outside a git repository",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_not_git_model",
+    "description": "Head of the notice that the banner of a new session with no project, outside a git repository, with a model",
+    "other": "ℹ️"
+  },
+  {
     "id": "session.mcp_profile",
     "description": "Head of the notice that the notice of the MCP profile a session applied",
     "other": "ℹ️"

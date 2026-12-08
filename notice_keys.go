@@ -164,6 +164,18 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.session.banner.worktree", params), true
 	case contracts.CodeSessionBannerWorktreeModel:
 		return m.sayIn(lang, "discord.notice.session.banner.worktree_model", params), true
+	case contracts.CodeSessionBannerNoRepoWorktree:
+		return m.sayIn(lang, "discord.notice.session.banner.no_repo_worktree", params), true
+	case contracts.CodeSessionBannerNoRepoWorktreeModel:
+		return m.sayIn(lang, "discord.notice.session.banner.no_repo_worktree_model", params), true
+	case contracts.CodeSessionBannerNoRepoShared:
+		return m.sayIn(lang, "discord.notice.session.banner.no_repo_shared", params), true
+	case contracts.CodeSessionBannerNoRepoSharedModel:
+		return m.sayIn(lang, "discord.notice.session.banner.no_repo_shared_model", params), true
+	case contracts.CodeSessionBannerNoRepoNotGit:
+		return m.sayIn(lang, "discord.notice.session.banner.no_repo_not_git", params), true
+	case contracts.CodeSessionBannerNoRepoNotGitModel:
+		return m.sayIn(lang, "discord.notice.session.banner.no_repo_not_git_model", params), true
 	case contracts.CodeSessionBaseIgnored:
 		return m.sayIn(lang, "discord.notice.session.base_ignored", params), true
 	case contracts.CodeSessionBaseIgnoredShared:
