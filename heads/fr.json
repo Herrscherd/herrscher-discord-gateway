@@ -535,6 +535,21 @@
     "other": "⚠️"
   },
   {
+    "id": "connector.notice",
+    "description": "En-tête d'un message qu'un connecteur a écrit pour l'opérateur",
+    "other": "💬"
+  },
+  {
+    "id": "selftools.connector_withdraw_stuck",
+    "description": "Tête de la notice : le rappel d'une instance de connecteur n'a pas pu être retiré",
+    "other": "⚠️"
+  },
+  {
+    "id": "selftools.ledger_post_undrawn",
+    "description": "Tête de la notice : un message pour l'opérateur d'un connecteur n'a pas pu être retiré",
+    "other": "⚠️"
+  },
+  {
     "id": "selftools.connector_add_requested",
     "description": "Tête de la notice : la session demande d'ajouter un connecteur",
     "other": "🔑"

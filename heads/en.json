@@ -535,6 +535,21 @@
     "other": "⚠️"
   },
   {
+    "id": "connector.notice",
+    "description": "Header of a message a connector wrote for the operator",
+    "other": "💬"
+  },
+  {
+    "id": "selftools.connector_withdraw_stuck",
+    "description": "Head of the notice that the reminder of a connector instance could not be withdrawn",
+    "other": "⚠️"
+  },
+  {
+    "id": "selftools.ledger_post_undrawn",
+    "description": "Head of the notice that a post for the operator of a connector could not be withdrawn",
+    "other": "⚠️"
+  },
+  {
     "id": "selftools.connector_add_requested",
     "description": "Head of the notice that the session asks to add a connector",
     "other": "🔑"

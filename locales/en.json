@@ -1079,6 +1079,21 @@
     "id": "discord.notice.selftools.ledger_unreadable"
   },
   {
+    "description": "A connector wrote a message for the operator, Text is that message in the operator language, shown as is",
+    "other": "{{.Text}}",
+    "id": "discord.notice.connector.notice"
+  },
+  {
+    "description": "A reminder for an instance of a connector family could not be withdrawn after several refusals, so it stays visible, Family names the family and Instance the instance",
+    "other": "herrscher: the reminder of the {{.Instance}} instance of the {{.Family}} connector could not be withdrawn after several refusals, so it stays visible and is not posted again.",
+    "id": "discord.notice.selftools.connector_withdraw_stuck"
+  },
+  {
+    "description": "A post for the operator of a connector family could not be withdrawn after repeated refusals and the ledger no longer tracks it, Family names the family",
+    "other": "herrscher: a post for the operator of the {{.Family}} connector could not be withdrawn after repeated refusals; the ledger no longer tracks it.",
+    "id": "discord.notice.selftools.ledger_post_undrawn"
+  },
+  {
     "description": "A sign in link was sent to the operator but its entry in the ledger of posts could not be written",
     "other": "herrscher: the sign in link was sent to the operator, but its entry in the ledger of posts could not be written. It is withdrawn when this sign in ends, but not after a restart: check its conversation by hand if the sign in fails.",
     "id": "discord.notice.selftools.link_unrecorded"

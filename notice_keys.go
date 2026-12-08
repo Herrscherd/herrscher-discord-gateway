@@ -140,6 +140,12 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.selftools.failed_steward", params), true
 	case contracts.CodeSelfToolsLedgerUnreadable:
 		return m.sayIn(lang, "discord.notice.selftools.ledger_unreadable", params), true
+	case contracts.CodeConnectorNotice:
+		return m.sayIn(lang, "discord.notice.connector.notice", params), true
+	case contracts.CodeSelfToolsConnectorWithdrawStuck:
+		return m.sayIn(lang, "discord.notice.selftools.connector_withdraw_stuck", params), true
+	case contracts.CodeSelfToolsLedgerPostUndrawn:
+		return m.sayIn(lang, "discord.notice.selftools.ledger_post_undrawn", params), true
 	case contracts.CodeSelfToolsLinkUnrecorded:
 		return m.sayIn(lang, "discord.notice.selftools.link_unrecorded", params), true
 	case contracts.CodeSelfToolsRanAsked:

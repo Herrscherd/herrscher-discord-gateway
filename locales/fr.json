@@ -1080,6 +1080,21 @@
     "id": "discord.notice.selftools.ledger_unreadable"
   },
   {
+    "description": "Un connecteur a écrit un message pour l'opérateur, Text est ce message dans la langue de l'opérateur, affiché tel quel",
+    "other": "{{.Text}}",
+    "id": "discord.notice.connector.notice"
+  },
+  {
+    "description": "Un rappel d'une instance d'une famille de connecteurs n'a pas pu être retiré après plusieurs refus, il reste donc visible, Family nomme la famille et Instance l'instance",
+    "other": "herrscher : le rappel de l'instance {{.Instance}} du connecteur {{.Family}} n'a pas pu être retiré après plusieurs refus ; il reste visible et n'est pas reposté.",
+    "id": "discord.notice.selftools.connector_withdraw_stuck"
+  },
+  {
+    "description": "Un message pour l'opérateur d'une famille de connecteurs n'a pas pu être retiré après des refus répétés, et le registre ne le suit plus, Family nomme la famille",
+    "other": "herrscher : un message pour l'opérateur du connecteur {{.Family}} n'a pas pu être retiré après des refus répétés ; le registre ne le suit plus.",
+    "id": "discord.notice.selftools.ledger_post_undrawn"
+  },
+  {
     "description": "A sign in link was sent to the operator but its entry in the ledger of posts could not be written",
     "other": "herrscher : le lien de connexion a été envoyé à l'opérateur, mais son entrée dans le registre des messages n'a pas pu être écrite. Il sera retiré à la fin de cette connexion, mais pas après une relance : vérifiez sa conversation à la main si la connexion échoue.",
     "id": "discord.notice.selftools.link_unrecorded"
