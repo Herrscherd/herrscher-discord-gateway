@@ -132,6 +132,7 @@ func declaredMessages() map[string][]string {
 		"discord.progress.interrupted":                     {},
 		"discord.progress.actions":                         {"Count"},
 		"discord.notice.unexpected":                        {},
+		"discord.notice.render_failed":                     {},
 		"discord.notice.session.not_found":                 {"Name"},
 		"discord.notice.session.exists":                    {"Name"},
 		"discord.notice.agent.unknown":                     {"Name"},
@@ -188,7 +189,7 @@ func declaredMessages() map[string][]string {
 		"discord.notice.turn.mcp_signin_required":          {"Name", "Command"},
 		"discord.notice.turn.mcp_signin_expired":           {"Names"},
 		"discord.notice.turn.token_ceiling":                {"Spent", "Margin"},
-		"discord.notice.connector.sign_in":                 {"Family", "Instance", "Kind", "Link", "Note"},
+		"discord.notice.connector.sign_in":                 {"Family", "Instance", "Kind", "Link"},
 		"discord.notice.connector.sign_in_oauth":           {"Family", "Instance", "Kind", "Link"},
 		"discord.notice.connector.sign_in_link_stays":      {"Family", "Instance"},
 		"discord.notice.connector.reconnect":               {"Family", "Instance", "Kind"},
@@ -733,8 +734,8 @@ func TestNotifyPostsFallbackAndReturnsRenderError(t *testing.T) {
 	if !errors.Is(err, contracts.ErrNoticeFallbackPosted) {
 		t.Fatalf("Notify returned %v, want ErrNoticeFallbackPosted so the host never retries", err)
 	}
-	if len(f.sent) != 1 || !strings.Contains(f.sent[0].content, "```") {
-		t.Fatalf("sent %+v, want one fallback block", f.sent)
+	if want := g.msgs.catalogText(i18n.English, renderFailedKey); len(f.sent) != 1 || !strings.Contains(f.sent[0].content, want) {
+		t.Fatalf("sent %+v, want the localized failure text %q", f.sent, want)
 	}
 }
 
@@ -992,5 +993,24 @@ func TestLocaleRootRejectsPathsOutsideTheLocales(t *testing.T) {
 		if !errors.Is(err, fs.ErrInvalid) {
 			t.Fatalf("Open(%q) error = %v, want fs.ErrInvalid", name, err)
 		}
+	}
+}
+
+func TestRenderFailureShowsLocalizedTextAndLogsTheDetail(t *testing.T) {
+	var logged bytes.Buffer
+	msgs := testMessages()
+	msgs.log = bufferLog(&logged)
+	const goError = "template: notice:1:2: executing \"notice\" at <.Missing>: can't evaluate field Missing"
+	for _, lang := range []i18n.Language{i18n.English, i18n.French} {
+		got := msgs.renderFailed(lang, contracts.Notice{Code: contracts.CodeSessionBannerShared}, errors.New(goError))
+		if strings.Contains(got, goError) || strings.Contains(got, "template:") {
+			t.Errorf("%v: the Go error must not reach the channel, got %q", lang, got)
+		}
+		if want := msgs.catalogText(lang, renderFailedKey); got != want {
+			t.Errorf("%v: got %q, want the localized failure text %q", lang, got, want)
+		}
+	}
+	if !strings.Contains(logged.String(), "Missing") {
+		t.Errorf("the render error must be logged, got %q", logged.String())
 	}
 }

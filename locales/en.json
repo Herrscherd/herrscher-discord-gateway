@@ -337,6 +337,11 @@
     "other": "the error carries no detail"
   },
   {
+    "id": "discord.notice.render_failed",
+    "description": "Replaces the text of a notice that the gateway could not render, the technical detail goes to the logs",
+    "other": "the notice could not be rendered, its technical detail is in the operator's logs"
+  },
+  {
     "id": "discord.channel.unknown",
     "description": "Stands for a channel whose id is empty",
     "other": "an unknown channel"
@@ -1024,8 +1029,8 @@
     "id": "discord.notice.turn.token_ceiling"
   },
   {
-    "description": "A session asked to connect an instance and the operator must sign in at the link; Note is the connector's own text",
-    "other": "herrscher: the session asks to connect {{.Kind}} as the {{.Family}} {{.Instance}}, and you allowed it. {{.Note}} Then sign in at {{.Link}}. The session never sees this link nor the token.",
+    "description": "A session asked to connect an instance and the operator must sign in at the link",
+    "other": "herrscher: the session asks to connect {{.Kind}} as the {{.Family}} {{.Instance}}, and you allowed it. Then sign in at {{.Link}}. The session never sees this link nor the token.",
     "id": "discord.notice.connector.sign_in"
   },
   {

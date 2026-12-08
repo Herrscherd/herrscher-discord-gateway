@@ -16,7 +16,7 @@ func postedForOperator(t *testing.T) dctl.Message {
 	t.Helper()
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
-	if _, err := g.PostNoticeForOperator(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, i18n.English, signInNotice("to sign in")); err != nil {
+	if _, err := g.PostNoticeForOperator(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, i18n.English, signInNotice("box")); err != nil {
 		t.Fatalf("PostNoticeForOperator: %v", err)
 	}
 	if len(f.sent) != 1 || !strings.Contains(f.sent[0].content, secretLink) || !strings.HasPrefix(f.sent[0].content, operatorOnlyMark) {
@@ -122,12 +122,11 @@ func TestChannelReadLeavesOperatorPostsOut(t *testing.T) {
 	}
 }
 
-func signInNotice(note string) contracts.Notice {
+func signInNotice(instance string) contracts.Notice {
 	return contracts.Notice{Code: contracts.CodeConnectorSignIn, Args: []contracts.Arg{
 		contracts.Text("Family", "mail"),
-		contracts.Text("Instance", "box"),
+		contracts.Text("Instance", instance),
 		contracts.Text("Kind", "typed"),
 		contracts.Text("Link", secretLink),
-		contracts.Text("Note", note),
 	}}
 }

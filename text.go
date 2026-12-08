@@ -27,6 +27,7 @@ const (
 	channelMentionFormat = "<#%s>"
 	unexpectedKey        = "discord.notice.unexpected"
 	noDetailKey          = "discord.notice.no_detail"
+	renderFailedKey      = "discord.notice.render_failed"
 	unknownChannelKey    = "discord.channel.unknown"
 )
 
@@ -121,7 +122,7 @@ func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) string
 
 func (m messages) renderFailed(lang i18n.Language, notice contracts.Notice, err error) string {
 	m.log.Warn("notice not rendered", "code", notice.Code.Key(), "err", err)
-	return m.unexpectedDetail(lang, err.Error())
+	return m.catalogText(lang, renderFailedKey)
 }
 
 func (m messages) unexpected(lang i18n.Language, notice contracts.Notice) string {

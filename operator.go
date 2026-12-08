@@ -19,13 +19,7 @@ const (
 
 var _ contracts.OperatorPoster = (*Gateway)(nil)
 
-// PostNoticeForOperator posts notice, rendered in lang, into conv for the
-// operator alone: every part
-// carries a mark, which every other outgoing text has stripped, so a message of
-// the gateway's own bots that carries it is left out of the channel context
-// and the quoted reply of every turn, out of what Read returns and out of
-// channel read. The id it returns names every part, for WithdrawForOperator.
-// It satisfies contracts.OperatorPoster.
+// PostNoticeForOperator posts notice in lang into conv for the operator alone, every part marked so it stays out of the channel context.
 func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
 	text, err := g.msgs.notice(g.msgs.resolve(g.langs.pick(conv.ID, lang)), notice)
 	if err != nil {
@@ -43,8 +37,7 @@ func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conv
 	return contracts.MessageID(strings.Join(sent, operatorPartSeparator)), nil
 }
 
-// WithdrawForOperator deletes every part of a post PostNoticeForOperator made. It
-// satisfies contracts.OperatorPoster.
+// WithdrawForOperator deletes every part of a post made by PostNoticeForOperator.
 func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conversation, msg contracts.MessageID) error {
 	var failed error
 	for partID := range strings.SplitSeq(string(msg), operatorPartSeparator) {
