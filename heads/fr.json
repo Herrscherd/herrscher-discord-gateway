@@ -308,5 +308,65 @@
     "id": "health.repo_access_unreadable",
     "description": "Tête de la notice de santé : la permission du jeton sur un dépôt n'a pas pu être lue",
     "other": "🔒"
+  },
+  {
+    "id": "turn.mcp_signin_required",
+    "description": "Header of a notice that a turn waits for an OAuth MCP server to be signed in again",
+    "other": "🔑"
+  },
+  {
+    "id": "turn.mcp_signin_expired",
+    "description": "Header of a notice that a turn was cancelled because the MCP servers were not signed in again in time",
+    "other": "❌"
+  },
+  {
+    "id": "turn.token_ceiling",
+    "description": "Header of a notice that a turn was interrupted at the token ceiling",
+    "other": "⚠️"
+  },
+  {
+    "id": "connector.sign_in",
+    "description": "Header of a notice asking the operator to sign in to a connector",
+    "other": "🔑"
+  },
+  {
+    "id": "connector.sign_in_oauth",
+    "description": "Header of a notice asking the operator to sign in to a connector over OAuth",
+    "other": "🔑"
+  },
+  {
+    "id": "connector.sign_in_link_stays",
+    "description": "Header of a notice that a connector sign-in link stays valid",
+    "other": "🔑"
+  },
+  {
+    "id": "connector.reconnect",
+    "description": "Header of a notice asking the operator to reconnect a connector",
+    "other": "🔑"
+  },
+  {
+    "id": "project.not_found",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
+  },
+  {
+    "id": "project.exists",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
+  },
+  {
+    "id": "repo.not_in_project",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
+  },
+  {
+    "id": "repo.ambiguous",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
+  },
+  {
+    "id": "repo.not_found",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
   }
 ]

@@ -9,6 +9,7 @@ import (
 
 	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 const (
@@ -18,13 +19,18 @@ const (
 
 var _ contracts.OperatorPoster = (*Gateway)(nil)
 
-// PostForOperator posts text into conv for the operator alone: every part
+// PostNoticeForOperator posts notice, rendered in lang, into conv for the
+// operator alone: every part
 // carries a mark, which every other outgoing text has stripped, so a message of
 // the gateway's own bots that carries it is left out of the channel context
 // and the quoted reply of every turn, out of what Read returns and out of
 // channel read. The id it returns names every part, for WithdrawForOperator.
 // It satisfies contracts.OperatorPoster.
-func (g *Gateway) PostForOperator(ctx context.Context, conv contracts.Conversation, text string) (contracts.MessageID, error) {
+func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
+	text, err := g.msgs.notice(g.msgs.resolve(g.langs.pick(conv.ID, lang)), notice)
+	if err != nil {
+		return "", err
+	}
 	limit := g.voices.textLimit(conv.ID) - utf8.RuneCountInString(operatorOnlyMark)
 	var sent []string
 	for _, part := range splitText(withoutOperatorMark(text), limit) {
@@ -37,7 +43,7 @@ func (g *Gateway) PostForOperator(ctx context.Context, conv contracts.Conversati
 	return contracts.MessageID(strings.Join(sent, operatorPartSeparator)), nil
 }
 
-// WithdrawForOperator deletes every part of a post PostForOperator made. It
+// WithdrawForOperator deletes every part of a post PostNoticeForOperator made. It
 // satisfies contracts.OperatorPoster.
 func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conversation, msg contracts.MessageID) error {
 	var failed error
