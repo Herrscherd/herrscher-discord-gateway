@@ -368,5 +368,150 @@
     "id": "repo.not_found",
     "description": "Header of a notice that the operation could not complete",
     "other": "❌"
+  },
+  {
+    "id": "session.launch_failed",
+    "description": "Tête de la notice : la session n'a pas démarré",
+    "other": "❌"
+  },
+  {
+    "id": "session.prepare_failed",
+    "description": "Tête de la notice : la session n'a pas pu être préparée",
+    "other": "❌"
+  },
+  {
+    "id": "session.workdir_gone",
+    "description": "Tête de la notice : le dossier de la session a disparu, la session est en pause",
+    "other": "⚠️"
+  },
+  {
+    "id": "session.pr_merged",
+    "description": "Tête de la notice : la pull request de la session a été fusionnée",
+    "other": "✅"
+  },
+  {
+    "id": "session.pr_closed",
+    "description": "Tête de la notice : la pull request de la session a été fermée",
+    "other": "⏹️"
+  },
+  {
+    "id": "session.banner.worktree",
+    "description": "Tête de la notice : la bannière d'une nouvelle session dans son propre worktree",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.worktree_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session dans son propre worktree avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.shared",
+    "description": "Tête de la notice : la bannière d'une nouvelle session partagée",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.shared_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session partagée avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.not_git",
+    "description": "Tête de la notice : la bannière d'une nouvelle session hors dépôt git",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.not_git_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session hors dépôt git avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.mcp_profile",
+    "description": "Tête de la notice : la notice du profil MCP appliqué à une session",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.mcp_profile.kept_none",
+    "description": "Tête de la notice : la notice d'un profil MCP sans serveur retenu",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.mcp_profile.dropped_none",
+    "description": "Tête de la notice : la notice d'un profil MCP sans serveur écarté",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.mcp_profile.none",
+    "description": "Tête de la notice : la notice d'un profil MCP sans serveur",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.base_ignored",
+    "description": "Tête de la notice : la notice que la branche de base a été ignorée",
+    "other": "⚠️"
+  },
+  {
+    "id": "session.base_ignored_shared",
+    "description": "Tête de la notice : la notice que la branche de base a été ignorée pour une session partagée",
+    "other": "⚠️"
+  },
+  {
+    "id": "selftools.refused",
+    "description": "Tête de la notice : l'opérateur a refusé un appel d'outil de la session",
+    "other": "⛔"
+  },
+  {
+    "id": "selftools.ran_asked",
+    "description": "Tête de la notice : un appel d'outil de la session a tourné, autorisé par l'opérateur",
+    "other": "🛠️"
+  },
+  {
+    "id": "selftools.ran_steward",
+    "description": "Tête de la notice : un appel d'outil de la session a tourné, via le steward",
+    "other": "🛠️"
+  },
+  {
+    "id": "selftools.ran_direct",
+    "description": "Tête de la notice : un appel d'outil de la session a tourné directement",
+    "other": "🛠️"
+  },
+  {
+    "id": "selftools.failed_asked",
+    "description": "Tête de la notice : un appel d'outil de la session a échoué, autorisé par l'opérateur",
+    "other": "❌"
+  },
+  {
+    "id": "selftools.failed_steward",
+    "description": "Tête de la notice : un appel d'outil de la session a échoué, via le steward",
+    "other": "❌"
+  },
+  {
+    "id": "selftools.failed_direct",
+    "description": "Tête de la notice : un appel d'outil de la session a échoué directement",
+    "other": "❌"
+  },
+  {
+    "id": "selftools.env_requested",
+    "description": "Tête de la notice : la session demande à l'opérateur de définir un secret",
+    "other": "🔑"
+  },
+  {
+    "id": "selftools.link_unrecorded",
+    "description": "Tête de la notice : le lien de connexion n'a pas pu être enregistré",
+    "other": "⚠️"
+  },
+  {
+    "id": "selftools.ledger_unreadable",
+    "description": "Tête de la notice : le registre d'un connecteur est illisible",
+    "other": "⚠️"
+  },
+  {
+    "id": "selftools.connector_add_requested",
+    "description": "Tête de la notice : la session demande d'ajouter un connecteur",
+    "other": "🔑"
+  },
+  {
+    "id": "selftools.restart_resumed",
+    "description": "Tête de la notice : la session a repris après un redémarrage",
+    "other": "✅"
   }
 ]

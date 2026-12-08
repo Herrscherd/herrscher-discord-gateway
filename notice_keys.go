@@ -128,6 +128,64 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.connector.sign_in_link_stays", params), true
 	case contracts.CodeConnectorReconnect:
 		return m.sayIn(lang, "discord.notice.connector.reconnect", params), true
+	case contracts.CodeSelfToolsConnectorAddRequested:
+		return m.sayIn(lang, "discord.notice.selftools.connector_add_requested", params), true
+	case contracts.CodeSelfToolsEnvRequested:
+		return m.sayIn(lang, "discord.notice.selftools.env_requested", params), true
+	case contracts.CodeSelfToolsFailedAsked:
+		return m.sayIn(lang, "discord.notice.selftools.failed_asked", params), true
+	case contracts.CodeSelfToolsFailedDirect:
+		return m.sayIn(lang, "discord.notice.selftools.failed_direct", params), true
+	case contracts.CodeSelfToolsFailedSteward:
+		return m.sayIn(lang, "discord.notice.selftools.failed_steward", params), true
+	case contracts.CodeSelfToolsLedgerUnreadable:
+		return m.sayIn(lang, "discord.notice.selftools.ledger_unreadable", params), true
+	case contracts.CodeSelfToolsLinkUnrecorded:
+		return m.sayIn(lang, "discord.notice.selftools.link_unrecorded", params), true
+	case contracts.CodeSelfToolsRanAsked:
+		return m.sayIn(lang, "discord.notice.selftools.ran_asked", params), true
+	case contracts.CodeSelfToolsRanDirect:
+		return m.sayIn(lang, "discord.notice.selftools.ran_direct", params), true
+	case contracts.CodeSelfToolsRanSteward:
+		return m.sayIn(lang, "discord.notice.selftools.ran_steward", params), true
+	case contracts.CodeSelfToolsRefused:
+		return m.sayIn(lang, "discord.notice.selftools.refused", params), true
+	case contracts.CodeSelfToolsRestartResumed:
+		return m.sayIn(lang, "discord.notice.selftools.restart_resumed", params), true
+	case contracts.CodeSessionBannerNotGit:
+		return m.sayIn(lang, "discord.notice.session.banner.not_git", params), true
+	case contracts.CodeSessionBannerNotGitModel:
+		return m.sayIn(lang, "discord.notice.session.banner.not_git_model", params), true
+	case contracts.CodeSessionBannerShared:
+		return m.sayIn(lang, "discord.notice.session.banner.shared", params), true
+	case contracts.CodeSessionBannerSharedModel:
+		return m.sayIn(lang, "discord.notice.session.banner.shared_model", params), true
+	case contracts.CodeSessionBannerWorktree:
+		return m.sayIn(lang, "discord.notice.session.banner.worktree", params), true
+	case contracts.CodeSessionBannerWorktreeModel:
+		return m.sayIn(lang, "discord.notice.session.banner.worktree_model", params), true
+	case contracts.CodeSessionBaseIgnored:
+		return m.sayIn(lang, "discord.notice.session.base_ignored", params), true
+	case contracts.CodeSessionBaseIgnoredShared:
+		return m.sayIn(lang, "discord.notice.session.base_ignored_shared", params), true
+	case contracts.CodeSessionLaunchFailed:
+		return m.sayIn(lang, "discord.notice.session.launch_failed", params), true
+	case contracts.CodeSessionMCPProfile:
+		return m.sayIn(lang, "discord.notice.session.mcp_profile", params), true
+	case contracts.CodeSessionMCPProfileDroppedNone:
+		return m.sayIn(lang, "discord.notice.session.mcp_profile.dropped_none", params), true
+	case contracts.CodeSessionMCPProfileKeptNone:
+		return m.sayIn(lang, "discord.notice.session.mcp_profile.kept_none", params), true
+	case contracts.CodeSessionMCPProfileNone:
+		return m.sayIn(lang, "discord.notice.session.mcp_profile.none", params), true
+	case contracts.CodeSessionPRClosed:
+		return m.sayIn(lang, "discord.notice.session.pr_closed", params), true
+	case contracts.CodeSessionPrepareFailed:
+		return m.sayIn(lang, "discord.notice.session.prepare_failed", params), true
+	case contracts.CodeSessionPRMerged:
+		return m.sayIn(lang, "discord.notice.session.pr_merged", params), true
+	case contracts.CodeSessionWorkdirGone:
+		return m.sayIn(lang, "discord.notice.session.workdir_gone", params), true
 	case contracts.CodeUnexpected:
 		return "", false
 	}
