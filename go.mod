@@ -5,8 +5,8 @@ go 1.27.0
 toolchain go1.27.4
 
 require (
-	github.com/Herrscherd/dctl v1.11.0
-	github.com/Herrscherd/herrscher-contracts v0.70.1-0.20261208214853-ec7ef9208412
+	github.com/Herrscherd/dctl v1.11.1-0.20261208222912-2f053e5b486a
+	github.com/Herrscherd/herrscher-contracts v0.71.1-0.20261208223232-a5d77796c17f
 	github.com/coder/websocket v1.8.15
 )
 

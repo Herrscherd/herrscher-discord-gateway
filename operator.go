@@ -40,15 +40,27 @@ func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conv
 // WithdrawForOperator deletes every part of a post made by PostNoticeForOperator.
 func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conversation, msg contracts.MessageID) error {
 	var failed error
+	removed, gone := 0, 0
 	for partID := range strings.SplitSeq(string(msg), operatorPartSeparator) {
 		if partID == "" {
 			continue
 		}
-		if err := g.c.DeleteMessage(ctx, conv.ID, partID); err != nil {
+		switch err := g.c.DeleteMessage(ctx, conv.ID, partID); {
+		case err == nil:
+			removed++
+		case errors.Is(err, contracts.ErrMessageAbsent):
+			gone++
+		default:
 			failed = errors.Join(failed, fmt.Errorf("discord operator withdraw: %w", err))
 		}
 	}
-	return failed
+	if failed != nil {
+		return failed
+	}
+	if removed == 0 && gone > 0 {
+		return fmt.Errorf("discord operator withdraw: %w", contracts.ErrMessageAbsent)
+	}
+	return nil
 }
 
 func operatorPost(msg dctl.Message, owns func(userID string) bool) bool {

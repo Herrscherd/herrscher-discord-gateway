@@ -2,6 +2,7 @@ package discord
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"sync"
@@ -484,7 +485,16 @@ func (d discordClient) EditMessage(ctx context.Context, channelID, messageID, co
 }
 
 func (d discordClient) DeleteMessage(ctx context.Context, channelID, messageID string) error {
-	return d.c.Messages().Delete(ctx, channelID, messageID)
+	return messageAbsentAsGone(d.c.Messages().Delete(ctx, channelID, messageID))
+}
+
+const discordUnknownMessage = 10008
+
+func messageAbsentAsGone(err error) error {
+	if apiErr, ok := errors.AsType[*dctl.APIError](err); ok && apiErr.Code == discordUnknownMessage {
+		return fmt.Errorf("%w: %w", contracts.ErrMessageAbsent, err)
+	}
+	return err
 }
 
 func (d discordClient) DeleteChannel(ctx context.Context, channelID string) error {
