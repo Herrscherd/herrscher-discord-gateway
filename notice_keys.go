@@ -128,6 +128,8 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.connector.sign_in_link_stays", params), true
 	case contracts.CodeConnectorReconnect:
 		return m.sayIn(lang, "discord.notice.connector.reconnect", params), true
+	case contracts.CodeUnexpected:
+		return "", false
 	}
 	return "", false
 }
