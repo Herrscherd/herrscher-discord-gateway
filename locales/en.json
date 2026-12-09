@@ -1051,12 +1051,12 @@
   {
     "description": "The session asks the operator to connect an instance of a connector family, Command connects it from a terminal on the daemon's machine",
     "other": "herrscher: the session asks you to connect {{.Kind}} as the {{.Family}} {{.Instance}}. It needs a secret only you type, so run this in a terminal on the daemon's machine:\n```\n{{.Command}}\n```",
-    "id": "discord.notice.selftools.connector_add_requested"
+    "id": "discord.notice.connector.add_requested"
   },
   {
     "description": "The session asks the operator to set a key in the settings file of the daemon, Key is the key and Reason the session's explanation",
     "other": "herrscher: the session asks you to set {{.Key}} in the daemon's settings file. Run `herrscher env set --key {{.Key}} --value …` in a terminal, then `herrscher service restart`. {{.Reason}}",
-    "id": "discord.notice.selftools.env_requested"
+    "id": "discord.notice.daemon.env_requested"
   },
   {
     "description": "A self tool call the operator allowed failed, Subject is the call and Detail the cause",
@@ -1076,7 +1076,7 @@
   {
     "description": "The ledger of posts for the operator of a connector family is unreadable, so its sign in is refused, Family names the family",
     "other": "herrscher: the ledger of posts for the operator of the {{.Family}} connector is unreadable, so its sign in is refused until it is checked. Nothing was repaired: check its conversations, then remove only the entry without a token.",
-    "id": "discord.notice.selftools.ledger_unreadable"
+    "id": "discord.notice.operator.ledger_unreadable"
   },
   {
     "description": "A connector wrote a message for the operator, Text is that message in the operator language, shown as is",
@@ -1086,17 +1086,17 @@
   {
     "description": "A reminder for an instance of a connector family could not be withdrawn after several refusals, so it stays visible, Family names the family and Instance the instance",
     "other": "herrscher: the reminder of the {{.Instance}} instance of the {{.Family}} connector could not be withdrawn after several refusals, so it stays visible and is not posted again.",
-    "id": "discord.notice.selftools.connector_withdraw_stuck"
+    "id": "discord.notice.connector.withdraw_stuck"
   },
   {
     "description": "A post for the operator of a connector family could not be withdrawn after repeated refusals and the ledger no longer tracks it, Family names the family",
     "other": "herrscher: a post for the operator of the {{.Family}} connector could not be withdrawn after repeated refusals; the ledger no longer tracks it.",
-    "id": "discord.notice.selftools.ledger_post_undrawn"
+    "id": "discord.notice.operator.post_undrawn"
   },
   {
     "description": "A sign in link was sent to the operator but its entry in the ledger of posts could not be written",
     "other": "herrscher: the sign in link was sent to the operator, but its entry in the ledger of posts could not be written. It is withdrawn when this sign in ends, but not after a restart: check its conversation by hand if the sign in fails.",
-    "id": "discord.notice.selftools.link_unrecorded"
+    "id": "discord.notice.connector.link_unrecorded"
   },
   {
     "description": "The session ran a self tool call the operator allowed",
@@ -1121,7 +1121,7 @@
   {
     "description": "The daemon is back after a restart the operator asked for, the session carries on with its task",
     "other": "herrscher: the daemon is back after the restart you asked for. Carry on with the task you were on.",
-    "id": "discord.notice.selftools.restart_resumed"
+    "id": "discord.notice.daemon.restart_resumed"
   },
   {
     "description": "Notice of a new session or of its MCP profile, rendered in the channel: greets a new session whose directory is not a git repository",

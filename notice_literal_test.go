@@ -14,7 +14,7 @@ func TestAgentEnvRequestReasonReachesTheChatAsLiteralText(t *testing.T) {
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "c1"}
-	notice := contracts.Notice{Code: contracts.CodeSelfToolsEnvRequested, Args: []contracts.Arg{contracts.Text("Key", "API_TOKEN"), contracts.Text("Reason", reason)}}
+	notice := contracts.Notice{Code: contracts.CodeDaemonEnvRequested, Args: []contracts.Arg{contracts.Text("Key", "API_TOKEN"), contracts.Text("Reason", reason)}}
 	if _, err := g.Notify(context.Background(), conv, i18n.English, notice); err != nil {
 		t.Fatalf("Notify: %v", err)
 	}

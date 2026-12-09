@@ -520,17 +520,17 @@
     "other": "❌"
   },
   {
-    "id": "selftools.env_requested",
+    "id": "daemon.env_requested",
     "description": "Head of the notice that the session asks the operator to set a secret",
     "other": "🔑"
   },
   {
-    "id": "selftools.link_unrecorded",
+    "id": "connector.link_unrecorded",
     "description": "Head of the notice that the sign in link could not be recorded",
     "other": "⚠️"
   },
   {
-    "id": "selftools.ledger_unreadable",
+    "id": "operator.ledger_unreadable",
     "description": "Head of the notice that the ledger of a connector could not be read",
     "other": "⚠️"
   },
@@ -540,22 +540,22 @@
     "other": "💬"
   },
   {
-    "id": "selftools.connector_withdraw_stuck",
+    "id": "connector.withdraw_stuck",
     "description": "Head of the notice that the reminder of a connector instance could not be withdrawn",
     "other": "⚠️"
   },
   {
-    "id": "selftools.ledger_post_undrawn",
+    "id": "operator.post_undrawn",
     "description": "Head of the notice that a post for the operator of a connector could not be withdrawn",
     "other": "⚠️"
   },
   {
-    "id": "selftools.connector_add_requested",
+    "id": "connector.add_requested",
     "description": "Head of the notice that the session asks to add a connector",
     "other": "🔑"
   },
   {
-    "id": "selftools.restart_resumed",
+    "id": "daemon.restart_resumed",
     "description": "Head of the notice that the session resumed after a restart",
     "other": "✅"
   }

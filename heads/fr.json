@@ -520,17 +520,17 @@
     "other": "❌"
   },
   {
-    "id": "selftools.env_requested",
+    "id": "daemon.env_requested",
     "description": "Tête de la notice : la session demande à l'opérateur de définir un secret",
     "other": "🔑"
   },
   {
-    "id": "selftools.link_unrecorded",
+    "id": "connector.link_unrecorded",
     "description": "Tête de la notice : le lien de connexion n'a pas pu être enregistré",
     "other": "⚠️"
   },
   {
-    "id": "selftools.ledger_unreadable",
+    "id": "operator.ledger_unreadable",
     "description": "Tête de la notice : le registre d'un connecteur est illisible",
     "other": "⚠️"
   },
@@ -540,22 +540,22 @@
     "other": "💬"
   },
   {
-    "id": "selftools.connector_withdraw_stuck",
+    "id": "connector.withdraw_stuck",
     "description": "Tête de la notice : le rappel d'une instance de connecteur n'a pas pu être retiré",
     "other": "⚠️"
   },
   {
-    "id": "selftools.ledger_post_undrawn",
+    "id": "operator.post_undrawn",
     "description": "Tête de la notice : un message pour l'opérateur d'un connecteur n'a pas pu être retiré",
     "other": "⚠️"
   },
   {
-    "id": "selftools.connector_add_requested",
+    "id": "connector.add_requested",
     "description": "Tête de la notice : la session demande d'ajouter un connecteur",
     "other": "🔑"
   },
   {
-    "id": "selftools.restart_resumed",
+    "id": "daemon.restart_resumed",
     "description": "Tête de la notice : la session a repris après un redémarrage",
     "other": "✅"
   }

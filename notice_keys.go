@@ -128,26 +128,26 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.connector.sign_in_link_stays", params), true
 	case contracts.CodeConnectorReconnect:
 		return m.sayIn(lang, "discord.notice.connector.reconnect", params), true
-	case contracts.CodeSelfToolsConnectorAddRequested:
-		return m.sayIn(lang, "discord.notice.selftools.connector_add_requested", params), true
-	case contracts.CodeSelfToolsEnvRequested:
-		return m.sayIn(lang, "discord.notice.selftools.env_requested", params), true
+	case contracts.CodeConnectorAddRequested:
+		return m.sayIn(lang, "discord.notice.connector.add_requested", params), true
+	case contracts.CodeDaemonEnvRequested:
+		return m.sayIn(lang, "discord.notice.daemon.env_requested", params), true
 	case contracts.CodeSelfToolsFailedAsked:
 		return m.sayIn(lang, "discord.notice.selftools.failed_asked", params), true
 	case contracts.CodeSelfToolsFailedDirect:
 		return m.sayIn(lang, "discord.notice.selftools.failed_direct", params), true
 	case contracts.CodeSelfToolsFailedSteward:
 		return m.sayIn(lang, "discord.notice.selftools.failed_steward", params), true
-	case contracts.CodeSelfToolsLedgerUnreadable:
-		return m.sayIn(lang, "discord.notice.selftools.ledger_unreadable", params), true
+	case contracts.CodeOperatorLedgerUnreadable:
+		return m.sayIn(lang, "discord.notice.operator.ledger_unreadable", params), true
 	case contracts.CodeConnectorNotice:
 		return m.sayIn(lang, "discord.notice.connector.notice", params), true
-	case contracts.CodeSelfToolsConnectorWithdrawStuck:
-		return m.sayIn(lang, "discord.notice.selftools.connector_withdraw_stuck", params), true
-	case contracts.CodeSelfToolsLedgerPostUndrawn:
-		return m.sayIn(lang, "discord.notice.selftools.ledger_post_undrawn", params), true
-	case contracts.CodeSelfToolsLinkUnrecorded:
-		return m.sayIn(lang, "discord.notice.selftools.link_unrecorded", params), true
+	case contracts.CodeConnectorWithdrawStuck:
+		return m.sayIn(lang, "discord.notice.connector.withdraw_stuck", params), true
+	case contracts.CodeOperatorPostUndrawn:
+		return m.sayIn(lang, "discord.notice.operator.post_undrawn", params), true
+	case contracts.CodeConnectorLinkUnrecorded:
+		return m.sayIn(lang, "discord.notice.connector.link_unrecorded", params), true
 	case contracts.CodeSelfToolsRanAsked:
 		return m.sayIn(lang, "discord.notice.selftools.ran_asked", params), true
 	case contracts.CodeSelfToolsRanDirect:
@@ -156,8 +156,8 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.selftools.ran_steward", params), true
 	case contracts.CodeSelfToolsRefused:
 		return m.sayIn(lang, "discord.notice.selftools.refused", params), true
-	case contracts.CodeSelfToolsRestartResumed:
-		return m.sayIn(lang, "discord.notice.selftools.restart_resumed", params), true
+	case contracts.CodeDaemonRestartResumed:
+		return m.sayIn(lang, "discord.notice.daemon.restart_resumed", params), true
 	case contracts.CodeSessionBannerNotGit:
 		return m.sayIn(lang, "discord.notice.session.banner.not_git", params), true
 	case contracts.CodeSessionBannerNotGitModel:
