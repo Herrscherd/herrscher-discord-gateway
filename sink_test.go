@@ -312,3 +312,32 @@ func TestSinkResetDiscardsAndContinues(t *testing.T) {
 		t.Fatalf("unreacted = %v, want one %q at turn end", f.unreacted, englishHead(headAck))
 	}
 }
+
+func TestChunkTextNeverSplitsAnEscapeSequence(t *testing.T) {
+	inputs := map[string]string{
+		"stars":    neutralise(strings.Repeat("*", 1000)),
+		"mixed":    neutralise(strings.Repeat(`*\`, 700)),
+		"brackets": neutralise(strings.Repeat("[_]", 600)),
+	}
+	for name, input := range inputs {
+		for _, limit := range []int{1999, 1001, 37, 3} {
+			checkChunksKeepEscapes(t, name, input, limit)
+		}
+	}
+}
+
+func checkChunksKeepEscapes(t *testing.T, name, input string, limit int) {
+	t.Helper()
+	parts := chunkText(input, limit)
+	for i, part := range parts {
+		if n := utf8.RuneCountInString(part); n > limit {
+			t.Fatalf("%s limit %d: part %d has %d runes", name, limit, i, n)
+		}
+		if followsOddBackslashes([]rune(part)) {
+			t.Fatalf("%s limit %d: part %d ends inside an escape sequence (%d runes)", name, limit, i, utf8.RuneCountInString(part))
+		}
+	}
+	if got := strings.Join(parts, ""); got != input {
+		t.Fatalf("%s limit %d: rejoined parts differ from the input", name, limit)
+	}
+}

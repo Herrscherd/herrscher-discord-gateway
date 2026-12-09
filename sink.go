@@ -360,6 +360,7 @@ func chunkText(text string, limit int) []string {
 				break
 			}
 		}
+		cut = escapeSafeCut(runes, cut)
 		out = append(out, string(runes[:cut]))
 		runes = runes[cut:]
 		if len(runes) > 0 && runes[0] == '\n' {
@@ -370,4 +371,19 @@ func chunkText(text string, limit int) []string {
 		out = append(out, string(runes))
 	}
 	return out
+}
+
+func escapeSafeCut(runes []rune, cut int) int {
+	for cut > 1 && followsOddBackslashes(runes[:cut]) {
+		cut--
+	}
+	return cut
+}
+
+func followsOddBackslashes(runes []rune) bool {
+	count := 0
+	for i := len(runes) - 1; i >= 0 && runes[i] == '\\'; i-- {
+		count++
+	}
+	return count%2 == 1
 }

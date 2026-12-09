@@ -27,6 +27,7 @@ const (
 	channelMentionFormat = "<#%s>"
 	unexpectedKey        = "discord.notice.unexpected"
 	noDetailKey          = "discord.notice.no_detail"
+	renderFailedKey      = "discord.notice.render_failed"
 	unknownChannelKey    = "discord.channel.unknown"
 )
 
@@ -101,9 +102,12 @@ func (m messages) notice(lang i18n.Language, notice contracts.Notice) (string, e
 	if notice.Code == contracts.CodeUnexpected {
 		return m.unexpected(lang, notice), nil
 	}
-	text, err := m.renderer.Render(lang, plainNotice(notice))
-	if err != nil {
+	if _, err := m.renderer.Render(lang, notice); err != nil {
 		return "", fmt.Errorf("render notice %s: %w", notice.Code.Key(), err)
+	}
+	text, ok := m.noticeIn(lang, notice)
+	if !ok {
+		return "", fmt.Errorf("render notice %s: %w", notice.Code.Key(), errUndeclaredKey)
 	}
 	return text, nil
 }
@@ -118,7 +122,7 @@ func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) string
 
 func (m messages) renderFailed(lang i18n.Language, notice contracts.Notice, err error) string {
 	m.log.Warn("notice not rendered", "code", notice.Code.Key(), "err", err)
-	return m.unexpectedDetail(lang, err.Error())
+	return m.catalogText(lang, renderFailedKey)
 }
 
 func (m messages) unexpected(lang i18n.Language, notice contracts.Notice) string {
@@ -184,19 +188,17 @@ func neutralise(text string) string {
 	).Replace(text)
 }
 
-func plainNotice(notice contracts.Notice) contracts.Notice {
-	args := make([]contracts.Arg, 0, len(notice.Args))
+func noticeParams(notice contracts.Notice) map[string]any {
+	params := make(map[string]any, len(notice.Args))
 	for _, arg := range notice.Args {
 		switch arg.Kind() {
-		case contracts.ArgText:
-			args = append(args, contracts.Text(arg.Name(), neutralise(fmt.Sprint(arg.Value()))))
-		case contracts.ArgRef:
-			args = append(args, contracts.Ref(arg.Name(), neutralise(fmt.Sprint(arg.Value()))))
+		case contracts.ArgText, contracts.ArgRef:
+			params[arg.Name()] = neutralise(fmt.Sprint(arg.Value()))
 		case contracts.ArgCount:
-			args = append(args, arg)
+			params[arg.Name()] = arg.Value()
 		}
 	}
-	return contracts.Notice{Code: notice.Code, Args: args}
+	return params
 }
 
 func (m messages) resolve(lang i18n.Language) i18n.Language {
