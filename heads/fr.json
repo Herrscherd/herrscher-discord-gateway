@@ -308,5 +308,45 @@
     "id": "health.repo_access_unreadable",
     "description": "Tête de la notice de santé : la permission du jeton sur un dépôt n'a pas pu être lue",
     "other": "🔒"
+  },
+  {
+    "id": "project.not_found",
+    "description": "Tête de la notice : aucun projet ne porte ce nom",
+    "other": "❌"
+  },
+  {
+    "id": "project.exists",
+    "description": "Tête de la notice : un projet porte déjà ce nom",
+    "other": "❌"
+  },
+  {
+    "id": "repo.not_in_project",
+    "description": "Tête de la notice : le dépôt n'appartient pas à ce projet",
+    "other": "❌"
+  },
+  {
+    "id": "repo.ambiguous",
+    "description": "Tête de la notice : le projet a plusieurs dépôts et aucun n'a été choisi",
+    "other": "❌"
+  },
+  {
+    "id": "repo.not_found",
+    "description": "Tête de la notice : aucun dépôt ne porte ce nom dans l'espace de travail",
+    "other": "❌"
+  },
+  {
+    "id": "turn.mcp_signin_required",
+    "description": "Tête de la notice : le tour est suspendu jusqu'à la reconnexion d'un serveur MCP",
+    "other": "⚠️"
+  },
+  {
+    "id": "turn.mcp_signin_expired",
+    "description": "Tête de la notice : le tour a été annulé faute de reconnexion d'un serveur MCP à temps",
+    "other": "❌"
+  },
+  {
+    "id": "turn.token_ceiling",
+    "description": "Tête de la notice : le tour a été interrompu au plafond de tokens",
+    "other": "⚠️"
   }
 ]

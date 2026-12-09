@@ -308,5 +308,45 @@
     "id": "health.repo_access_unreadable",
     "description": "Head of the health notice that the token's permission on a repository could not be read",
     "other": "🔒"
+  },
+  {
+    "id": "project.not_found",
+    "description": "Head of the notice that no project has the name",
+    "other": "❌"
+  },
+  {
+    "id": "project.exists",
+    "description": "Head of the notice that a project already has the name",
+    "other": "❌"
+  },
+  {
+    "id": "repo.not_in_project",
+    "description": "Head of the notice that the repository does not belong to the project",
+    "other": "❌"
+  },
+  {
+    "id": "repo.ambiguous",
+    "description": "Head of the notice that the project has several repositories and none was chosen",
+    "other": "❌"
+  },
+  {
+    "id": "repo.not_found",
+    "description": "Head of the notice that no repository has the name in the workspace",
+    "other": "❌"
+  },
+  {
+    "id": "turn.mcp_signin_required",
+    "description": "Head of the notice that a turn is suspended until an MCP server is signed in again",
+    "other": "⚠️"
+  },
+  {
+    "id": "turn.mcp_signin_expired",
+    "description": "Head of the notice that a turn was cancelled because an MCP server was not signed in again in time",
+    "other": "❌"
+  },
+  {
+    "id": "turn.token_ceiling",
+    "description": "Head of the notice that a turn was interrupted at the token ceiling",
+    "other": "⚠️"
   }
 ]
