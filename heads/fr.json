@@ -310,43 +310,268 @@
     "other": "🔒"
   },
   {
-    "id": "project.not_found",
-    "description": "Tête de la notice : aucun projet ne porte ce nom",
-    "other": "❌"
-  },
-  {
-    "id": "project.exists",
-    "description": "Tête de la notice : un projet porte déjà ce nom",
-    "other": "❌"
-  },
-  {
-    "id": "repo.not_in_project",
-    "description": "Tête de la notice : le dépôt n'appartient pas à ce projet",
-    "other": "❌"
-  },
-  {
-    "id": "repo.ambiguous",
-    "description": "Tête de la notice : le projet a plusieurs dépôts et aucun n'a été choisi",
-    "other": "❌"
-  },
-  {
-    "id": "repo.not_found",
-    "description": "Tête de la notice : aucun dépôt ne porte ce nom dans l'espace de travail",
-    "other": "❌"
-  },
-  {
     "id": "turn.mcp_signin_required",
-    "description": "Tête de la notice : le tour est suspendu jusqu'à la reconnexion d'un serveur MCP",
-    "other": "⚠️"
+    "description": "Header of a notice that a turn waits for an OAuth MCP server to be signed in again",
+    "other": "🔑"
   },
   {
     "id": "turn.mcp_signin_expired",
-    "description": "Tête de la notice : le tour a été annulé faute de reconnexion d'un serveur MCP à temps",
+    "description": "Header of a notice that a turn was cancelled because the MCP servers were not signed in again in time",
     "other": "❌"
   },
   {
     "id": "turn.token_ceiling",
-    "description": "Tête de la notice : le tour a été interrompu au plafond de tokens",
+    "description": "Header of a notice that a turn was interrupted at the token ceiling",
     "other": "⚠️"
+  },
+  {
+    "id": "connector.sign_in",
+    "description": "Header of a notice asking the operator to sign in to a connector",
+    "other": "🔑"
+  },
+  {
+    "id": "connector.sign_in_oauth",
+    "description": "Header of a notice asking the operator to sign in to a connector over OAuth",
+    "other": "🔑"
+  },
+  {
+    "id": "connector.sign_in_link_stays",
+    "description": "Header of a notice that a connector sign-in link stays valid",
+    "other": "🔑"
+  },
+  {
+    "id": "connector.reconnect",
+    "description": "Header of a notice asking the operator to reconnect a connector",
+    "other": "🔑"
+  },
+  {
+    "id": "project.not_found",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
+  },
+  {
+    "id": "project.exists",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
+  },
+  {
+    "id": "repo.not_in_project",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
+  },
+  {
+    "id": "repo.ambiguous",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
+  },
+  {
+    "id": "repo.not_found",
+    "description": "Header of a notice that the operation could not complete",
+    "other": "❌"
+  },
+  {
+    "id": "session.launch_failed",
+    "description": "Tête de la notice : la session n'a pas démarré",
+    "other": "❌"
+  },
+  {
+    "id": "session.prepare_failed",
+    "description": "Tête de la notice : la session n'a pas pu être préparée",
+    "other": "❌"
+  },
+  {
+    "id": "session.workdir_gone",
+    "description": "Tête de la notice : le dossier de la session a disparu, la session est en pause",
+    "other": "⚠️"
+  },
+  {
+    "id": "session.pr_merged",
+    "description": "Tête de la notice : la pull request de la session a été fusionnée",
+    "other": "✅"
+  },
+  {
+    "id": "session.pr_closed",
+    "description": "Tête de la notice : la pull request de la session a été fermée",
+    "other": "⏹️"
+  },
+  {
+    "id": "session.banner.worktree",
+    "description": "Tête de la notice : la bannière d'une nouvelle session dans son propre worktree",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.worktree_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session dans son propre worktree avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.shared",
+    "description": "Tête de la notice : la bannière d'une nouvelle session partagée",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.shared_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session partagée avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.not_git",
+    "description": "Tête de la notice : la bannière d'une nouvelle session hors dépôt git",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.not_git_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session hors dépôt git avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_worktree",
+    "description": "Tête de la notice : la bannière d'une nouvelle session sans projet, dans son propre arbre de travail",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_worktree_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session sans projet, dans son propre arbre de travail, avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_shared",
+    "description": "Tête de la notice : la bannière d'une nouvelle session partagée sans projet",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_shared_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session partagée sans projet, avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_not_git",
+    "description": "Tête de la notice : la bannière d'une nouvelle session sans projet, hors dépôt git",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.banner.no_repo_not_git_model",
+    "description": "Tête de la notice : la bannière d'une nouvelle session sans projet, hors dépôt git, avec un modèle",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.mcp_profile",
+    "description": "Tête de la notice : la notice du profil MCP appliqué à une session",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.mcp_profile.kept_none",
+    "description": "Tête de la notice : la notice d'un profil MCP sans serveur retenu",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.mcp_profile.dropped_none",
+    "description": "Tête de la notice : la notice d'un profil MCP sans serveur écarté",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.mcp_profile.none",
+    "description": "Tête de la notice : la notice d'un profil MCP sans serveur",
+    "other": "ℹ️"
+  },
+  {
+    "id": "session.base_ignored",
+    "description": "Tête de la notice : la notice que la branche de base a été ignorée",
+    "other": "⚠️"
+  },
+  {
+    "id": "session.base_ignored_shared",
+    "description": "Tête de la notice : la notice que la branche de base a été ignorée pour une session partagée",
+    "other": "⚠️"
+  },
+  {
+    "id": "selftools.refused",
+    "description": "Tête de la notice : l'opérateur a refusé un appel d'outil de la session",
+    "other": "⛔"
+  },
+  {
+    "id": "selftools.ran_asked",
+    "description": "Tête de la notice : un appel d'outil de la session a tourné, autorisé par l'opérateur",
+    "other": "🛠️"
+  },
+  {
+    "id": "selftools.ran_steward",
+    "description": "Tête de la notice : un appel d'outil de la session a tourné, via le steward",
+    "other": "🛠️"
+  },
+  {
+    "id": "selftools.ran_direct",
+    "description": "Tête de la notice : un appel d'outil de la session a tourné directement",
+    "other": "🛠️"
+  },
+  {
+    "id": "selftools.failed_asked",
+    "description": "Tête de la notice : un appel d'outil de la session a échoué, autorisé par l'opérateur",
+    "other": "❌"
+  },
+  {
+    "id": "selftools.failed_steward",
+    "description": "Tête de la notice : un appel d'outil de la session a échoué, via le steward",
+    "other": "❌"
+  },
+  {
+    "id": "selftools.failed_direct",
+    "description": "Tête de la notice : un appel d'outil de la session a échoué directement",
+    "other": "❌"
+  },
+  {
+    "id": "daemon.env_requested",
+    "description": "Tête de la notice : la session demande à l'opérateur de définir un secret",
+    "other": "🔑"
+  },
+  {
+    "id": "connector.link_unrecorded",
+    "description": "Tête de la notice : le lien de connexion n'a pas pu être enregistré",
+    "other": "⚠️"
+  },
+  {
+    "id": "operator.ledger_unreadable",
+    "description": "Tête de la notice : le registre d'un connecteur est illisible",
+    "other": "⚠️"
+  },
+  {
+    "id": "connector.notice",
+    "description": "En-tête d'un message qu'un connecteur a écrit pour l'opérateur",
+    "other": "💬"
+  },
+  {
+    "id": "connector.withdraw_stuck",
+    "description": "Tête de la notice : le rappel d'une instance de connecteur n'a pas pu être retiré",
+    "other": "⚠️"
+  },
+  {
+    "id": "operator.post_undrawn",
+    "description": "Tête de la notice : un message pour l'opérateur d'un connecteur n'a pas pu être retiré",
+    "other": "⚠️"
+  },
+  {
+    "id": "connector.add_requested",
+    "description": "Tête de la notice : la session demande d'ajouter un connecteur",
+    "other": "🔑"
+  },
+  {
+    "id": "daemon.restart_resumed",
+    "description": "Tête de la notice : la session a repris après un redémarrage",
+    "other": "✅"
+  },
+  {
+    "id": "memory.restored",
+    "description": "Tête de la notice : un nœud de mémoire est réactivé",
+    "other": "✅"
+  },
+  {
+    "id": "skill.approved",
+    "description": "Tête de la notice : une compétence est partagée avec le projet",
+    "other": "✅"
+  },
+  {
+    "id": "skill.revoked",
+    "description": "Tête de la notice : une compétence n'est plus partagée",
+    "other": "✅"
   }
 ]

@@ -7,6 +7,7 @@ import (
 
 	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 const secretLink = "http://127.0.0.1:53682/auth?state=SECRETSTATE"
@@ -15,8 +16,8 @@ func postedForOperator(t *testing.T) dctl.Message {
 	t.Helper()
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
-	if _, err := g.PostForOperator(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, "open "+secretLink+" to sign in"); err != nil {
-		t.Fatalf("PostForOperator: %v", err)
+	if _, err := g.PostNoticeForOperator(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, i18n.English, signInNotice("box")); err != nil {
+		t.Fatalf("PostNoticeForOperator: %v", err)
 	}
 	if len(f.sent) != 1 || !strings.Contains(f.sent[0].content, secretLink) || !strings.HasPrefix(f.sent[0].content, operatorOnlyMark) {
 		t.Fatalf("sent = %+v, want the link posted once", f.sent)
@@ -59,9 +60,9 @@ func TestAnOperatorPostIsWithdrawnPartByPart(t *testing.T) {
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "c1"}
-	id, err := g.PostForOperator(context.Background(), conv, strings.Repeat("x", gatewayMaxLen+10))
+	id, err := g.PostNoticeForOperator(context.Background(), conv, i18n.English, signInNotice(strings.Repeat("x", gatewayMaxLen+10)))
 	if err != nil {
-		t.Fatalf("PostForOperator: %v", err)
+		t.Fatalf("PostNoticeForOperator: %v", err)
 	}
 	for _, sent := range f.sent {
 		if !strings.HasPrefix(sent.content, operatorOnlyMark) {
@@ -119,4 +120,13 @@ func TestChannelReadLeavesOperatorPostsOut(t *testing.T) {
 	if strings.Contains(out, "SECRETSTATE") || !strings.Contains(out, "kept") {
 		t.Fatalf("channel read = %q, want the operator post left out", out)
 	}
+}
+
+func signInNotice(instance string) contracts.Notice {
+	return contracts.Notice{Code: contracts.CodeConnectorSignIn, Args: []contracts.Arg{
+		contracts.Text("Family", "mail"),
+		contracts.Text("Instance", instance),
+		contracts.Text("Kind", "typed"),
+		contracts.Text("Link", secretLink),
+	}}
 }
