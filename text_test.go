@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -235,6 +236,16 @@ func declaredMessages() map[string][]string {
 		"discord.notice.session.prepare_failed":                {"Detail", "Name"},
 		"discord.notice.session.pr_merged":                     {"Name", "Number"},
 		"discord.notice.session.workdir_gone":                  {"Detail", "Name"},
+		"discord.setup.about":                                  {},
+		"discord.setup.intro":                                  {},
+		"discord.setup.token":                                  {},
+		"discord.setup.token_hint":                             {},
+		"discord.setup.user":                                   {},
+		"discord.setup.user_hint":                              {},
+		"discord.setup.probe":                                  {},
+		"discord.setup.ok":                                     {"Name"},
+		"discord.setup.refused":                                {},
+		"discord.setup.empty":                                  {},
 		"discord.slash.set":                                    {},
 		"discord.slash.set.home":                               {},
 		"discord.slash.set.home.channel":                       {},
@@ -388,7 +399,7 @@ func keyFindings(fset *token.FileSet, info *types.Info, decl ast.Decl) []keyCall
 	var findings []keyCall
 	ast.Inspect(decl, func(node ast.Node) bool {
 		if lit, isLit := node.(*ast.CompositeLit); isLit {
-			findings = append(findings, settingHelpFindings(fset, info, lit)...)
+			findings = append(findings, declaredTextFindings(fset, info, lit)...)
 			return true
 		}
 		call, ok := node.(*ast.CallExpr)
@@ -487,25 +498,38 @@ func qualifiedMethod(method *types.Func) string {
 	return named.Obj().Pkg().Path() + "." + named.Obj().Name() + "." + method.Name()
 }
 
-func settingHelpFindings(fset *token.FileSet, info *types.Info, lit *ast.CompositeLit) []keyCall {
-	if !isSetting(info.Types[lit].Type) {
-		return nil
-	}
+func declaredTextFindings(fset *token.FileSet, info *types.Info, lit *ast.CompositeLit) []keyCall {
+	texts := textFields(info.Types[lit].Type)
 	var findings []keyCall
 	for _, elt := range lit.Elts {
 		field, isField := elt.(*ast.KeyValueExpr)
-		if !isField || !isIdentNamed(field.Key, "Help") {
+		if !isField || !slices.ContainsFunc(texts, func(name string) bool { return isIdentNamed(field.Key, name) }) {
 			continue
 		}
 		key, literal := constantKey(field.Value, info)
-		findings = append(findings, keyCall{where: fset.Position(field.Pos()), name: "Setting.Help", key: key, literal: literal})
+		findings = append(findings, keyCall{where: fset.Position(field.Pos()), name: "a declared text", key: key, literal: literal})
 	}
 	return findings
 }
 
-func isSetting(t types.Type) bool {
+func textFields(t types.Type) []string {
 	named, ok := t.(*types.Named)
-	return ok && named.Obj().Pkg() != nil && named.Obj().Pkg().Path() == contractsPkg && named.Obj().Name() == "Setting"
+	if !ok || named.Obj().Pkg() == nil || named.Obj().Pkg().Path() != contractsPkg {
+		return nil
+	}
+	switch named.Obj().Name() {
+	case "Setting":
+		return []string{"Help"}
+	case "SetupDeclaration":
+		return []string{"About"}
+	case "SetupScreen":
+		return []string{"Title", "Intro"}
+	case "SetupMode", "SetupField":
+		return []string{"Label", "Hint", "Action"}
+	case "SetupMessage":
+		return []string{"Key"}
+	}
+	return nil
 }
 
 func isIdentNamed(expr ast.Expr, name string) bool {

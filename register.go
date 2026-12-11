@@ -42,7 +42,7 @@ func init() {
 			Capabilities: contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},
 			Config: []contracts.Setting{
 				{Key: botSettingKey, Env: botSettingEnv, Help: "discord.setting.token", Required: true},
-				{Key: "owner", Env: "DISCORD_USER_ID", Help: "discord.setting.owner"},
+				{Key: ownerSettingKey, Env: ownerSettingEnv, Help: "discord.setting.owner"},
 				{Key: "allowed_users", Env: "DISCORD_ALLOWED_USERS", Help: "discord.setting.allowed_users"},
 				{Key: "allowed_roles", Env: "DISCORD_ALLOWED_ROLES", Help: "discord.setting.allowed_roles"},
 				{Key: "allowed_channels", Env: "DISCORD_ALLOWED_CHANNELS", Help: "discord.setting.allowed_channels"},
@@ -68,6 +68,7 @@ func init() {
 		},
 		Skills:  shipSkills,
 		Catalog: localeRoot{},
+		Setup:   setupDeclaration(),
 		Probe:   newHealthProbe(discordAPIBase, http.DefaultClient),
 	})
 }

@@ -1258,5 +1258,55 @@
     "id": "discord.notice.project.no_repo",
     "description": "Création de session : le projet Name ne contient encore aucun dépôt, avec la commande qui en ajoute un",
     "other": "le projet {{.Name}} n'a aucun dépôt, ajoutez-en un avec `project repo-add {{.Name}} <dépôt>`"
+  },
+  {
+    "id": "discord.setup.about",
+    "description": "Description of a chat bot gateway module, Name is its platform",
+    "other": "bot Discord, MP et salons"
+  },
+  {
+    "id": "discord.setup.intro",
+    "description": "How to get a bot token, URL is the developer portal",
+    "other": "Créez un bot sur discord.com/developers, activez Message Content, puis collez son jeton."
+  },
+  {
+    "id": "discord.setup.token",
+    "description": "Label of the bot token field",
+    "other": "jeton du bot"
+  },
+  {
+    "id": "discord.setup.token_hint",
+    "description": "Hint of the bot token field",
+    "other": "masqué, écrit dans le fichier de réglages privé"
+  },
+  {
+    "id": "discord.setup.user",
+    "description": "Label of the operator user id field",
+    "other": "votre ID utilisateur"
+  },
+  {
+    "id": "discord.setup.user_hint",
+    "description": "Hint of the operator user id field",
+    "other": "clic droit sur votre profil, Copier l'identifiant"
+  },
+  {
+    "id": "discord.setup.probe",
+    "description": "Action that checks the bot token",
+    "other": "vérifier le jeton"
+  },
+  {
+    "id": "discord.setup.ok",
+    "description": "Probe result: the platform accepted the token, Name is the bot",
+    "other": "connecté comme {{.Name}}"
+  },
+  {
+    "id": "discord.setup.refused",
+    "description": "Probe result: the platform refused the token, Name is the platform",
+    "other": "Discord refuse ce jeton"
+  },
+  {
+    "id": "discord.setup.empty",
+    "description": "Probe result: no token was entered, Name is the platform",
+    "other": "aucun jeton : la passerelle Discord ne démarrera pas"
   }
 ]
