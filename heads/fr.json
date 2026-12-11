@@ -573,5 +573,10 @@
     "id": "skill.revoked",
     "description": "Tête de la notice : une compétence n'est plus partagée",
     "other": "✅"
+  },
+  {
+    "id": "project.no_repo",
+    "description": "Tête de la notice : un projet ne contient aucun dépôt",
+    "other": "❌"
   }
 ]

@@ -573,5 +573,10 @@
     "id": "skill.revoked",
     "description": "Head of the notice that a skill is no longer shared",
     "other": "✅"
+  },
+  {
+    "id": "project.no_repo",
+    "description": "Head of the notice that a project holds no repository",
+    "other": "❌"
   }
 ]
