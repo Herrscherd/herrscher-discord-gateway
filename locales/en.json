@@ -975,7 +975,7 @@
   },
   {
     "description": "Account fallback notice",
-    "other": "no {{.Vendor}} account has quota left, the session keeps {{.Account}}",
+    "other": "no {{.Backend}} account has quota left, the session keeps {{.Account}}",
     "id": "discord.notice.account.no_quota"
   },
   {
@@ -1237,5 +1237,20 @@
     "description": "Notice of a session whose folder is gone: it is paused and its bridge is not started, Name names the session and Detail gives the path that is missing",
     "other": "session {{.Name}} is paused and its bridge did not start ({{.Detail}}). Close it with force:true to remove it, or restore the folder and resume it.",
     "id": "discord.notice.session.workdir_gone"
+  },
+  {
+    "description": "Reply of a memory restore, Key names the reactivated node",
+    "other": "{{.Key}} restored",
+    "id": "discord.notice.memory.restored"
+  },
+  {
+    "description": "Reply of a skill approval, Key names the skill now shared with the project",
+    "other": "approved {{.Key}}",
+    "id": "discord.notice.skill.approved"
+  },
+  {
+    "description": "Reply of a skill revocation, Key names the skill no longer shared",
+    "other": "revoked {{.Key}} (a promotion already made stands; unmake it with `memory unlink` and `memory restore`)",
+    "id": "discord.notice.skill.revoked"
   }
 ]

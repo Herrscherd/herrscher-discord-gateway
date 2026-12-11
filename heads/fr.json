@@ -558,5 +558,20 @@
     "id": "daemon.restart_resumed",
     "description": "Tête de la notice : la session a repris après un redémarrage",
     "other": "✅"
+  },
+  {
+    "id": "memory.restored",
+    "description": "Tête de la notice : un nœud de mémoire est réactivé",
+    "other": "✅"
+  },
+  {
+    "id": "skill.approved",
+    "description": "Tête de la notice : une compétence est partagée avec le projet",
+    "other": "✅"
+  },
+  {
+    "id": "skill.revoked",
+    "description": "Tête de la notice : une compétence n'est plus partagée",
+    "other": "✅"
   }
 ]

@@ -2,11 +2,11 @@ module github.com/Herrscherd/herrscher-discord-gateway
 
 go 1.27.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/Herrscherd/dctl v1.11.1-0.20261208222912-2f053e5b486a
-	github.com/Herrscherd/herrscher-contracts v0.71.1-0.20261209002459-e679c7c77257
+	github.com/Herrscherd/herrscher-contracts v0.76.1-0.20261210230305-a8370732ae74
 	github.com/coder/websocket v1.8.15
 )
 

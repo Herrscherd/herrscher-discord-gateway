@@ -204,6 +204,12 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.session.pr_merged", params), true
 	case contracts.CodeSessionWorkdirGone:
 		return m.sayIn(lang, "discord.notice.session.workdir_gone", params), true
+	case contracts.CodeMemoryRestored:
+		return m.sayIn(lang, "discord.notice.memory.restored", params), true
+	case contracts.CodeSkillApproved:
+		return m.sayIn(lang, "discord.notice.skill.approved", params), true
+	case contracts.CodeSkillRevoked:
+		return m.sayIn(lang, "discord.notice.skill.revoked", params), true
 	case contracts.CodeUnexpected:
 		return "", false
 	}

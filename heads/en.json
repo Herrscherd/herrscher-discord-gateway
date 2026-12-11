@@ -558,5 +558,20 @@
     "id": "daemon.restart_resumed",
     "description": "Head of the notice that the session resumed after a restart",
     "other": "✅"
+  },
+  {
+    "id": "memory.restored",
+    "description": "Head of the notice that a memory node is reactivated",
+    "other": "✅"
+  },
+  {
+    "id": "skill.approved",
+    "description": "Head of the notice that a skill is shared with the project",
+    "other": "✅"
+  },
+  {
+    "id": "skill.revoked",
+    "description": "Head of the notice that a skill is no longer shared",
+    "other": "✅"
   }
 ]

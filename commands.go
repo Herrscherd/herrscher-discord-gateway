@@ -26,35 +26,41 @@ const readCap = 100
 func (g *Gateway) Commands() []contracts.Cmd {
 	cmds := []contracts.Cmd{
 		contracts.New("channel", "read").
+			Access(contracts.ResourceConnection, contracts.LevelRead).
 			Help("discord.help.channel_read").
 			Param("id", "discord.param.channel_id", true).
 			ValueParam("limit", "discord.param.limit", false).
 			ValueParam("after", "discord.param.after", false).
 			Do(g.readChannel),
 		contracts.New("channel", "post").
+			Access(contracts.ResourceConnection, contracts.LevelSend).
 			Help("discord.help.channel_post").
 			Param("id", "discord.param.channel_id", true).
 			Param("text", "discord.param.text", true).
 			Do(g.postChannel),
 		contracts.New("message", "reply").
+			Access(contracts.ResourceConnection, contracts.LevelSend).
 			Help("discord.help.message_reply").
 			Param("id", "discord.param.channel_id", true).
 			Param("to", "discord.param.reply_to", true).
 			Param("text", "discord.param.text", true).
 			Do(g.replyMessage),
 		contracts.New("message", "react").
+			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.message_react").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
 			Param("emoji", "discord.param.emoji_add", true).
 			Do(g.reactMessage),
 		contracts.New("message", "unreact").
+			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.message_unreact").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
 			Param("emoji", "discord.param.emoji_remove", true).
 			Do(g.unreactMessage),
 		contracts.New("message", "edit").
+			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.message_edit").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
@@ -63,6 +69,7 @@ func (g *Gateway) Commands() []contracts.Cmd {
 	}
 	if g.deletes {
 		cmds = append(cmds, contracts.New("message", "delete").
+			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.message_delete").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
