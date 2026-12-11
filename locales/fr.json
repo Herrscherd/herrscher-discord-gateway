@@ -1253,5 +1253,10 @@
     "description": "Réponse d'une révocation de compétence, Key nomme la compétence qui n'est plus partagée",
     "other": "{{.Key}} révoqué (une promotion déjà faite reste ; défaites-la avec `memory unlink` puis `memory restore`)",
     "id": "discord.notice.skill.revoked"
+  },
+  {
+    "id": "discord.notice.project.no_repo",
+    "description": "Création de session : le projet Name ne contient encore aucun dépôt, avec la commande qui en ajoute un",
+    "other": "le projet {{.Name}} n'a aucun dépôt, ajoutez-en un avec `project repo-add {{.Name}} <dépôt>`"
   }
 ]

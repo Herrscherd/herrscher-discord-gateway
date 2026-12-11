@@ -1252,5 +1252,10 @@
     "description": "Reply of a skill revocation, Key names the skill no longer shared",
     "other": "revoked {{.Key}} (a promotion already made stands; unmake it with `memory unlink` and `memory restore`)",
     "id": "discord.notice.skill.revoked"
+  },
+  {
+    "id": "discord.notice.project.no_repo",
+    "description": "Session creation: the project Name holds no repository yet, with the command that adds one",
+    "other": "the project {{.Name}} has no repository, add one with `project repo-add {{.Name}} <repo>`"
   }
 ]
