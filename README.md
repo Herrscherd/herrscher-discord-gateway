@@ -441,8 +441,7 @@ missing from French falls back to its English text, with one warning in the log.
 
 Two things stay as they are whatever the language. The detail of an unexpected
 error is the engine's own text, shown verbatim in a code block with mentions
-neutralised in the reply to a command, never in a channel, and the output of
-commands an agent reads stays English.
+neutralised, and the output of commands an agent reads stays English.
 
 ## Emoji heads
 

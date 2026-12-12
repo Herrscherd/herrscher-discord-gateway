@@ -160,11 +160,11 @@ func TestAnAccessRefusalIsSaidWithTheReasonTheCoreGave(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.live["ch-c1"] = true
 	requireNoError(t, r.binds.Bind("c1", "ch-c1"))
-	ctrl.sendErr = contracts.AccessRefused("this session belongs to sam, link your account to talk to it")
+	ctrl.sendErr = contracts.AccessRefused("this session belongs to sam, link your account to talk to it @everyone")
 
 	r.onMessage(context.Background(), ownerPing("another one"))
 
-	if len(c.sent) != 1 || !strings.Contains(c.sent[0].content, "this session belongs to sam, link your account to talk to it") || strings.Contains(c.sent[0].content, "unexpected") {
+	if len(c.sent) != 1 || !strings.Contains(c.sent[0].content, "this session belongs to sam, link your account to talk to it") || strings.Contains(c.sent[0].content, "unexpected") || strings.Contains(c.sent[0].content, "@everyone") {
 		t.Fatalf("sent = %+v, want the core's reason said as a refusal", c.sent)
 	}
 }

@@ -587,6 +587,6 @@
   {
     "id": "session.access_refused",
     "description": "Head of the notice that the host refused the access asked for",
-    "other": "⛔"
+    "other": "❌"
   }
 ]

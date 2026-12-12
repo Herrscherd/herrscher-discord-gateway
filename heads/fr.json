@@ -587,6 +587,6 @@
   {
     "id": "session.access_refused",
     "description": "Tête de l'avis : l'hôte a refusé l'accès demandé",
-    "other": "⛔"
+    "other": "❌"
   }
 ]
