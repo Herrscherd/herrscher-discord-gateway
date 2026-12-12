@@ -1,7 +1,7 @@
 github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
 github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
-github.com/Herrscherd/dctl v1.12.1-0.20261212161559-8dab4e957fc9 h1:dW7vjgOg6Jv5fZRSfcZRpTf0S8EiD0XDoKc108Fpy+k=
-github.com/Herrscherd/dctl v1.12.1-0.20261212161559-8dab4e957fc9/go.mod h1:Hpyt9Q1mxn1s+moJYQIEkztVtP+jGpLAhiS2ma4nisY=
+github.com/Herrscherd/dctl v1.12.1-0.20261212162122-076a4c2c0bd6 h1:07Ml/XuRqopmAe7RmaAUWzF51n8GeOK+VhGYPotOVVI=
+github.com/Herrscherd/dctl v1.12.1-0.20261212162122-076a4c2c0bd6/go.mod h1:taQUzaDzKo3zzEkOT5TUlgGYbNesMwW3/fqQ6Q4+UzA=
 github.com/Herrscherd/herrscher-contracts v0.78.0 h1:NKwdBVZ5I2vztK8TNs6dMGoKhfPEsXaH1efKQPcj9LM=
 github.com/Herrscherd/herrscher-contracts v0.78.0/go.mod h1:PBkn9zC/t1c6VMo7BvsbUZJODrI2aSPrOa3e4XymUfI=
 github.com/bahlo/generic-list-go v0.2.0 h1:5sz/EEAK+ls5wF+NeqDpk5+iNdMDXrh3z3nPnH1Wvgk=
