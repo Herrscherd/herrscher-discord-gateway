@@ -78,8 +78,8 @@ take `--emoji <emoji>`.
 
 Threads and pins sit beside them. `discord thread list --id <channel id>` lists
 the active threads of a channel, one per line as `<thread id> <name>`.
-`discord thread archive` and `discord thread unarchive` take `--id <thread id>`. `discord pins --id <channel id>` reads the pinned
-messages the way a read does, and `discord pin` and `discord unpin` take `--id`
+`discord thread archive` and `discord thread unarchive` take `--id <thread id>`.
+`discord pins --id <channel id>` reads the pinned messages the way a read does, and `discord pin` and `discord unpin` take `--id`
 with `--msg`. Pinning changes what every member sees at the top of the channel,
 so do it only when the operator asked for that message to be pinned.
 

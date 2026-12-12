@@ -123,8 +123,10 @@ func TestThreadListRendersIDsAndNeutralisesNames(t *testing.T) {
 
 func TestPinsRendersThePinnedMessages(t *testing.T) {
 	ctx := context.Background()
-	f := &fakeClient{pinnedList: []dctl.Message{{ID: "m1", Content: "règle du salon"}}}
+	operatorNote := dctl.Message{ID: "m2", Author: dctl.Author{ID: "bot"}, Content: operatorOnlyMark + "lien secret"}
+	f := &fakeClient{pinnedList: []dctl.Message{{ID: "m1", Content: "règle du salon"}, operatorNote}}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
+	g.selfID = "bot"
 	out, err := runText(ctx, cmdNamed(t, g, "pins"),
 		contracts.Input{Args: map[string]string{"id": "c1"}})
 	if err != nil {
@@ -132,5 +134,8 @@ func TestPinsRendersThePinnedMessages(t *testing.T) {
 	}
 	if !strings.Contains(out, "règle du salon") {
 		t.Fatalf("pins must render the pinned message content: %q", out)
+	}
+	if strings.Contains(out, "lien secret") {
+		t.Fatalf("pins must keep a post meant for the operator out of the session: %q", out)
 	}
 }
