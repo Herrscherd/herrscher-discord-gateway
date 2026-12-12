@@ -1259,6 +1259,11 @@
     "other": "the project {{.Name}} has no repository, add one with `project repo-add {{.Name}} <repo>`"
   },
   {
+    "id": "discord.notice.session.project_set",
+    "description": "A session was moved into a project: Name is the session, Project the project",
+    "other": "session {{.Name}} now belongs to project {{.Project}}"
+  },
+  {
     "id": "discord.setup.about",
     "description": "Description of a chat bot gateway module",
     "other": "Discord bot, DMs and channels"

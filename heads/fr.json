@@ -578,5 +578,10 @@
     "id": "project.no_repo",
     "description": "Tête de la notice : un projet ne contient aucun dépôt",
     "other": "❌"
+  },
+  {
+    "id": "session.project_set",
+    "description": "Tête de l'avis qu'une session appartient maintenant à un projet",
+    "other": "✅"
   }
 ]

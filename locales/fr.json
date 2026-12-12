@@ -1260,6 +1260,11 @@
     "other": "le projet {{.Name}} n'a aucun dépôt, ajoutez-en un avec `project repo-add {{.Name}} <dépôt>`"
   },
   {
+    "id": "discord.notice.session.project_set",
+    "description": "Une session a été rangée dans un projet : Name est la session, Project le projet",
+    "other": "la session {{.Name}} appartient maintenant au projet {{.Project}}"
+  },
+  {
     "id": "discord.setup.about",
     "description": "Description of a chat bot gateway module, Name is its platform",
     "other": "bot Discord, MP et salons"

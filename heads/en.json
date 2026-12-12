@@ -578,5 +578,10 @@
     "id": "project.no_repo",
     "description": "Head of the notice that a project holds no repository",
     "other": "❌"
+  },
+  {
+    "id": "session.project_set",
+    "description": "Head of the notice that a session now belongs to a project",
+    "other": "✅"
   }
 ]

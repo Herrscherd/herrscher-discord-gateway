@@ -120,6 +120,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 	voices := newVoiceBots(bot)
 	gateway := NewGateway(voicedClient{voices}, run, msgs, log)
 	gateway.voices = voices
+	gateway.owner = owner
 	plat := NewPlatform(voices)
 	bindPath, err := bindStorePath()
 	if err != nil {

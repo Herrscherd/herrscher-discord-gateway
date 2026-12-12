@@ -41,8 +41,28 @@ func newFakeCtrl() *fakeCtrl {
 	}
 }
 
-func (f *fakeCtrl) Dispatch(context.Context, []string) (contracts.Result, error) {
+func (f *fakeCtrl) Dispatch(ctx context.Context, args []string) (contracts.Result, error) {
+	if pick, isPick := pickOperands(args); isPick {
+		f.principals = append(f.principals, contracts.PrincipalFrom(ctx))
+		if !f.Pick(pick.session, pick.value) {
+			return contracts.Result{}, errNoPendingPick
+		}
+	}
 	return f.dispatched, f.dispatchErr
+}
+
+var errNoPendingPick = errors.New("no choice is pending in this session")
+
+type dispatchedPick struct {
+	session string
+	value   string
+}
+
+func pickOperands(args []string) (dispatchedPick, bool) {
+	if len(args) != 6 || args[0] != "session" || args[1] != "pick" || args[2] != "--name" || args[4] != "--value" {
+		return dispatchedPick{}, false
+	}
+	return dispatchedPick{session: args[3], value: args[5]}, true
 }
 
 func (f *fakeCtrl) Create(ctx context.Context, s contracts.CreateSession) (contracts.Result, error) {
