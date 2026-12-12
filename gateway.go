@@ -66,6 +66,7 @@ type Gateway struct {
 	langs sessionLanguages
 
 	deletes    bool
+	banner     bannerStyle
 	selfID     string
 	fileLimit  int64
 	batchLimit int64
@@ -84,7 +85,7 @@ type Gateway struct {
 // lifetime run, renders its notices with msgs and logs to log. It starts no work: that begins when the host calls
 // BindSessionControl.
 func NewGateway(c client, run lifetime, msgs messages, log *slog.Logger) *Gateway {
-	return &Gateway{c: c, run: run, msgs: msgs, log: log, fileLimit: maxFileBytes, batchLimit: maxBatchBytes}
+	return &Gateway{c: c, run: run, msgs: msgs, log: log, banner: defaultBannerStyle, fileLimit: maxFileBytes, batchLimit: maxBatchBytes}
 }
 
 // BindSessionControl receives the daemon's session controller and starts the
@@ -348,8 +349,11 @@ func (g *Gateway) Reply(ctx context.Context, conv contracts.Conversation, replyT
 // Notify renders notice in lang and posts it into conv. A zero lang renders in the
 // operator's default language. It satisfies contracts.NoticeSink.
 func (g *Gateway) Notify(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
+	if !g.banner.publishes(notice.Code) {
+		return "", nil
+	}
 	resolved := g.msgs.resolve(g.langs.pick(conv.ID, lang))
-	text, renderErr := g.msgs.notice(resolved, notice)
+	text, renderErr := g.banner.render(g.msgs, resolved, notice)
 	if renderErr != nil {
 		text = g.msgs.renderFailed(resolved, notice, renderErr)
 	}

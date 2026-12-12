@@ -56,6 +56,7 @@ func init() {
 				{Key: "thread_sessions_per_user", Env: "DISCORD_THREAD_SESSIONS_PER_USER", Help: "discord.setting.thread_sessions_per_user"},
 				{Key: "agent", Env: "DISCORD_AGENT", Help: "discord.setting.agent"},
 				{Key: "verbosity", Env: "DISCORD_VERBOSITY", Help: "discord.setting.verbosity"},
+				{Key: bannerSettingKey, Env: bannerSettingEnv, Help: "discord.setting.banner"},
 				{Key: "context_messages", Env: "DISCORD_CONTEXT_MESSAGES", Help: "discord.setting.context_messages"},
 				{Key: "playbook", Env: "DISCORD_PLAYBOOK", Help: "discord.setting.playbook"},
 				{Key: "tidy_pings", Env: "DISCORD_TIDY_PINGS", Help: "discord.setting.tidy_pings"},
@@ -148,6 +149,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 	}
 
 	gateway.deletes = switchSetting(cfg.Get("message_deletes"), false)
+	gateway.banner = bannerSetting(cfg.Get(bannerSettingKey), log)
 	gateway.selfID = appID
 	plat.selfID = appID
 
