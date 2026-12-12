@@ -136,6 +136,11 @@
     "other": "le fichier des rattachements est illisible, aucun rattachement ne sera retenu tant qu'il n'est pas réparé"
   },
   {
+    "id": "discord.bind.failed",
+    "description": "Le cœur n'a pas pu ouvrir de session pour une raison qu'il n'a pas expliquée",
+    "other": "je n'ai pas pu ouvrir la session, réessayez"
+  },
+  {
     "id": "discord.bind.bad_choice",
     "description": "Un choix de repo que le routeur ne sait pas lire",
     "other": "choix illisible"

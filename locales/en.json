@@ -136,6 +136,11 @@
     "other": "the bindings file is unreadable, no binding will be kept until it is repaired"
   },
   {
+    "id": "discord.bind.failed",
+    "description": "The core failed to open a session for a reason it did not explain",
+    "other": "I could not open the session, try again"
+  },
+  {
     "id": "discord.bind.bad_choice",
     "description": "A repo choice that the router cannot read",
     "other": "unreadable choice"

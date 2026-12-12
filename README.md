@@ -374,10 +374,13 @@ Every slash command, menu pick and message ping carries its caller to the daemon
 that knows, and the daemon decides what that name may run.
 
 A message sent into a bound session is checked the same way: the daemon sees the
-author as the principal of the send and may refuse it. A refusal is said in the channel with the daemon's reason, the
-binding stays, and the message is not noted as delivered. A session whose name the
-daemon no longer knows is the only case that forgets the binding and asks for the
-repo again.
+author as the principal of the send and may refuse it. A refusal is said in the
+channel with the daemon's reason, the binding stays, and the message is not noted
+as delivered. A failure the daemon does not explain is logged and the channel only
+reads that the message did not pass. A refusal of a bot's message is logged and
+never posted, so two bots cannot answer each other's refusals. A session whose
+name the daemon no longer knows is the only case that forgets the binding and
+asks for the repo again.
 
 The two answers stay separate on purpose. The allow store says who may talk to
 this gateway at all. The role says what the daemon will do for them once they can.

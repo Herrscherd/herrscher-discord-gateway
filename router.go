@@ -264,7 +264,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		return r.msgs.say("discord.bind.bad_choice", nil)
 	}
 	if _, err := ctrl.Create(ctx, spec); err != nil {
-		return r.msgs.noticeText(r.msgs.lang, contracts.NoticeOf(err))
+		return r.explain(r.msgs, err, "discord.bind.failed")
 	}
 	save := func(slot, session string) error { return r.binds.Bind(slot, session) }
 	if task.thread {
@@ -299,8 +299,16 @@ func (r *router) undelivered(ctx context.Context, conv, session string, err erro
 }
 
 func (r *router) refusalText(conv string, err error) string {
-	texts := r.textsIn(conv)
-	return texts.noticeText(texts.lang, contracts.NoticeOf(err))
+	return r.explain(r.textsIn(conv), err, "discord.undelivered")
+}
+
+func (r *router) explain(texts messages, err error, fallback string) string {
+	noticed, ok := errors.AsType[contracts.NoticeError](err)
+	if !ok {
+		r.log.Warn("the core failed without a notice", "err", err)
+		return texts.say(fallback, nil)
+	}
+	return texts.noticeText(texts.lang, noticed.Notice())
 }
 
 func (r *router) onBindPick(ctx context.Context, channel, user, value string) string {
@@ -401,6 +409,9 @@ func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl,
 		return true
 	case errors.Is(err, contracts.ErrNoSession):
 		return false
+	case msg.Author.Bot:
+		r.log.Info("a bot message was refused by the core", "conv", conv, "err", err)
+		return true
 	default:
 		r.post(ctx, conv, r.refusalText(conv, err))
 		return true
