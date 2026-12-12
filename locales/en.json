@@ -733,6 +733,11 @@
     "other": "name of the skill a new session follows (pr-job by default)"
   },
   {
+    "id": "discord.setting.banner",
+    "description": "Help of the banner setting",
+    "other": "what the session banner posted in the channel shows. short (default) shows only the session's name and its project. full also shows the paths, the branch, the command and the model. off posts no banner at all. A /session create run from Discord always gets the details in its reply."
+  },
+  {
     "id": "discord.setting.tidy_pings",
     "description": "Help of the tidy_pings setting",
     "other": "delete the message that opened a turn once its answer is posted, so the channel keeps the work and not the messages that started it (off by default, never applies when the answer lives in a thread opened from the ping)"
@@ -1122,6 +1127,16 @@
     "description": "The daemon is back after a restart the operator asked for, the session carries on with its task",
     "other": "herrscher: the daemon is back after the restart you asked for. Carry on with the task you were on.",
     "id": "discord.notice.daemon.restart_resumed"
+  },
+  {
+    "description": "Notice of a new session, rendered in the channel when the banner setting is short: greets the session by its name and its project, nothing else",
+    "other": "🚀 Session **{{.Name}}** ready.\n• Project: **{{.Project}}**",
+    "id": "discord.notice.session.banner.short"
+  },
+  {
+    "description": "Notice of a new session with no project, rendered in the channel when the banner setting is short: greets the session by its name, nothing else",
+    "other": "🚀 Session **{{.Name}}** ready.",
+    "id": "discord.notice.session.banner.short_no_project"
   },
   {
     "description": "Notice of a new session or of its MCP profile, rendered in the channel: greets a new session whose directory is not a git repository",

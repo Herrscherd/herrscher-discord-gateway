@@ -734,6 +734,11 @@
     "other": "nom de la compétence qu'une nouvelle session suit (pr-job par défaut)"
   },
   {
+    "id": "discord.setting.banner",
+    "description": "Help of the banner setting",
+    "other": "ce que montre la bannière de session publiée dans le salon. short (par défaut) n'affiche que le nom de la session et son projet. full affiche aussi les chemins, la branche, la commande et le modèle. off ne publie aucune bannière. Un /session create lancé depuis Discord reçoit toujours les détails dans sa réponse."
+  },
+  {
     "id": "discord.setting.tidy_pings",
     "description": "Help of the tidy_pings setting",
     "other": "supprimer le message qui a ouvert un tour une fois sa réponse publiée, pour que le salon garde le travail et non les messages qui l'ont lancé (désactivé par défaut, ne s'applique jamais quand la réponse vit dans un fil ouvert depuis le ping)"
@@ -1123,6 +1128,16 @@
     "description": "The daemon is back after a restart the operator asked for, the session carries on with its task",
     "other": "herrscher : le démon est revenu après la relance que vous avez demandée. Reprenez la tâche en cours.",
     "id": "discord.notice.daemon.restart_resumed"
+  },
+  {
+    "description": "Notice of a new session, rendered in the channel when the banner setting is short: greets the session by its name and its project, nothing else",
+    "other": "🚀 Session **{{.Name}}** prête.\n• Projet : **{{.Project}}**",
+    "id": "discord.notice.session.banner.short"
+  },
+  {
+    "description": "Notice of a new session with no project, rendered in the channel when the banner setting is short: greets the session by its name, nothing else",
+    "other": "🚀 Session **{{.Name}}** prête.",
+    "id": "discord.notice.session.banner.short_no_project"
   },
   {
     "description": "Notice of a new session or of its MCP profile, rendered in the channel: greets a new session whose directory is not a git repository",
