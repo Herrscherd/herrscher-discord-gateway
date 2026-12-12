@@ -59,10 +59,12 @@ type dispatchedPick struct {
 }
 
 func pickOperands(args []string) (dispatchedPick, bool) {
-	if len(args) != 6 || args[0] != "session" || args[1] != "pick" || args[2] != "--name" || args[4] != "--value" {
+	if len(args) != 4 || args[0] != "session" || args[1] != "pick" {
 		return dispatchedPick{}, false
 	}
-	return dispatchedPick{session: args[3], value: args[5]}, true
+	session, named := strings.CutPrefix(args[2], "--name=")
+	value, valued := strings.CutPrefix(args[3], "--value=")
+	return dispatchedPick{session: session, value: value}, named && valued
 }
 
 func (f *fakeCtrl) Create(ctx context.Context, s contracts.CreateSession) (contracts.Result, error) {

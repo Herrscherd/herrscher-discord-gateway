@@ -348,7 +348,7 @@ func (r *router) onChoicePick(ctx context.Context, conv, user string, direct boo
 		return r.msgs.say("discord.choice.gone", nil)
 	}
 	session := r.sessionOf(ctrl, conv, user, direct)
-	if _, err := ctrl.Dispatch(ctx, []string{"session", "pick", "--name", session, "--value", value}); err != nil {
+	if _, err := ctrl.Dispatch(ctx, []string{"session", "pick", "--name=" + session, "--value=" + value}); err != nil {
 		return err.Error()
 	}
 	return ""

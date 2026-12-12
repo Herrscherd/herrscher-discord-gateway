@@ -39,3 +39,15 @@ func TestARefusedPickShowsTheHostReason(t *testing.T) {
 		t.Fatalf("picked = %v, want nothing", ctrl.picked)
 	}
 }
+
+func TestAPickedValueThatLooksLikeAFlagReachesTheHostWhole(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	ctrl.live["ch-c1"] = true
+	requireNoError(t, r.binds.Bind("c1", "ch-c1"))
+	if msg := r.onChoicePick(context.Background(), "c1", "u7", true, "--force"); msg != "" {
+		t.Fatalf("pick = %q, want it to land", msg)
+	}
+	if got := ctrl.picked["ch-c1"]; len(got) != 1 || got[0] != "--force" {
+		t.Fatalf("picked = %v, want --force delivered whole", ctrl.picked)
+	}
+}
