@@ -50,6 +50,7 @@ var (
 // the slash surface (SessionControlReceiver) and renders the live turn stream
 // (EventSink).
 type Gateway struct {
+	owner string
 	c     client
 	run   lifetime
 	log   *slog.Logger
@@ -506,4 +507,12 @@ func msgID(msg *dctl.Message) contracts.MessageID {
 		return ""
 	}
 	return contracts.MessageID(msg.ID)
+}
+
+// OwnerIdentity names the person who runs this bot, as the host links identities, or nothing when no owner is set.
+func (g *Gateway) OwnerIdentity() string {
+	if g.owner == "" {
+		return ""
+	}
+	return principalPrefix + g.owner
 }

@@ -191,6 +191,7 @@ func declaredMessages() map[string][]string {
 		"discord.notice.skill.approved":                        {"Key"},
 		"discord.notice.skill.revoked":                         {"Key"},
 		"discord.notice.project.no_repo":                       {"Name"},
+		"discord.notice.session.project_set":                   {"Name", "Project"},
 		"discord.notice.turn.mcp_signin_required":              {"Name", "Command"},
 		"discord.notice.turn.mcp_signin_expired":               {"Names"},
 		"discord.notice.turn.token_ceiling":                    {"Spent", "Margin"},
