@@ -14,7 +14,7 @@ func TestUndeliverableBufferedMessageIsReported(t *testing.T) {
 	r, ctrl, _, f := newTestRouterRendering(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
 	r.onMessage(context.Background(), ownerPing("fix the login bug"))
-	ctrl.refuseSubmit = true
+	ctrl.sessionGone = true
 
 	r.onBindPick(context.Background(), "c1", "", "local:herrscher")
 

@@ -195,6 +195,7 @@ func (r *router) houseVoice(ctrl contracts.SessionControl, msg messageCreate, pa
 }
 
 func (r *router) onAgentMessage(ctx context.Context, agent string, msg messageCreate, content bool) {
+	ctx = contracts.WithPrincipal(ctx, principalOfAuthor(msg))
 	ctrl := r.ctrl()
 	if ctrl == nil || !msg.conversational() {
 		return
@@ -261,7 +262,7 @@ func (r *router) answerAs(ctx context.Context, ctrl contracts.SessionControl, ro
 	slot := r.cfg.scope.slot(chatType, conv, msg.Author.ID)
 	shared := r.cfg.scope.multiUser(chatType)
 	if session := r.binds.Session(slot); session != "" {
-		if r.submit(ctx, ctrl, session, conv, msg, false, shared) {
+		if r.sendToBound(ctx, ctrl, session, conv, msg, false, shared) {
 			return
 		}
 		if err := r.binds.Unbind(slot); err != nil {

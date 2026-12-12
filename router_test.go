@@ -12,20 +12,21 @@ import (
 )
 
 type fakeCtrl struct {
-	repos        []contracts.RepoRef
-	sessions     []contracts.SessionInfo
-	created      []contracts.CreateSession
-	submitted    map[string][]contracts.Inbound
-	live         map[string]bool
-	picked       map[string][]string
-	interrupted  []string
-	closed       []closeCall
-	principals   []string
-	closeErr     error
-	createErr    error
-	refuseSubmit bool
-	dispatched   contracts.Result
-	dispatchErr  error
+	repos       []contracts.RepoRef
+	sessions    []contracts.SessionInfo
+	created     []contracts.CreateSession
+	submitted   map[string][]contracts.Inbound
+	live        map[string]bool
+	picked      map[string][]string
+	interrupted []string
+	closed      []closeCall
+	principals  []string
+	closeErr    error
+	createErr   error
+	sendErr     error
+	sessionGone bool
+	dispatched  contracts.Result
+	dispatchErr error
 }
 
 type closeCall struct {
@@ -94,11 +95,19 @@ func (f *fakeCtrl) Interrupt(name string) bool {
 }
 
 func (f *fakeCtrl) Submit(name string, in contracts.Inbound) bool {
-	if f.refuseSubmit || !f.live[name] {
-		return false
+	return f.Send(context.Background(), name, in) == nil
+}
+
+func (f *fakeCtrl) Send(ctx context.Context, name string, in contracts.Inbound) error {
+	f.principals = append(f.principals, contracts.PrincipalFrom(ctx))
+	if f.sendErr != nil {
+		return f.sendErr
+	}
+	if f.sessionGone || !f.live[name] {
+		return contracts.ErrNoSession
 	}
 	f.submitted[name] = append(f.submitted[name], in)
-	return true
+	return nil
 }
 
 func (f *fakeCtrl) Pick(name, value string) bool {
