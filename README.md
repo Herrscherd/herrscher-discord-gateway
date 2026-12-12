@@ -373,24 +373,25 @@ Every slash command, menu pick and message ping carries its caller to the
 daemon as `discord:<user id>`. The gateway names the human, because Discord is
 the only side that knows, and the daemon decides what that name may run.
 
-A message sent into a bound session is checked the same way: the daemon sees
-the author as the principal of the send and may refuse it, also when the
-message waited for a repo menu and is replayed after the pick. A refusal is
-said in the channel with the daemon's reason, the binding stays, and the
-message is not noted as delivered. A failure the daemon does not explain is
-logged and the channel only reads that the message did not pass. A refusal of
-a bot's message is logged and never posted, so two bots cannot answer each
-other's refusals; a bot let in by the access settings still needs a role from
-the daemon. A session whose name the daemon no longer knows is the only case
-that forgets the binding and asks for the repo again.
+A message sent into a bound session is checked the same way: the daemon sees the
+author as the principal of the send and may refuse it, also when the message
+waited for a repo menu and is replayed after the pick. A refusal is said in the
+channel with the daemon's reason, the binding stays, and the message is not
+noted as delivered. A failure the daemon does not explain is logged and the
+channel only reads that the message did not pass. A refusal of a bot's message
+is logged and never posted, so two bots cannot answer each other's refusals; the
+daemon checks a bot let in by the access settings like any other author. A
+session whose name the daemon no longer knows is the only case that forgets the
+binding and asks for the repo again.
 
 The two answers stay separate on purpose. The allow store says who may talk to
-this gateway at all. The role says what the daemon will do for them once they can.
+this gateway at all. The role says what the daemon will do for them once they
+can.
 
 Until somebody holds a role, the daemon decides nothing about humans, and this
-changes nothing about how the bot behaves. The first grant ends that for everyone
-at once: from then on every account without a role is an `observer`, so name the
-others before they find out.
+changes nothing about how the bot behaves. The first grant ends that for
+everyone at once: from then on every account without a role is an `observer`, so
+name the others before they find out.
 
 ```bash
 herrscher role grant discord:1234 operator --label leo
