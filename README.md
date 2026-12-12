@@ -105,9 +105,9 @@ When a session opens, the host posts a banner into its channel. `DISCORD_BANNER`
 
 | Value | What the channel sees |
 |---|---|
-| `short` (default) | the session's name and its project, nothing else |
-| `full` | also the repo path, the worktree path, the branch, the command and the model |
-| `off` | no banner at all |
+| `short` (default) | the session's name and its project, nothing else; a requested base that was not applied is reported without naming it |
+| `full` | also the repo path, the worktree path, the branch, the command, the model and the requested base |
+| `off` | no banner and no report about the requested base |
 
 The details are not lost under `short` or `off`. A `/session create` typed in
 Discord answers the person who typed it, ephemerally, with the full description of

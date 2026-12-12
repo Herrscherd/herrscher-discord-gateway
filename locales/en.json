@@ -1209,6 +1209,16 @@
     "id": "discord.notice.session.base_ignored_shared"
   },
   {
+    "description": "Notice rendered in the channel when the banner setting is short: reports that the requested base was not applied, without naming it",
+    "other": "the requested base was not applied: the session's branch or worktree already exists, or the directory is not a git repository",
+    "id": "discord.notice.session.base_ignored_hidden"
+  },
+  {
+    "description": "Notice rendered in the channel when the banner setting is short: reports that the requested base is ignored because the session is shared, without naming it",
+    "other": "the requested base is ignored: the session is shared and has no worktree of its own",
+    "id": "discord.notice.session.base_ignored_shared_hidden"
+  },
+  {
     "description": "A session did not start because its bridge could not be launched, Name is the session and Detail the cause",
     "other": "session {{.Name}} did not start: its bridge could not be launched. {{.Detail}}",
     "id": "discord.notice.session.launch_failed"

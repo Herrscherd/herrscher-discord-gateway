@@ -217,6 +217,8 @@ func declaredMessages() map[string][]string {
 		"discord.notice.daemon.restart_resumed":                {},
 		"discord.notice.session.banner.short":                  {"Name", "Project"},
 		"discord.notice.session.banner.short_no_project":       {"Name"},
+		"discord.notice.session.base_ignored_hidden":           {},
+		"discord.notice.session.base_ignored_shared_hidden":    {},
 		"discord.notice.session.banner.not_git":                {"Command", "Name", "Project", "Repo"},
 		"discord.notice.session.banner.not_git_model":          {"Command", "Model", "Name", "Project", "Repo"},
 		"discord.notice.session.banner.shared":                 {"Command", "Name", "Project", "Repo"},

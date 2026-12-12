@@ -16,6 +16,8 @@ const (
 
 	shortBannerKey       = "discord.notice.session.banner.short"
 	shortBannerNoProjKey = "discord.notice.session.banner.short_no_project"
+	hiddenBaseKey        = "discord.notice.session.base_ignored_hidden"
+	hiddenBaseSharedKey  = "discord.notice.session.base_ignored_shared_hidden"
 	bannerNameParam      = "Name"
 	bannerProjectParam   = "Project"
 )
@@ -30,21 +32,19 @@ const (
 	defaultBannerStyle = bannerShort
 )
 
-func sessionBannerCodes() []contracts.Code {
-	return []contracts.Code{
-		contracts.CodeSessionBannerNotGit,
-		contracts.CodeSessionBannerNotGitModel,
-		contracts.CodeSessionBannerShared,
-		contracts.CodeSessionBannerSharedModel,
-		contracts.CodeSessionBannerWorktree,
-		contracts.CodeSessionBannerWorktreeModel,
-		contracts.CodeSessionBannerNoRepoWorktree,
-		contracts.CodeSessionBannerNoRepoWorktreeModel,
-		contracts.CodeSessionBannerNoRepoShared,
-		contracts.CodeSessionBannerNoRepoSharedModel,
-		contracts.CodeSessionBannerNoRepoNotGit,
-		contracts.CodeSessionBannerNoRepoNotGitModel,
-	}
+var sessionBannerCodes = []contracts.Code{
+	contracts.CodeSessionBannerNotGit,
+	contracts.CodeSessionBannerNotGitModel,
+	contracts.CodeSessionBannerShared,
+	contracts.CodeSessionBannerSharedModel,
+	contracts.CodeSessionBannerWorktree,
+	contracts.CodeSessionBannerWorktreeModel,
+	contracts.CodeSessionBannerNoRepoWorktree,
+	contracts.CodeSessionBannerNoRepoWorktreeModel,
+	contracts.CodeSessionBannerNoRepoShared,
+	contracts.CodeSessionBannerNoRepoSharedModel,
+	contracts.CodeSessionBannerNoRepoNotGit,
+	contracts.CodeSessionBannerNoRepoNotGitModel,
 }
 
 func bannerSetting(raw string, log *slog.Logger) bannerStyle {
@@ -60,15 +60,32 @@ func bannerSetting(raw string, log *slog.Logger) bannerStyle {
 }
 
 func isSessionBanner(code contracts.Code) bool {
-	return slices.Contains(sessionBannerCodes(), code)
+	return slices.Contains(sessionBannerCodes, code)
+}
+
+func isIgnoredBase(code contracts.Code) bool {
+	return code == contracts.CodeSessionBaseIgnored || code == contracts.CodeSessionBaseIgnoredShared
+}
+
+func isSessionSetup(code contracts.Code) bool {
+	return isIgnoredBase(code) || isSessionBanner(code)
 }
 
 func (s bannerStyle) publishes(code contracts.Code) bool {
-	return s != bannerOff || !isSessionBanner(code)
+	return s != bannerOff || !isSessionSetup(code)
 }
 
 func (s bannerStyle) render(msgs messages, lang i18n.Language, notice contracts.Notice) (string, error) {
-	if s == bannerShort && isSessionBanner(notice.Code) {
+	if s != bannerShort {
+		return msgs.notice(lang, notice)
+	}
+	if notice.Code == contracts.CodeSessionBaseIgnored {
+		return msgs.sayIn(lang, hiddenBaseKey, nil), nil
+	}
+	if notice.Code == contracts.CodeSessionBaseIgnoredShared {
+		return msgs.sayIn(lang, hiddenBaseSharedKey, nil), nil
+	}
+	if isSessionBanner(notice.Code) {
 		return msgs.shortBanner(lang, notice)
 	}
 	return msgs.notice(lang, notice)

@@ -144,12 +144,41 @@ func TestBannerSettingReadsTheThreeStyles(t *testing.T) {
 	}
 }
 
-func TestRequesterReplyToSessionCreateKeepsItsDetailsWhenTheBannerIsShort(t *testing.T) {
-	r, ctrl, _ := newTestRouter(t)
-	s := &slash{log: testLog(), msgs: testMessages(), router: r, ctrl: ctrl}
-	reply := "session alpha running in #herrscher\n" + bannerWorktree + " on " + bannerBranch + " with " + bannerCommand
-	ctrl.dispatched = contracts.DataResult(reply)
-	if got := s.run(context.Background(), testMessages(), []string{"session", "create"}); got != reply {
-		t.Fatalf("run = %q, want the requester reply with its details %q", got, reply)
+func baseIgnoredNotices() []contracts.Notice {
+	return []contracts.Notice{
+		{Code: contracts.CodeSessionBaseIgnored, Args: []contracts.Arg{contracts.Text("Ref", bannerBranch)}},
+		{Code: contracts.CodeSessionBaseIgnoredShared, Args: []contracts.Arg{contracts.Text("Ref", bannerBranch)}},
+	}
+}
+
+func TestShortBannerKeepsTheIgnoredBaseOutOfTheChannel(t *testing.T) {
+	for _, notice := range baseIgnoredNotices() {
+		g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
+		content := postBanner(t, g, notice)
+		if strings.Contains(content, bannerBranch) {
+			t.Errorf("%s under short posted %q, which names the requested base", notice.Code.Key(), content)
+		}
+	}
+}
+
+func TestOffPublishesNoIgnoredBaseNotice(t *testing.T) {
+	f := &fakeClient{}
+	g := NewGateway(f, testRun(), testMessages(), testLog())
+	g.banner = bannerOff
+	for _, notice := range baseIgnoredNotices() {
+		if _, err := g.Notify(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, i18n.English, notice); err != nil {
+			t.Fatalf("Notify %s: %v", notice.Code.Key(), err)
+		}
+	}
+	if len(f.sent) != 0 {
+		t.Fatalf("off posted %d ignored base notices, want none", len(f.sent))
+	}
+}
+
+func TestFullBannerNamesTheIgnoredBase(t *testing.T) {
+	g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
+	g.banner = bannerFull
+	if content := postBanner(t, g, baseIgnoredNotices()[0]); !strings.Contains(content, bannerBranch) {
+		t.Errorf("full posted %q, want the requested base named", content)
 	}
 }
