@@ -282,14 +282,20 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		r.noteSaveFailure(ctx, task.conv, err)
 	}
 	if buffered {
-		if err := r.submit(ctx, ctrl, spec.Name, task.conv, msg, true, task.shared); err != nil {
-			r.undelivered(ctx, task.conv, spec.Name, err)
+		asAuthor := contracts.WithPrincipal(ctx, principalOfAuthor(msg))
+		if err := r.submit(asAuthor, ctrl, spec.Name, task.conv, msg, true, task.shared); err != nil {
+			r.undelivered(ctx, task.conv, spec.Name, msg.Author.Bot, err)
 		}
 	}
 	return ""
 }
 
-func (r *router) undelivered(ctx context.Context, conv, session string, err error) {
+func (r *router) undelivered(ctx context.Context, conv, session string, fromBot bool, err error) {
+	if fromBot && !errors.Is(err, contracts.ErrNoSession) {
+		r.log.Warn("a buffered bot message was refused by the core", "conv", conv, "err", err)
+		r.sinks.at(conv).fail(ctx, "")
+		return
+	}
 	if !errors.Is(err, contracts.ErrNoSession) {
 		r.sinks.at(conv).fail(ctx, r.refusalText(conv, err))
 		return
@@ -305,7 +311,7 @@ func (r *router) refusalText(conv string, err error) string {
 
 func (r *router) explain(texts messages, err error, fallback string) string {
 	noticed, ok := errors.AsType[contracts.NoticeError](err)
-	if !ok {
+	if !ok || noticed.Notice().Code == contracts.CodeUnexpected {
 		r.log.Warn("the core failed without a notice", "err", err)
 		return fallback
 	}
@@ -411,7 +417,7 @@ func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl,
 	case errors.Is(err, contracts.ErrNoSession):
 		return false
 	case msg.Author.Bot:
-		r.log.Info("a bot message was refused by the core", "conv", conv, "err", err)
+		r.log.Warn("a bot message was refused by the core", "conv", conv, "err", err)
 		return true
 	default:
 		r.post(ctx, conv, r.refusalText(conv, err))

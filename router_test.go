@@ -291,7 +291,7 @@ func TestStaleBindingIsDroppedAndReAsked(t *testing.T) {
 	r.onMessage(context.Background(), ownerPing("hello?"))
 
 	if r.binds.Session("c1") != "" {
-		t.Fatal("stale binding survived a failed Submit")
+		t.Fatal("stale binding survived a failed Send")
 	}
 	if len(c.menus) != 1 {
 		t.Fatalf("menus = %+v, want the repo question re-asked", c.menus)
