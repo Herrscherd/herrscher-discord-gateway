@@ -66,6 +66,38 @@ func (g *Gateway) Commands() []contracts.Cmd {
 			Param("msg", "discord.param.message_id", true).
 			Param("text", "discord.param.new_body", true).
 			Do(g.editMessage),
+		contracts.New("thread", "list").
+			Access(contracts.ResourceConnection, contracts.LevelRead).
+			Help("discord.help.thread_list").
+			Param("id", "discord.param.channel_id", true).
+			Do(g.listThreads),
+		contracts.New("thread", "archive").
+			Access(contracts.ResourceConnection, contracts.LevelWrite).
+			Help("discord.help.thread_archive").
+			Param("id", "discord.param.thread_id", true).
+			Do(g.archiveThread),
+		contracts.New("thread", "unarchive").
+			Access(contracts.ResourceConnection, contracts.LevelWrite).
+			Help("discord.help.thread_unarchive").
+			Param("id", "discord.param.thread_id", true).
+			Do(g.unarchiveThread),
+		contracts.New("pins").
+			Access(contracts.ResourceConnection, contracts.LevelRead).
+			Help("discord.help.pins").
+			Param("id", "discord.param.channel_id", true).
+			Do(g.listPins),
+		contracts.New("pin").
+			Access(contracts.ResourceConnection, contracts.LevelWrite).
+			Help("discord.help.pin").
+			Param("id", "discord.param.channel_id", true).
+			Param("msg", "discord.param.message_id", true).
+			Do(g.pinMessage),
+		contracts.New("unpin").
+			Access(contracts.ResourceConnection, contracts.LevelWrite).
+			Help("discord.help.unpin").
+			Param("id", "discord.param.channel_id", true).
+			Param("msg", "discord.param.message_id", true).
+			Do(g.unpinMessage),
 	}
 	if g.deletes {
 		cmds = append(cmds, contracts.New("message", "delete").
@@ -134,6 +166,62 @@ func (g *Gateway) deleteMessage(ctx context.Context, input contracts.Input) (con
 		return contracts.Result{}, err
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.deleted", nil)), nil
+}
+
+func (g *Gateway) listThreads(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+	threads, err := g.c.ActiveThreads(ctx, in.Args["id"])
+	if err != nil {
+		return contracts.Result{}, fmt.Errorf("discord thread list: %w", err)
+	}
+	return contracts.DataResult(renderThreads(g.msgs, threads)), nil
+}
+
+func renderThreads(texts messages, threads []dctl.Channel) string {
+	if len(threads) == 0 {
+		return texts.say("discord.command.no_threads", nil)
+	}
+	lines := make([]string, 0, len(threads))
+	for _, thread := range threads {
+		lines = append(lines, thread.ID+" "+neutralise(thread.Name))
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (g *Gateway) archiveThread(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+	if err := g.c.ArchiveThread(ctx, in.Args["id"]); err != nil {
+		return contracts.Result{}, fmt.Errorf("discord thread archive: %w", err)
+	}
+	return contracts.DataResult(g.msgs.say("discord.result.archived", nil)), nil
+}
+
+func (g *Gateway) unarchiveThread(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+	if err := g.c.UnarchiveThread(ctx, in.Args["id"]); err != nil {
+		return contracts.Result{}, fmt.Errorf("discord thread unarchive: %w", err)
+	}
+	return contracts.DataResult(g.msgs.say("discord.result.unarchived", nil)), nil
+}
+
+func (g *Gateway) listPins(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+	pins, err := g.c.PinnedMessages(ctx, in.Args["id"])
+	if err != nil {
+		return contracts.Result{}, fmt.Errorf("discord pins: %w", err)
+	}
+	kept := slices.DeleteFunc(pins, func(msg dctl.Message) bool { return operatorPost(msg, g.ownsAuthor) })
+	return contracts.DataResult(renderMessages(g.msgs, kept)), nil
+}
+
+func (g *Gateway) pinMessage(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+	if err := g.c.PinMessage(ctx, in.Args["id"], in.Args["msg"]); err != nil {
+		return contracts.Result{}, fmt.Errorf("discord pin: %w", err)
+	}
+	return contracts.DataResult(g.msgs.say("discord.result.pinned", nil)), nil
+}
+
+func (g *Gateway) unpinMessage(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+	if err := g.c.UnpinMessage(ctx, in.Args["id"], in.Args["msg"]); err != nil {
+		return contracts.Result{}, fmt.Errorf("discord unpin: %w", err)
+	}
+	return contracts.DataResult(g.msgs.say("discord.result.unpinned", nil)), nil
 }
 
 var (

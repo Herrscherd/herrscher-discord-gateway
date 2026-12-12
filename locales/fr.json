@@ -1313,5 +1313,65 @@
     "id": "discord.setup.empty",
     "description": "Probe result: no token was entered, Name is the platform",
     "other": "aucun jeton : la passerelle Discord ne démarrera pas"
+  },
+  {
+    "id": "discord.help.thread_list",
+    "description": "Aide du verbe de liste des threads",
+    "other": "lister les threads actifs d'un salon"
+  },
+  {
+    "id": "discord.help.thread_archive",
+    "description": "Aide du verbe d'archivage d'un thread",
+    "other": "archiver un thread"
+  },
+  {
+    "id": "discord.help.thread_unarchive",
+    "description": "Aide du verbe de désarchivage d'un thread",
+    "other": "désarchiver un thread"
+  },
+  {
+    "id": "discord.help.pins",
+    "description": "Aide du verbe de liste des épingles",
+    "other": "lister les messages épinglés d'un salon"
+  },
+  {
+    "id": "discord.help.pin",
+    "description": "Aide du verbe d'épinglage",
+    "other": "épingler un message dans un salon"
+  },
+  {
+    "id": "discord.help.unpin",
+    "description": "Aide du verbe de désépinglage",
+    "other": "retirer un message épinglé d'un salon"
+  },
+  {
+    "id": "discord.param.thread_id",
+    "description": "Paramètre : le thread sur lequel agit un verbe",
+    "other": "identifiant du thread"
+  },
+  {
+    "id": "discord.command.no_threads",
+    "description": "Sortie d'une liste de threads qui ne trouve aucun thread actif",
+    "other": "(aucun thread actif)"
+  },
+  {
+    "id": "discord.result.archived",
+    "description": "Résultat de l'archivage d'un thread",
+    "other": "thread archivé"
+  },
+  {
+    "id": "discord.result.unarchived",
+    "description": "Résultat du désarchivage d'un thread",
+    "other": "thread désarchivé"
+  },
+  {
+    "id": "discord.result.pinned",
+    "description": "Résultat de l'épinglage",
+    "other": "message épinglé"
+  },
+  {
+    "id": "discord.result.unpinned",
+    "description": "Résultat du désépinglage",
+    "other": "message désépinglé"
   }
 ]

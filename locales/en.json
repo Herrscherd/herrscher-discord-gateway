@@ -1312,5 +1312,65 @@
     "id": "discord.setup.empty",
     "description": "Probe result: no token was entered",
     "other": "no token: the Discord gateway will not start"
+  },
+  {
+    "id": "discord.help.thread_list",
+    "description": "Help of the thread list verb",
+    "other": "list the active threads of a channel"
+  },
+  {
+    "id": "discord.help.thread_archive",
+    "description": "Help of the thread archive verb",
+    "other": "archive a thread"
+  },
+  {
+    "id": "discord.help.thread_unarchive",
+    "description": "Help of the thread unarchive verb",
+    "other": "unarchive a thread"
+  },
+  {
+    "id": "discord.help.pins",
+    "description": "Help of the pins verb",
+    "other": "list the pinned messages of a channel"
+  },
+  {
+    "id": "discord.help.pin",
+    "description": "Help of the pin verb",
+    "other": "pin a message in a channel"
+  },
+  {
+    "id": "discord.help.unpin",
+    "description": "Help of the unpin verb",
+    "other": "unpin a message from a channel"
+  },
+  {
+    "id": "discord.param.thread_id",
+    "description": "Parameter: the thread a verb acts on",
+    "other": "thread id"
+  },
+  {
+    "id": "discord.command.no_threads",
+    "description": "Output of a thread list that finds no active thread",
+    "other": "(no active threads)"
+  },
+  {
+    "id": "discord.result.archived",
+    "description": "Result of thread archive",
+    "other": "archived"
+  },
+  {
+    "id": "discord.result.unarchived",
+    "description": "Result of thread unarchive",
+    "other": "unarchived"
+  },
+  {
+    "id": "discord.result.pinned",
+    "description": "Result of pin",
+    "other": "pinned"
+  },
+  {
+    "id": "discord.result.unpinned",
+    "description": "Result of unpin",
+    "other": "unpinned"
   }
 ]

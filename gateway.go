@@ -32,6 +32,12 @@ type client interface {
 	EditMessage(ctx context.Context, channelID, messageID, content string) (*dctl.Message, error)
 	DeleteMessage(ctx context.Context, channelID, messageID string) error
 	DeleteChannel(ctx context.Context, channelID string) error
+	ActiveThreads(ctx context.Context, channelID string) ([]dctl.Channel, error)
+	ArchiveThread(ctx context.Context, threadID string) error
+	UnarchiveThread(ctx context.Context, threadID string) error
+	PinnedMessages(ctx context.Context, channelID string) ([]dctl.Message, error)
+	PinMessage(ctx context.Context, channelID, messageID string) error
+	UnpinMessage(ctx context.Context, channelID, messageID string) error
 }
 
 var (
@@ -500,6 +506,34 @@ func messageAbsentAsGone(err error) error {
 
 func (d discordClient) DeleteChannel(ctx context.Context, channelID string) error {
 	return d.c.Channels().Delete(ctx, channelID)
+}
+
+func (d discordClient) ActiveThreads(ctx context.Context, channelID string) ([]dctl.Channel, error) {
+	parent, err := d.c.Channels().Get(ctx, channelID)
+	if err != nil {
+		return nil, err
+	}
+	return d.c.Threads().ActiveThreads(ctx, parent.GuildID, channelID)
+}
+
+func (d discordClient) ArchiveThread(ctx context.Context, threadID string) error {
+	return d.c.Threads().Archive(ctx, threadID)
+}
+
+func (d discordClient) UnarchiveThread(ctx context.Context, threadID string) error {
+	return d.c.Threads().Unarchive(ctx, threadID)
+}
+
+func (d discordClient) PinnedMessages(ctx context.Context, channelID string) ([]dctl.Message, error) {
+	return d.c.Pins().List(ctx, channelID)
+}
+
+func (d discordClient) PinMessage(ctx context.Context, channelID, messageID string) error {
+	return d.c.Pins().Pin(ctx, channelID, messageID)
+}
+
+func (d discordClient) UnpinMessage(ctx context.Context, channelID, messageID string) error {
+	return d.c.Pins().Unpin(ctx, channelID, messageID)
 }
 
 func msgID(msg *dctl.Message) contracts.MessageID {

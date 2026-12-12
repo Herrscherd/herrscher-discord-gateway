@@ -115,3 +115,33 @@ func (v voicedClient) DeleteChannel(ctx context.Context, conv string) error {
 	target := v.bots.at(conv)
 	return discordClient{target.client}.DeleteChannel(ctx, target.channel)
 }
+
+func (v voicedClient) ActiveThreads(ctx context.Context, conv string) ([]dctl.Channel, error) {
+	target := v.bots.at(conv)
+	return discordClient{target.client}.ActiveThreads(ctx, target.channel)
+}
+
+func (v voicedClient) ArchiveThread(ctx context.Context, thread string) error {
+	target := v.bots.at(thread)
+	return discordClient{target.client}.ArchiveThread(ctx, target.channel)
+}
+
+func (v voicedClient) UnarchiveThread(ctx context.Context, thread string) error {
+	target := v.bots.at(thread)
+	return discordClient{target.client}.UnarchiveThread(ctx, target.channel)
+}
+
+func (v voicedClient) PinnedMessages(ctx context.Context, conv string) ([]dctl.Message, error) {
+	target := v.bots.at(conv)
+	return discordClient{target.client}.PinnedMessages(ctx, target.channel)
+}
+
+func (v voicedClient) PinMessage(ctx context.Context, conv, messageID string) error {
+	target := v.bots.at(conv)
+	return discordClient{target.client}.PinMessage(ctx, target.channel, messageID)
+}
+
+func (v voicedClient) UnpinMessage(ctx context.Context, conv, messageID string) error {
+	target := v.bots.at(conv)
+	return discordClient{target.client}.UnpinMessage(ctx, target.channel, messageID)
+}
