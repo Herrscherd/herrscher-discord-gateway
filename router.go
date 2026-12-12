@@ -264,7 +264,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		return r.msgs.say("discord.bind.bad_choice", nil)
 	}
 	if _, err := ctrl.Create(ctx, spec); err != nil {
-		return r.explain(r.msgs, err, "discord.bind.failed")
+		return r.explain(r.msgs, err, r.msgs.say("discord.bind.failed", nil))
 	}
 	save := func(slot, session string) error { return r.binds.Bind(slot, session) }
 	if task.thread {
@@ -299,14 +299,15 @@ func (r *router) undelivered(ctx context.Context, conv, session string, err erro
 }
 
 func (r *router) refusalText(conv string, err error) string {
-	return r.explain(r.textsIn(conv), err, "discord.undelivered")
+	texts := r.textsIn(conv)
+	return r.explain(texts, err, texts.say("discord.undelivered", nil))
 }
 
 func (r *router) explain(texts messages, err error, fallback string) string {
 	noticed, ok := errors.AsType[contracts.NoticeError](err)
 	if !ok {
 		r.log.Warn("the core failed without a notice", "err", err)
-		return texts.say(fallback, nil)
+		return fallback
 	}
 	return texts.noticeText(texts.lang, noticed.Notice())
 }

@@ -213,8 +213,8 @@ func TestAckResolvesToAFailureWhenTheSessionCannotBeCreated(t *testing.T) {
 	if len(f.reacted) != 2 || f.reacted[1] != englishHead(headFail) {
 		t.Fatalf("reacted = %v, want a %s once the session failed to start", f.reacted, englishHead(headFail))
 	}
-	if len(f.posts) != 1 || !strings.Contains(f.posts[0], "no home set") {
-		t.Fatalf("posts = %v, want the daemon's own reason surfaced", f.posts)
+	if len(f.posts) != 1 || strings.Contains(f.posts[0], "no home set") || !strings.Contains(f.posts[0], "could not open the session") {
+		t.Fatalf("posts = %v, want the generic failure without the daemon's unexplained detail", f.posts)
 	}
 }
 

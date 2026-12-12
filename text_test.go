@@ -105,6 +105,7 @@ func declaredMessages() map[string][]string {
 		"discord.repo.started":                                 {"Repo"},
 		"discord.bindings.write_failed":                        {},
 		"discord.bindings.unreadable":                          {},
+		"discord.bind.failed":                                  {},
 		"discord.bind.bad_choice":                              {},
 		"discord.notice.no_detail":                             {},
 		"discord.channel.unknown":                              {},
