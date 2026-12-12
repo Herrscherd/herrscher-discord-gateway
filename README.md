@@ -38,6 +38,7 @@ interchangeable.
 | `thread_sessions_per_user` | `DISCORD_THREAD_SESSIONS_PER_USER` | off | same inside a thread |
 | `agent` | `DISCORD_AGENT` | | the persona every session runs as, which is what gates its tools |
 | `verbosity` | `DISCORD_VERBOSITY` | `silent` | how much of a turn the channel sees, see below |
+| `banner` | `DISCORD_BANNER` | `short` | what the banner posted when a session opens shows: `short`, `full` or `off`, see below |
 | `context_messages` | `DISCORD_CONTEXT_MESSAGES` | `30` | how many messages of channel history a turn carries |
 | `playbook` | `DISCORD_PLAYBOOK` | `pr-job` | the playbook a session opens with |
 | `tidy_pings` | `DISCORD_TIDY_PINGS` | off | delete the ping once its answer is posted, see below |
@@ -96,6 +97,23 @@ not to the job: the same operator wants a live tool trace in his own thread and
 nothing but the answer in a channel his team reads, and the env var can only say
 one of those, daemon-wide, until the next restart. A job that moves into a
 private thread takes its channel's level with it.
+
+### Session banner
+
+When a session opens, the host posts a banner into its channel. `DISCORD_BANNER`
+(config key `banner`) sets how much of it the channel sees.
+
+| Value | What the channel sees |
+|---|---|
+| `short` (default) | the session's name and its project, nothing else; a requested base that was not applied is reported without naming it |
+| `full` | also the repo path, the worktree path, the branch, the command, the model and the requested base |
+| `off` | no banner and no report about the requested base |
+
+The details are not lost under `short` or `off`. A `/session create` typed in
+Discord answers the person who typed it, ephemerally, with the full description of
+the session, so under `short` the channel stays readable and the paths, branch,
+command and model go only to the requester. An unknown value logs a warning in the
+daemon log and the gateway uses `short`.
 
 ## Who it answers, and when
 

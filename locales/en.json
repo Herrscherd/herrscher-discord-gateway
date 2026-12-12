@@ -733,6 +733,11 @@
     "other": "name of the skill a new session follows (pr-job by default)"
   },
   {
+    "id": "discord.setting.banner",
+    "description": "Help of the banner setting",
+    "other": "what the session banner posted in the channel shows. short (default) shows only the session's name and its project. full also shows the paths, the branch, the command and the model. off posts no banner at all. A /session create run from Discord always gets the details in its reply."
+  },
+  {
     "id": "discord.setting.tidy_pings",
     "description": "Help of the tidy_pings setting",
     "other": "delete the message that opened a turn once its answer is posted, so the channel keeps the work and not the messages that started it (off by default, never applies when the answer lives in a thread opened from the ping)"
@@ -1124,6 +1129,16 @@
     "id": "discord.notice.daemon.restart_resumed"
   },
   {
+    "description": "Notice of a new session, rendered in the channel when the banner setting is short: greets the session by its name and its project, nothing else",
+    "other": "🚀 Session **{{.Name}}** ready.\n• Project: **{{.Project}}**",
+    "id": "discord.notice.session.banner.short"
+  },
+  {
+    "description": "Notice of a new session with no project, rendered in the channel when the banner setting is short: greets the session by its name, nothing else",
+    "other": "🚀 Session **{{.Name}}** ready.",
+    "id": "discord.notice.session.banner.short_no_project"
+  },
+  {
     "description": "Notice of a new session or of its MCP profile, rendered in the channel: greets a new session whose directory is not a git repository",
     "other": "🚀 Session **{{.Name}}** ready.\n• Project: **{{.Project}}**{{.Repo}}\n• Mode: shared (not a git repo)\n• Command: {{.Command}}",
     "id": "discord.notice.session.banner.not_git"
@@ -1192,6 +1207,16 @@
     "description": "Notice of a new session or of its MCP profile, rendered in the channel: reports that the requested base is ignored because the session is shared",
     "other": "the requested base {{.Ref}} is ignored: the session is shared and has no worktree of its own, so no base is recorded for it",
     "id": "discord.notice.session.base_ignored_shared"
+  },
+  {
+    "description": "Notice rendered in the channel when the banner setting is short: reports that the requested base was not applied, without naming it",
+    "other": "the requested base was not applied: the session's branch or worktree already exists, or the directory is not a git repository",
+    "id": "discord.notice.session.base_ignored_hidden"
+  },
+  {
+    "description": "Notice rendered in the channel when the banner setting is short: reports that the requested base is ignored because the session is shared, without naming it",
+    "other": "the requested base is ignored: the session is shared and has no worktree of its own",
+    "id": "discord.notice.session.base_ignored_shared_hidden"
   },
   {
     "description": "A session did not start because its bridge could not be launched, Name is the session and Detail the cause",
