@@ -57,6 +57,10 @@ func TestResultsRenderInEachLanguage(t *testing.T) {
 		{i18n.French, "discord.result.edited", nil, "message modifié"},
 		{i18n.English, "discord.result.deleted", nil, "deleted"},
 		{i18n.French, "discord.result.deleted", nil, "message supprimé"},
+		{i18n.English, "discord.result.pinned", nil, "pinned"},
+		{i18n.French, "discord.result.pinned", nil, "message épinglé"},
+		{i18n.English, "discord.command.no_threads", nil, "(no active threads)"},
+		{i18n.French, "discord.command.no_threads", nil, "(aucun thread actif)"},
 		{i18n.English, "discord.command.embed", nil, "(embed)"},
 		{i18n.French, "discord.command.embed", nil, "(contenu enrichi)"},
 	}

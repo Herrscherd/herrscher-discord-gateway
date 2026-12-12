@@ -9,13 +9,19 @@ import (
 
 func TestEveryGatewayCommandDeclaresTheConnectionAndLevelItReaches(t *testing.T) {
 	want := map[string]contracts.Access{
-		"channel read":    {Resource: contracts.ResourceConnection, Level: contracts.LevelRead},
-		"channel post":    {Resource: contracts.ResourceConnection, Level: contracts.LevelSend},
-		"message reply":   {Resource: contracts.ResourceConnection, Level: contracts.LevelSend},
-		"message react":   {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
-		"message unreact": {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
-		"message edit":    {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
-		"message delete":  {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
+		"channel read":     {Resource: contracts.ResourceConnection, Level: contracts.LevelRead},
+		"channel post":     {Resource: contracts.ResourceConnection, Level: contracts.LevelSend},
+		"message reply":    {Resource: contracts.ResourceConnection, Level: contracts.LevelSend},
+		"message react":    {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
+		"message unreact":  {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
+		"message edit":     {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
+		"message delete":   {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
+		"thread list":      {Resource: contracts.ResourceConnection, Level: contracts.LevelRead},
+		"thread archive":   {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
+		"thread unarchive": {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
+		"pins":             {Resource: contracts.ResourceConnection, Level: contracts.LevelRead},
+		"pin":              {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
+		"unpin":            {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
 	}
 	gateway := &Gateway{deletes: true}
 	commands := gateway.Commands()

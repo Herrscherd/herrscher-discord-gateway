@@ -21,6 +21,8 @@ type outReply struct{ channel, to, content string }
 
 type outReact struct{ channel, msg, emoji string }
 
+type outPin struct{ channel, msg string }
+
 type fakeClient struct {
 	sent       []outMsg
 	replied    []outReply
@@ -59,6 +61,20 @@ type fakeClient struct {
 	fileSends  int
 	filesErr   error
 	filesErrAt int
+
+	threadList    []dctl.Channel
+	threadListErr error
+	listed        []string
+	threadOpErr   error
+	archived      []string
+	unarchived    []string
+
+	pinnedList []dctl.Message
+	pinsOf     []string
+	pinnedErr  error
+	pinned     []outPin
+	unpinned   []outPin
+	pinErr     error
 }
 
 func (f *fakeClient) Send(_ context.Context, ch, content string) (*dctl.Message, error) {
@@ -198,6 +214,36 @@ func (f *fakeClient) DeleteMessage(_ context.Context, ch, id string) error {
 func (f *fakeClient) DeleteChannel(_ context.Context, id string) error {
 	f.deletedChannels = append(f.deletedChannels, id)
 	return f.deleteChanErr
+}
+
+func (f *fakeClient) ActiveThreads(_ context.Context, channelID string) ([]dctl.Channel, error) {
+	f.listed = append(f.listed, channelID)
+	return f.threadList, f.threadListErr
+}
+
+func (f *fakeClient) ArchiveThread(_ context.Context, threadID string) error {
+	f.archived = append(f.archived, threadID)
+	return f.threadOpErr
+}
+
+func (f *fakeClient) UnarchiveThread(_ context.Context, threadID string) error {
+	f.unarchived = append(f.unarchived, threadID)
+	return f.threadOpErr
+}
+
+func (f *fakeClient) PinnedMessages(_ context.Context, channelID string) ([]dctl.Message, error) {
+	f.pinsOf = append(f.pinsOf, channelID)
+	return f.pinnedList, f.pinnedErr
+}
+
+func (f *fakeClient) PinMessage(_ context.Context, channelID, messageID string) error {
+	f.pinned = append(f.pinned, outPin{channelID, messageID})
+	return f.pinErr
+}
+
+func (f *fakeClient) UnpinMessage(_ context.Context, channelID, messageID string) error {
+	f.unpinned = append(f.unpinned, outPin{channelID, messageID})
+	return f.pinErr
 }
 
 var _ contracts.Gateway = (*Gateway)(nil)

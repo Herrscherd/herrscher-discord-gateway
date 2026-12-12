@@ -320,8 +320,10 @@ newline could otherwise forge a second one in the same shape.
 ### Letting an agent delete a message
 
 The contributed verbs are `discord channel read`, `channel post`,
-`message reply`, `react`, `unreact` and `edit`. Those are visible, small and
-undoable.
+`message reply`, `react`, `unreact` and `edit`, plus the thread and pin verbs:
+`thread list`, `thread archive`, `thread unarchive`, `pins`, `pin` and `unpin`.
+Those are visible, small and undoable: an archived thread is unarchived by the
+reverse verb, and a pin is removed by `unpin`.
 
 `discord message delete` is none of those things, and it is reachable from the
 same agent context that `discord channel read` fills with text other people wrote.

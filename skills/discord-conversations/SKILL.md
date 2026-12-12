@@ -76,6 +76,13 @@ When the operator does ask you to act, the other verbs are there:
 reply), the id you read off the end of a rendered line. React and unreact also
 take `--emoji <emoji>`.
 
+Threads and pins sit beside them. `discord thread list --id <channel id>` lists
+the active threads of a channel, one per line as `<thread id> <name>`.
+`discord thread archive` and `discord thread unarchive` take `--id <thread id>`.
+`discord pins --id <channel id>` reads the pinned messages the way a read does, and `discord pin` and `discord unpin` take `--id`
+with `--msg`. Pinning changes what every member sees at the top of the channel,
+so do it only when the operator asked for that message to be pinned.
+
 Posting is visible to everyone in the channel. `edit` only works on messages
 this bot sent. Nobody is asked to confirm, so say what you are about to edit
 before you do it. These act on behalf of the operator, so do them because they

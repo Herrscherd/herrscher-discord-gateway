@@ -31,8 +31,8 @@ func TestCommandsAreDeclaredUnprefixed(t *testing.T) {
 			t.Fatalf("the host owns the prefix; %v must not carry it", c.Path)
 		}
 	}
-	if len(g.Commands()) != 6 {
-		t.Fatalf("six verbs are contributed without the delete opt-in, got %d", len(g.Commands()))
+	if len(g.Commands()) != 12 {
+		t.Fatalf("twelve verbs are contributed without the delete opt-in, got %d", len(g.Commands()))
 	}
 }
 
@@ -70,8 +70,8 @@ func TestDeleteIsContributedWithTheOptIn(t *testing.T) {
 	if !hasCmd(g, "message", "delete") {
 		t.Fatal("message delete must be contributed once the operator opted in")
 	}
-	if len(g.Commands()) != 7 {
-		t.Fatalf("seven verbs are contributed with the opt-in, got %d", len(g.Commands()))
+	if len(g.Commands()) != 13 {
+		t.Fatalf("thirteen verbs are contributed with the opt-in, got %d", len(g.Commands()))
 	}
 }
 
