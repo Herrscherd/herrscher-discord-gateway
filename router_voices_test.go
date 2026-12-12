@@ -109,6 +109,25 @@ func TestAgentBotAnswersADirectMessageOnItsOwnSocket(t *testing.T) {
 	}
 }
 
+func TestAgentBotNamesTheAuthorToTheCore(t *testing.T) {
+	bots := newVoiceBots(nil)
+	bots.register("bob", nil, "bot-app")
+	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
+	r, ctrl := newVoiceRouter(t, voices, bots)
+
+	dm := messageCreate{ID: "m1", ChannelID: "dm1", Content: "fix the login bug", Author: dctl.Author{ID: "u1", Username: "u1"}}
+	r.onAgentMessage(context.Background(), "bob", dm, true)
+
+	if len(ctrl.principals) == 0 {
+		t.Fatal("the core heard nothing from the agent bot")
+	}
+	for _, principal := range ctrl.principals {
+		if principal != "discord:u1" {
+			t.Fatalf("principals = %v, want every call made as discord:u1", ctrl.principals)
+		}
+	}
+}
+
 func TestAgentBotIgnoresAChannelMessageThatDoesNotAddressIt(t *testing.T) {
 	bots := newVoiceBots(nil)
 	bots.register("bob", nil, "bot-app")

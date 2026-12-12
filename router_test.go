@@ -12,20 +12,21 @@ import (
 )
 
 type fakeCtrl struct {
-	repos        []contracts.RepoRef
-	sessions     []contracts.SessionInfo
-	created      []contracts.CreateSession
-	submitted    map[string][]contracts.Inbound
-	live         map[string]bool
-	picked       map[string][]string
-	interrupted  []string
-	closed       []closeCall
-	principals   []string
-	closeErr     error
-	createErr    error
-	refuseSubmit bool
-	dispatched   contracts.Result
-	dispatchErr  error
+	repos       []contracts.RepoRef
+	sessions    []contracts.SessionInfo
+	created     []contracts.CreateSession
+	submitted   map[string][]contracts.Inbound
+	live        map[string]bool
+	picked      map[string][]string
+	interrupted []string
+	closed      []closeCall
+	principals  []string
+	closeErr    error
+	createErr   error
+	sendErr     error
+	sessionGone bool
+	dispatched  contracts.Result
+	dispatchErr error
 }
 
 type closeCall struct {
@@ -94,11 +95,19 @@ func (f *fakeCtrl) Interrupt(name string) bool {
 }
 
 func (f *fakeCtrl) Submit(name string, in contracts.Inbound) bool {
-	if f.refuseSubmit || !f.live[name] {
-		return false
+	return f.Send(context.Background(), name, in) == nil
+}
+
+func (f *fakeCtrl) Send(ctx context.Context, name string, in contracts.Inbound) error {
+	f.principals = append(f.principals, contracts.PrincipalFrom(ctx))
+	if f.sendErr != nil {
+		return f.sendErr
+	}
+	if f.sessionGone || !f.live[name] {
+		return contracts.ErrNoSession
 	}
 	f.submitted[name] = append(f.submitted[name], in)
-	return true
+	return nil
 }
 
 func (f *fakeCtrl) Pick(name, value string) bool {
@@ -204,8 +213,8 @@ func TestAckResolvesToAFailureWhenTheSessionCannotBeCreated(t *testing.T) {
 	if len(f.reacted) != 2 || f.reacted[1] != englishHead(headFail) {
 		t.Fatalf("reacted = %v, want a %s once the session failed to start", f.reacted, englishHead(headFail))
 	}
-	if len(f.posts) != 1 || !strings.Contains(f.posts[0], "no home set") {
-		t.Fatalf("posts = %v, want the daemon's own reason surfaced", f.posts)
+	if len(f.posts) != 1 || strings.Contains(f.posts[0], "no home set") || !strings.Contains(f.posts[0], "could not open the session") {
+		t.Fatalf("posts = %v, want the generic failure without the daemon's unexplained detail", f.posts)
 	}
 }
 
@@ -282,7 +291,7 @@ func TestStaleBindingIsDroppedAndReAsked(t *testing.T) {
 	r.onMessage(context.Background(), ownerPing("hello?"))
 
 	if r.binds.Session("c1") != "" {
-		t.Fatal("stale binding survived a failed Submit")
+		t.Fatal("stale binding survived a failed Send")
 	}
 	if len(c.menus) != 1 {
 		t.Fatalf("menus = %+v, want the repo question re-asked", c.menus)

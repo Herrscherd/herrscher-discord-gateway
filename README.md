@@ -369,9 +369,20 @@ worktree and everything in it.
 
 ## Who is asking
 
-Every slash command carries its caller to the daemon as `discord:<user id>`. The
-gateway names the human, because Discord is the only side that knows, and the
-daemon decides what that name may run.
+Every slash command, menu pick and message ping carries its caller to the
+daemon as `discord:<user id>`. The gateway names the human, because Discord is
+the only side that knows, and the daemon decides what that name may run.
+
+A message sent into a bound session is checked the same way: the daemon sees
+the author as the principal of the send and may refuse it, also when the
+message waited for a repo menu and is replayed after the pick. A refusal is
+said in the channel with the daemon's reason, the binding stays, and the
+message is not noted as delivered. A failure the daemon does not explain is
+logged and the channel only reads that the message did not pass. A refusal of
+a bot's message is logged and never posted, so two bots cannot answer each
+other's refusals; a bot let in by the access settings still needs a role from
+the daemon. A session whose name the daemon no longer knows is the only case
+that forgets the binding and asks for the repo again.
 
 The two answers stay separate on purpose. The allow store says who may talk to
 this gateway at all. The role says what the daemon will do for them once they can.

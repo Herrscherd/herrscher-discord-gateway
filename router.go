@@ -124,6 +124,7 @@ func (r *router) mode(conv, parent string) string {
 }
 
 func (r *router) onMessage(ctx context.Context, msg messageCreate) {
+	ctx = contracts.WithPrincipal(ctx, principalOfAuthor(msg))
 	ctrl := r.ctrl()
 	if ctrl == nil || !msg.conversational() {
 		return
@@ -154,7 +155,7 @@ func (r *router) onMessage(ctx context.Context, msg messageCreate) {
 		if r.fork(ctx, ctrl, session, msg) {
 			return
 		}
-		if r.submit(ctx, ctrl, session, msg.ChannelID, msg, false, r.cfg.scope.multiUser(chatType)) {
+		if r.sendToBound(ctx, ctrl, session, msg.ChannelID, msg, false, r.cfg.scope.multiUser(chatType)) {
 			return
 		}
 		if err := r.binds.Unbind(slot); err != nil {
@@ -263,7 +264,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		return r.msgs.say("discord.bind.bad_choice", nil)
 	}
 	if _, err := ctrl.Create(ctx, spec); err != nil {
-		return r.msgs.noticeText(r.msgs.lang, contracts.NoticeOf(err))
+		return r.explain(r.msgs, err, r.msgs.say("discord.bind.failed", nil))
 	}
 	save := func(slot, session string) error { return r.binds.Bind(slot, session) }
 	if task.thread {
@@ -280,11 +281,41 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 	if err := r.binds.SetLastRepo(value); err != nil {
 		r.noteSaveFailure(ctx, task.conv, err)
 	}
-	if buffered && !r.submit(ctx, ctrl, spec.Name, task.conv, msg, true, task.shared) {
-		r.log.Warn("buffered message not delivered to the new session", "session", spec.Name, "conv", task.conv)
-		r.sinks.at(task.conv).fail(ctx, r.textsIn(task.conv).say("discord.undelivered", nil))
+	if buffered {
+		asAuthor := contracts.WithPrincipal(ctx, principalOfAuthor(msg))
+		if err := r.submit(asAuthor, ctrl, spec.Name, task.conv, msg, true, task.shared); err != nil {
+			r.undelivered(ctx, task.conv, spec.Name, msg.Author.Bot, err)
+		}
 	}
 	return ""
+}
+
+func (r *router) undelivered(ctx context.Context, conv, session string, fromBot bool, err error) {
+	if fromBot && !errors.Is(err, contracts.ErrNoSession) {
+		r.log.Warn("a buffered bot message was refused by the core", "conv", conv, "err", err)
+		r.sinks.at(conv).fail(ctx, "")
+		return
+	}
+	if !errors.Is(err, contracts.ErrNoSession) {
+		r.sinks.at(conv).fail(ctx, r.refusalText(conv, err))
+		return
+	}
+	r.log.Warn("buffered message not delivered to the new session", "session", session, "conv", conv)
+	r.sinks.at(conv).fail(ctx, r.textsIn(conv).say("discord.undelivered", nil))
+}
+
+func (r *router) refusalText(conv string, err error) string {
+	texts := r.textsIn(conv)
+	return r.explain(texts, err, texts.say("discord.undelivered", nil))
+}
+
+func (r *router) explain(texts messages, err error, fallback string) string {
+	noticed, ok := errors.AsType[contracts.NoticeError](err)
+	if !ok || noticed.Notice().Code == contracts.CodeUnexpected {
+		r.log.Warn("the core failed without a notice", "err", err)
+		return fallback
+	}
+	return texts.noticeText(texts.lang, noticed.Notice())
 }
 
 func (r *router) onBindPick(ctx context.Context, channel, user, value string) string {
@@ -378,7 +409,23 @@ func (r *router) boundSession(ctrl contracts.SessionControl, conv, user string, 
 	return ""
 }
 
-func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, session, conv string, msg messageCreate, opening, shared bool) bool {
+func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl, session, conv string, msg messageCreate, opening, shared bool) bool {
+	err := r.submit(ctx, ctrl, session, conv, msg, opening, shared)
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, contracts.ErrNoSession):
+		return false
+	case msg.Author.Bot:
+		r.log.Warn("a bot message was refused by the core", "conv", conv, "err", err)
+		return true
+	default:
+		r.post(ctx, conv, r.refusalText(conv, err))
+		return true
+	}
+}
+
+func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, session, conv string, msg messageCreate, opening, shared bool) error {
 	ref := r.reference(ctx, msg)
 	inbound := contracts.Inbound{
 		Conversation: contracts.Conversation{Gateway: gatewayKind, ID: conv},
@@ -388,11 +435,11 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 		Attachments:  attachmentsOf(msg, ref),
 		MessageID:    contracts.MessageID(msg.ID),
 	}
-	if !ctrl.Submit(session, inbound) {
-		return false
+	if err := ctrl.Send(ctx, session, inbound); err != nil {
+		return err
 	}
 	r.sinks.at(conv).noteUser(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
-	return true
+	return nil
 }
 
 func (r *router) compose(ctx context.Context, msg messageCreate, ref *dctl.Message, opening, shared bool) string {
