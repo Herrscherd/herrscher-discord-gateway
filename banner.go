@@ -32,19 +32,21 @@ const (
 	defaultBannerStyle = bannerShort
 )
 
-var sessionBannerCodes = []contracts.Code{
-	contracts.CodeSessionBannerNotGit,
-	contracts.CodeSessionBannerNotGitModel,
-	contracts.CodeSessionBannerShared,
-	contracts.CodeSessionBannerSharedModel,
-	contracts.CodeSessionBannerWorktree,
-	contracts.CodeSessionBannerWorktreeModel,
-	contracts.CodeSessionBannerNoRepoWorktree,
-	contracts.CodeSessionBannerNoRepoWorktreeModel,
-	contracts.CodeSessionBannerNoRepoShared,
-	contracts.CodeSessionBannerNoRepoSharedModel,
-	contracts.CodeSessionBannerNoRepoNotGit,
-	contracts.CodeSessionBannerNoRepoNotGitModel,
+func sessionBannerCodes() []contracts.Code {
+	return []contracts.Code{
+		contracts.CodeSessionBannerNotGit,
+		contracts.CodeSessionBannerNotGitModel,
+		contracts.CodeSessionBannerShared,
+		contracts.CodeSessionBannerSharedModel,
+		contracts.CodeSessionBannerWorktree,
+		contracts.CodeSessionBannerWorktreeModel,
+		contracts.CodeSessionBannerNoRepoWorktree,
+		contracts.CodeSessionBannerNoRepoWorktreeModel,
+		contracts.CodeSessionBannerNoRepoShared,
+		contracts.CodeSessionBannerNoRepoSharedModel,
+		contracts.CodeSessionBannerNoRepoNotGit,
+		contracts.CodeSessionBannerNoRepoNotGitModel,
+	}
 }
 
 func bannerSetting(raw string, log *slog.Logger) bannerStyle {
@@ -60,7 +62,7 @@ func bannerSetting(raw string, log *slog.Logger) bannerStyle {
 }
 
 func isSessionBanner(code contracts.Code) bool {
-	return slices.Contains(sessionBannerCodes, code)
+	return slices.Contains(sessionBannerCodes(), code)
 }
 
 func isIgnoredBase(code contracts.Code) bool {
