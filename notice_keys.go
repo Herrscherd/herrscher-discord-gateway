@@ -214,6 +214,8 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.project.no_repo", params), true
 	case contracts.CodeSessionProjectSet:
 		return m.sayIn(lang, "discord.notice.session.project_set", params), true
+	case contracts.CodeAccessRefused:
+		return m.sayIn(lang, "discord.notice.session.access_refused", params), true
 	case contracts.CodeUnexpected:
 		return "", false
 	}

@@ -1294,6 +1294,11 @@
     "other": "session {{.Name}} now belongs to project {{.Project}}"
   },
   {
+    "id": "discord.notice.session.access_refused",
+    "description": "The host refused the access asked for: Reason is its reason, already in the language of the operator, which names the remedy",
+    "other": "{{.Reason}}"
+  },
+  {
     "id": "discord.setup.about",
     "description": "Description of a chat bot gateway module",
     "other": "Discord bot, DMs and channels"

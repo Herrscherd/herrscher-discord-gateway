@@ -155,3 +155,16 @@ func TestABufferedMessageIsReplayedAsItsAuthorNotAsTheOneWhoPicked(t *testing.T)
 		t.Fatalf("principals = %v, want the session opened by the picker and the message sent as its author", ctrl.principals)
 	}
 }
+
+func TestAnAccessRefusalIsSaidWithTheReasonTheCoreGave(t *testing.T) {
+	r, ctrl, c := newTestRouter(t)
+	ctrl.live["ch-c1"] = true
+	requireNoError(t, r.binds.Bind("c1", "ch-c1"))
+	ctrl.sendErr = contracts.AccessRefused("this session belongs to sam, link your account to talk to it")
+
+	r.onMessage(context.Background(), ownerPing("another one"))
+
+	if len(c.sent) != 1 || !strings.Contains(c.sent[0].content, "this session belongs to sam, link your account to talk to it") || strings.Contains(c.sent[0].content, "unexpected") {
+		t.Fatalf("sent = %+v, want the core's reason said as a refusal", c.sent)
+	}
+}

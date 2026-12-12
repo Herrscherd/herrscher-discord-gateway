@@ -583,5 +583,10 @@
     "id": "session.project_set",
     "description": "Head of the notice that a session now belongs to a project",
     "other": "✅"
+  },
+  {
+    "id": "session.access_refused",
+    "description": "Head of the notice that the host refused the access asked for",
+    "other": "⛔"
   }
 ]

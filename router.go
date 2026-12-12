@@ -312,7 +312,7 @@ func (r *router) refusalText(conv string, err error) string {
 func (r *router) explain(texts messages, err error, fallback string) string {
 	noticed, ok := errors.AsType[contracts.NoticeError](err)
 	if !ok || noticed.Notice().Code == contracts.CodeUnexpected {
-		r.log.Warn("the core failed without a notice", "err", err)
+		r.log.Warn("the core failed without a notice a channel may read", "err", err)
 		return fallback
 	}
 	return texts.noticeText(texts.lang, noticed.Notice())
