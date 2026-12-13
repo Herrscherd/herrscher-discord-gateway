@@ -461,9 +461,16 @@ func flagsFrom(leaves []dctl.InteractionOption) []string {
 			}
 			continue
 		}
-		out = append(out, "--"+leaf.Name, valStr(leaf.Value))
+		out = append(out, valueFlag(leaf.Name, valStr(leaf.Value))...)
 	}
 	return out
+}
+
+func valueFlag(name, value string) []string {
+	if strings.HasPrefix(value, "-") {
+		return []string{"--" + name + "=" + value}
+	}
+	return []string{"--" + name, value}
 }
 
 func valStr(v any) string {
