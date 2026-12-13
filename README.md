@@ -335,8 +335,9 @@ anyone, but must name a user (an empty `--user` is refused before any request).
 The gateway records who opened a session in the bind store (`openers`, persisted).
 The people who spoke to a session are kept per session name in memory and released
 when the session is unbound or closed, so after a restart only the people heard
-since then count. A session bound before this version has no recorded opener, so
-only the people heard since startup can receive a DM from it.
+since then count. A session linked before this version has no recorded opener: its
+participants are counted from the gateway's start, so only the people who wrote to
+it since then can receive a DM from it.
 
 A Discord refusal (the user accepts no DMs) is reported as an access notice
 without the user's name. A rate limit with a `Retry-After` of five seconds or less
@@ -344,13 +345,19 @@ is retried once; a longer one is reported as an error. Requests time out after 1
 seconds.
 
 `discord turn quiet` makes the session's final reply of the current turn silent:
-it is not posted in the thread, and the triggering message gets a ✅ instead.
-The flag belongs to the session that calls it (principal `session:<name>`), is
-kept until that session's next final reply, and is not reset by a new turn or by
-a message to another session in the same channel. Errors and approval requests
-are still posted. It is declared at the write level. A turn that is abandoned
-before its final reply keeps the flag until that session's next final reply, since
-the abandonment event does not yet carry the session.
+it is not posted in the thread, the turn's progress card is deleted without a
+summary, and the triggering message gets a ✅ instead, so nothing but the ✅ stays
+in the thread. The flag belongs to the session that calls it (principal
+`session:<name>`), is kept until that session's next final reply, and is not reset
+by a new turn or by a message to another session in the same channel. Errors,
+interruptions and approval requests are still posted. It is declared at the write
+level.
+
+A turn abandoned before its final reply clears the flag when the abandonment event
+carries the session's incarnation. Without one, the flag is kept until that
+session's next final reply. A final reply that carries no incarnation is attributed
+to the channel's session when exactly one session is bound there; when two or more
+are, the reply is posted and the flag is kept.
 
 `discord message delete` is none of those things, and it is reachable from the
 same agent context that `discord channel read` fills with text other people wrote.

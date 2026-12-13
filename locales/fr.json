@@ -1456,8 +1456,8 @@
   },
   {
     "id": "discord.dm.refused",
-    "description": "Texte de notice : une session ne peut écrire en privé qu'à la personne qui l'a ouverte ou qui lui parle dans ce tour",
-    "other": "cette session ne peut écrire en privé qu'à la personne qui l'a ouverte ou qui lui parle dans ce tour"
+    "description": "Texte de notice : une session ne peut écrire en privé qu'à la personne qui l'a ouverte ou à une personne qui lui a écrit",
+    "other": "cette session ne peut écrire en privé qu'à la personne qui l'a ouverte ou à une personne qui lui a écrit"
   },
   {
     "id": "discord.dm.closed",

@@ -1455,8 +1455,8 @@
   },
   {
     "id": "discord.dm.refused",
-    "description": "Notice text: a session may only write privately to the person who opened it or who speaks to it in this turn",
-    "other": "this session may only write privately to the person who opened it or who is speaking to it in this turn"
+    "description": "Notice text: a session may only write privately to the person who opened it or to someone who has written to it",
+    "other": "this session may only write privately to the person who opened it or to someone who has written to it"
   },
   {
     "id": "discord.dm.closed",

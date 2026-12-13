@@ -38,11 +38,12 @@ type sink struct {
 	queue    []*sinkJob
 	draining bool
 
-	pv       *progressView
-	lastUser msgRef
-	acked    msgRef
-	turns    *turnBook
-	nameOf   func(incarnation string) string
+	pv         *progressView
+	lastUser   msgRef
+	acked      msgRef
+	turns      *turnBook
+	nameOf     func(incarnation string) string
+	sessionsIn func(conv string) []string
 }
 
 type msgRef struct{ ch, id, author string }
@@ -90,7 +91,8 @@ type sinks struct {
 	log   *slog.Logger
 	turns *turnBook
 
-	nameOf func(incarnation string) string
+	nameOf     func(incarnation string) string
+	sessionsIn func(conv string) []string
 
 	mu sync.Mutex
 	m  map[string]*sink
@@ -113,6 +115,7 @@ func (s *sinks) at(convID string) *sink {
 	created.langs = s.langs
 	created.turns = s.turns
 	created.nameOf = s.nameOf
+	created.sessionsIn = s.sessionsIn
 	s.m[convID] = created
 	return created
 }
@@ -192,7 +195,7 @@ func (s *sink) apply(ctx context.Context, event contracts.Event) {
 	case "reset":
 		s.onReset()
 	case "abandoned":
-		s.onAbandoned(ctx)
+		s.onAbandoned(ctx, event)
 		s.endTurn()
 	case "tool_done":
 		s.onToolDone(event.ToolCall)
@@ -237,12 +240,13 @@ func (s *sink) onReset() {
 	}
 }
 
-func (s *sink) onAbandoned(ctx context.Context) {
+func (s *sink) onAbandoned(ctx context.Context, event contracts.Event) {
 	if s.pv != nil {
 		s.pv.flush(true)
 		s.pv = nil
 	}
 	s.clearAck(ctx, s.ch)
+	s.turns.closeTurn(s.sessionOf(event))
 }
 
 func (s *sink) onToolDone(call *contracts.ToolCall) {
@@ -258,9 +262,9 @@ func (s *sink) onReply(ctx context.Context, event contracts.Event) {
 	}
 	ending := endingOf(s.msgs, event.Outcome)
 	channel := s.ch
-	trigger, quiet := s.turns.closeTurn(s.sessionOf(event))
+	trigger, quiet := s.turns.closeTurn(s.turnSession(event))
 	if event.Outcome == "" && quiet {
-		s.finishProgress(event, ending)
+		s.discardProgress(ctx, channel)
 		s.markSilentDone(ctx, channel, trigger)
 		return
 	}
@@ -288,6 +292,34 @@ func (s *sink) sessionOf(event contracts.Event) string {
 		return ""
 	}
 	return s.nameOf(event.SessionIncarnation)
+}
+
+func (s *sink) turnSession(event contracts.Event) string {
+	if session := s.sessionOf(event); session != "" {
+		return session
+	}
+	if s.sessionsIn == nil {
+		return ""
+	}
+	bound := s.sessionsIn(s.ch)
+	if len(bound) != 1 {
+		return ""
+	}
+	return bound[0]
+}
+
+func (s *sink) discardProgress(ctx context.Context, channel string) {
+	if s.pv == nil {
+		return
+	}
+	card := s.pv.msgID
+	s.pv = nil
+	if card == "" {
+		return
+	}
+	if err := s.rc.Delete(ctx, channel, card); err != nil {
+		s.log.Warn("delete the progress card of a quiet turn failed", "err", err)
+	}
 }
 
 func (s *sink) markSilentDone(ctx context.Context, channel string, trigger msgRef) {

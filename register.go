@@ -139,6 +139,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 		return level
 	}, owner, switchSetting(cfg.Get("tidy_pings"), false), msgs, log)
 	sinks.nameOf = gateway.sessionNameOf
+	sinks.sessionsIn = binds.SessionsIn
 	langs := sessionLanguages{ctrl: func() contracts.SessionControl { return gateway.slash.ctrl }, binds: binds}
 	gateway.langs = langs
 	sinks.langs = langs

@@ -170,6 +170,49 @@ func TestQuietTurnThroughTheRouterIsSilencedForItsSessionOnly(t *testing.T) {
 	}
 }
 
+func TestQuietTurnDeletesItsProgressCardWithoutSummary(t *testing.T) {
+	f := &fakeRender{}
+	s := newSink(testRun(), f, "c1", staticLevel(levelActions), "", false, testMessages(), testLog())
+	s.nameOf = testSessionNames
+	ctx := context.Background()
+	s.noteUser(ctx, "c1", "m1", "u1")
+	s.turns.silence("s1")
+	s.handle(contracts.Event{T: "human"})
+	s.handle(contracts.Event{T: "status", Text: "Read main.go"})
+	s.handle(sessionReply("inc1", "secret"))
+
+	if len(f.posts) != 0 {
+		t.Fatalf("posts = %v, want nothing posted on a quiet turn", f.posts)
+	}
+	if len(f.upserts) != 1 {
+		t.Fatalf("upserts = %v, want only the live progress card and no final summary", f.upserts)
+	}
+	if len(f.deleted) != 1 || f.deleted[0].id != f.statusID {
+		t.Fatalf("deleted = %v, want the progress card %q removed", f.deleted, f.statusID)
+	}
+}
+
+func TestQuietTurnFailureKeepsItsProgressCard(t *testing.T) {
+	f := &fakeRender{}
+	s := newSink(testRun(), f, "c1", staticLevel(levelActions), "", false, testMessages(), testLog())
+	s.nameOf = testSessionNames
+	ctx := context.Background()
+	s.noteUser(ctx, "c1", "m1", "u1")
+	s.turns.silence("s1")
+	s.handle(contracts.Event{T: "human"})
+	s.handle(contracts.Event{T: "status", Text: "Read main.go"})
+	event := sessionReply("inc1", "boom")
+	event.Outcome = contracts.TurnFailed
+	s.handle(event)
+
+	if len(f.deleted) != 0 {
+		t.Fatalf("deleted = %v, want the progress card of a failed turn kept", f.deleted)
+	}
+	if len(f.posts) == 0 {
+		t.Fatal("nothing posted, the failure must always be shown")
+	}
+}
+
 func TestTurnQuietVerbDeclaresWriteLevel(t *testing.T) {
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
 	if cmd := cmdNamed(t, g, "turn", "quiet"); cmd.Access.Level != contracts.LevelWrite {
