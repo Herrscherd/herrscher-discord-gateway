@@ -9,9 +9,9 @@ import (
 )
 
 const (
-	capabilityDM        = "dm"
-	capabilityQuiet     = "quiet"
-	capabilityReactions = "reactions"
+	capabilityDM        = "discord user dm writes privately to a member, see the skill discord-conversations"
+	capabilityQuiet     = "discord turn quiet ends the turn without a reply in the channel"
+	capabilityReactions = "discord message react adds a reaction to a message"
 	platformName        = "Discord"
 	platformKind        = "discord"
 )
