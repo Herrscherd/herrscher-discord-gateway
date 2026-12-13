@@ -333,8 +333,11 @@ func (s *slash) autoSession(ctx context.Context, ix dctl.Interaction) ([]dctl.Au
 	items := s.sessions()
 	for i := range items {
 		item := items[i]
-		if matchesTyped(typed, item.Name) {
-			out = append(out, dctl.AutocompleteChoice{Name: item.Name, Value: item.Name})
+		if !matchesTyped(typed, item.Name) {
+			continue
+		}
+		if choice, fits := choiceFor(item.Name, item.Name); fits {
+			out = append(out, choice)
 		}
 	}
 	return out, nil

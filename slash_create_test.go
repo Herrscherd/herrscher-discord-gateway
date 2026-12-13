@@ -209,6 +209,15 @@ func TestSessionNameAutocompleteStillListsSessions(t *testing.T) {
 	}
 }
 
+func TestSessionNameAutocompleteLeavesOutNamesOverTheDiscordLimit(t *testing.T) {
+	kept := strings.Repeat("s", 100)
+	ctrl := &dispatchRecorder{sessions: []contracts.SessionInfo{{Name: strings.Repeat("s", 101)}, {Name: kept}}}
+	choices := autocompleteOf(t, ctrl, createInteraction(focusedOption("name", "")))
+	if want := []string{kept}; !slices.Equal(choiceValues(choices), want) {
+		t.Fatalf("session choices = %v, want only the 100 character name", choiceValues(choices))
+	}
+}
+
 type blockingControl struct {
 	contracts.SessionControl
 }
