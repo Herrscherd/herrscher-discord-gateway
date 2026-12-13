@@ -175,7 +175,7 @@ func (s *sink) applyFail(ctx context.Context, reason string) {
 func (s *sink) onPaused(ctx context.Context, event contracts.Event) {
 	channel := s.closeProgress()
 	s.swapAck(ctx, channel, headFail)
-	if !s.turns.announcePause(s.turnSession(event), event.Text) {
+	if !s.turns.announcePause(s.pauseKey(event), event.Text) {
 		return
 	}
 	s.postParts(ctx, channel, s.mention(withEmoji(s.msgs.head(headFail), s.msgs.pauseText(event.Text))))
@@ -258,17 +258,28 @@ func (s *sink) onReset() {
 
 func (s *sink) onAbandoned(ctx context.Context, event contracts.Event) {
 	s.closeProgress()
+	s.turns.forgetPause(s.channelPauseKey())
 	dropped, open := s.turns.abandon(s.turnSession(event), event.Who, event.Text)
-	switch {
-	case open && dropped.id != "":
-		s.failTrigger(ctx, dropped)
-	case open || dropped.id == "" || dropped == s.acked:
+	if open || dropped.id == "" || dropped == s.acked {
 		s.clearAck(ctx, s.ch)
+	}
+	if dropped.id != "" {
+		s.failTrigger(ctx, dropped)
 	}
 }
 
+func (s *sink) channelPauseKey() string {
+	return "channel:" + s.ch
+}
+
+func (s *sink) pauseKey(event contracts.Event) string {
+	if session := s.turnSession(event); session != "" {
+		return session
+	}
+	return s.channelPauseKey()
+}
+
 func (s *sink) failTrigger(ctx context.Context, trigger msgRef) {
-	s.clearAck(ctx, s.ch)
 	emoji := s.msgs.head(headFail)
 	if emoji == "" {
 		return
@@ -291,6 +302,7 @@ func (s *sink) onReply(ctx context.Context, event contracts.Event) {
 	}
 	ending := endingOf(s.msgs, event.Outcome)
 	channel := s.ch
+	s.turns.forgetPause(s.channelPauseKey())
 	trigger, quiet := s.turns.closeTurn(s.turnSession(event))
 	if event.Outcome == "" && quiet {
 		s.discardProgress(ctx, channel)

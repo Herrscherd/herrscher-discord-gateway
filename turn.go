@@ -27,8 +27,12 @@ type sessionTurn struct {
 	trigger msgRef
 	queued  []pendingTrigger
 	quiet   bool
-	dmSent  int
-	dmTo    map[string]bool
+	dms     *dmBudget
+}
+
+type dmBudget struct {
+	sent int
+	to   map[string]bool
 }
 
 func newTurnBook() *turnBook {
@@ -101,17 +105,20 @@ func (b *turnBook) silence(session string) bool {
 	return true
 }
 
-func (b *turnBook) announcePause(session, reason string) bool {
-	if session == "" {
-		return true
-	}
+func (b *turnBook) announcePause(key, reason string) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if last, known := b.paused[session]; known && last == reason {
+	if last, known := b.paused[key]; known && last == reason {
 		return false
 	}
-	b.paused[session] = reason
+	b.paused[key] = reason
 	return true
+}
+
+func (b *turnBook) forgetPause(key string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.paused, key)
 }
 
 func (b *turnBook) closeTurn(session string) (msgRef, bool) {
@@ -136,6 +143,7 @@ func (b *turnBook) abandon(session, who, text string) (msgRef, bool) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	delete(b.paused, session)
 	turn, found := b.sessions[session]
 	if !found {
 		return msgRef{}, false
@@ -151,33 +159,34 @@ func (b *turnBook) abandon(session, who, text string) (msgRef, bool) {
 	return ref, false
 }
 
-func (b *turnBook) reserveDM(session, userID string) error {
+func (b *turnBook) reserveDM(session, userID string) (*dmBudget, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	turn := b.entry(session)
-	if turn.dmTo[userID] {
-		return errDMRecipientLimit
+	if turn.dms == nil {
+		turn.dms = &dmBudget{to: make(map[string]bool)}
 	}
-	if turn.dmSent >= dmTurnLimit {
-		return errDMTurnLimit
+	budget := turn.dms
+	if budget.to[userID] {
+		return nil, errDMRecipientLimit
 	}
-	if turn.dmTo == nil {
-		turn.dmTo = make(map[string]bool)
+	if budget.sent >= dmTurnLimit {
+		return nil, errDMTurnLimit
 	}
-	turn.dmTo[userID] = true
-	turn.dmSent++
-	return nil
+	budget.to[userID] = true
+	budget.sent++
+	return budget, nil
 }
 
-func (b *turnBook) releaseDM(session, userID string) {
+func (b *turnBook) releaseDM(session, userID string, budget *dmBudget) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	turn, found := b.sessions[session]
-	if !found || !turn.dmTo[userID] {
+	if !found || turn.dms != budget || !budget.to[userID] {
 		return
 	}
-	delete(turn.dmTo, userID)
-	turn.dmSent--
+	delete(budget.to, userID)
+	budget.sent--
 	b.prune(session, turn)
 }
 
@@ -214,10 +223,9 @@ func (t *sessionTurn) close() (msgRef, bool) {
 }
 
 func (t *sessionTurn) idle() bool {
-	return !t.open && !t.quiet && len(t.queued) == 0 && t.dmSent == 0
+	return !t.open && !t.quiet && len(t.queued) == 0 && (t.dms == nil || t.dms.sent == 0)
 }
 
 func (t *sessionTurn) resetDMs() {
-	t.dmSent = 0
-	t.dmTo = nil
+	t.dms = nil
 }

@@ -540,3 +540,21 @@ func TestTurnQuietFlagNeverCarriesIntoTheNextTurn(t *testing.T) {
 		t.Fatal("the quiet flag of the ended turn was carried into the next turn")
 	}
 }
+
+func TestAStaleDMReleaseLeavesTheNextTurnBudgetAlone(t *testing.T) {
+	book := newTurnBook()
+	book.startTurn("s1", "alice", "text")
+	stale, err := book.reserveDM("s1", "u1")
+	if err != nil {
+		t.Fatalf("reserveDM: %v", err)
+	}
+	book.closeTurn("s1")
+	book.startTurn("s1", "alice", "text")
+	if _, err := book.reserveDM("s1", "u1"); err != nil {
+		t.Fatalf("reserveDM in the next turn: %v", err)
+	}
+	book.releaseDM("s1", "u1", stale)
+	if _, err := book.reserveDM("s1", "u1"); !errors.Is(err, errDMRecipientLimit) {
+		t.Fatalf("reserveDM after a stale release = %v, want the recipient limit kept", err)
+	}
+}

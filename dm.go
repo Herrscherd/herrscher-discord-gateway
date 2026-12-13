@@ -194,10 +194,10 @@ func (g *Gateway) admitDM(ctx context.Context, userID string) (func(), error) {
 	if g.sinks == nil {
 		return nil, errDMCapUnwired
 	}
-	err := g.sinks.turns.reserveDM(session, userID)
+	budget, err := g.sinks.turns.reserveDM(session, userID)
 	switch {
 	case err == nil:
-		return func() { g.sinks.turns.releaseDM(session, userID) }, nil
+		return func() { g.sinks.turns.releaseDM(session, userID, budget) }, nil
 	case errors.Is(err, errDMRecipientLimit):
 		return nil, contracts.AccessRefused(g.msgs.say("discord.dm.recipient_limit", nil))
 	case errors.Is(err, errDMTurnLimit):
