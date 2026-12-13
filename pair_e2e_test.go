@@ -64,7 +64,7 @@ func TestPairSessionsInOneChannel(t *testing.T) {
 	p := newPairRig(t)
 	p.bind(t, "c1:owner1", "sessA", "incA")
 	p.bind(t, "c1:u-b", "sessB", "incB")
-	if err := p.binds.SetOpener("sessA", "owner1"); err != nil {
+	if err := p.binds.SetOpener("sessA", "incA", "owner1"); err != nil {
 		t.Fatalf("SetOpener: %v", err)
 	}
 
@@ -148,7 +148,7 @@ func TestPairAbandonedQuietTurnWithItsIncarnationReleasesTheFlag(t *testing.T) {
 	}
 }
 
-func TestPairAbandonedQuietTurnWithoutIncarnationKeepsTheFlag(t *testing.T) {
+func TestPairAbandonedQuietTurnWithoutIncarnationReleasesTheOnlySessionsFlag(t *testing.T) {
 	ctx := context.Background()
 	p := newPairRig(t)
 	p.bind(t, "c1:owner1", "sessA", "incA")
@@ -162,8 +162,8 @@ func TestPairAbandonedQuietTurnWithoutIncarnationKeepsTheFlag(t *testing.T) {
 	p.r.onMessage(ctx, pairMsg("m2", "owner1", "tâche suivante"))
 	s.handle(sessionReply("incA", "réponse à la tâche suivante"))
 
-	if len(p.f.posts) != 0 {
-		t.Fatalf("posts = %v, want the flag kept while the abandonment is unattributed", p.f.posts)
+	if len(p.f.posts) != 1 || !strings.Contains(p.f.posts[0], "réponse à la tâche suivante") {
+		t.Fatalf("posts = %v, want the next answer posted once the abandoned quiet turn is closed", p.f.posts)
 	}
 }
 

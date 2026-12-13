@@ -15,14 +15,15 @@ type bindStore struct {
 	locked  error
 	write   func(path string, data []byte) error
 
-	Channels map[string]string `json:"channels"`
-	Threads  map[string]bool   `json:"threads,omitempty"`
-	Levels   map[string]string `json:"levels,omitempty"`
-	Modes    map[string]string `json:"modes,omitempty"`
-	Repos    map[string]string `json:"repos,omitempty"`
-	Parents  map[string]string `json:"parents,omitempty"`
-	Openers  map[string]string `json:"openers,omitempty"`
-	Last     string            `json:"lastRepo,omitempty"`
+	Channels           map[string]string `json:"channels"`
+	Threads            map[string]bool   `json:"threads,omitempty"`
+	Levels             map[string]string `json:"levels,omitempty"`
+	Modes              map[string]string `json:"modes,omitempty"`
+	Repos              map[string]string `json:"repos,omitempty"`
+	Parents            map[string]string `json:"parents,omitempty"`
+	Openers            map[string]string `json:"openers,omitempty"`
+	OpenerIncarnations map[string]string `json:"openerIncarnations,omitempty"`
+	Last               string            `json:"lastRepo,omitempty"`
 
 	people map[string]map[string]bool
 }
@@ -42,6 +43,7 @@ func (s *bindStore) resetMaps() {
 	s.Channels, s.Threads, s.Levels = make(map[string]string), make(map[string]bool), make(map[string]string)
 	s.Modes, s.Repos, s.Parents = make(map[string]string), make(map[string]string), make(map[string]string)
 	s.Openers = make(map[string]string)
+	s.OpenerIncarnations = make(map[string]string)
 	s.Last = ""
 }
 
@@ -66,6 +68,9 @@ func (s *bindStore) ensureMaps() {
 	}
 	if s.Openers == nil {
 		s.Openers = make(map[string]string)
+	}
+	if s.OpenerIncarnations == nil {
+		s.OpenerIncarnations = make(map[string]string)
 	}
 }
 
@@ -159,19 +164,24 @@ func (s *bindStore) SetRepo(channel, value string) error {
 	})
 }
 
-func (s *bindStore) Opener(session string) string {
+func (s *bindStore) Opener(session, incarnation string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if incarnation == "" || s.OpenerIncarnations[session] != incarnation {
+		return ""
+	}
 	return s.Openers[session]
 }
 
-func (s *bindStore) SetOpener(session, userID string) error {
+func (s *bindStore) SetOpener(session, incarnation, userID string) error {
 	return s.persist(func() {
 		if userID == "" {
 			delete(s.Openers, session)
+			delete(s.OpenerIncarnations, session)
 			return
 		}
 		s.Openers[session] = userID
+		s.OpenerIncarnations[session] = incarnation
 	})
 }
 
@@ -260,6 +270,7 @@ func (s *bindStore) dropSlotsLocked(match func(slot string) bool) {
 	for session := range released {
 		if !s.isBoundLocked(session) {
 			delete(s.Openers, session)
+			delete(s.OpenerIncarnations, session)
 			delete(s.people, session)
 		}
 	}

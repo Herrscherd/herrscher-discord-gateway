@@ -1473,5 +1473,20 @@
     "id": "discord.dm.no_user",
     "description": "Texte d'erreur : la CLI de l'opérateur a appelé user dm sans identifiant d'utilisateur",
     "other": "indique la personne à écrire avec --user"
+  },
+  {
+    "id": "discord.dm.recipient_limit",
+    "description": "Texte de refus : ce tour a déjà écrit un message privé à cette personne, un seul par personne et par tour",
+    "other": "ce tour a déjà écrit un message privé à cette personne : un seul message par personne et par tour"
+  },
+  {
+    "id": "discord.dm.turn_limit",
+    "description": "Texte de refus : le tour a atteint sa limite de messages privés",
+    "other": "ce tour a atteint sa limite de {{.Limit}} messages privés"
+  },
+  {
+    "id": "discord.turn.quiet_refused",
+    "description": "Texte de refus : turn quiet a été appelé par autre chose qu'une session, aucun tour ne peut donc finir en silence",
+    "other": "seule une session peut terminer son tour en silence"
   }
 ]

@@ -26,16 +26,20 @@ const (
 	dmMaxRetryAfter   = 5 * time.Second
 	dmRetryCeiling    = 3600.0
 	dmRetryUnknown    = time.Duration(math.MaxInt64)
+	dmTurnLimit       = 3
 )
 
 var (
-	errDMOpen        = errors.New("discord open dm")
-	errDMClosed      = errors.New("discord open dm: the user accepts no direct messages from the bot")
-	errDMRateLimited = errors.New("discord open dm: rate limited")
-	errDMNoChannel   = errors.New("discord open dm: the channel has no id")
-	errDMNoOpener    = errors.New("discord user dm: no direct message opener is wired")
-	errDMNoUser      = errors.New("discord user dm: no user id was given")
-	errQuietUnwired  = errors.New("discord turn quiet: no sink is wired")
+	errDMOpen           = errors.New("discord open dm")
+	errDMClosed         = errors.New("discord open dm: the user accepts no direct messages from the bot")
+	errDMRateLimited    = errors.New("discord open dm: rate limited")
+	errDMNoChannel      = errors.New("discord open dm: the channel has no id")
+	errDMNoOpener       = errors.New("discord user dm: no direct message opener is wired")
+	errDMNoUser         = errors.New("discord user dm: no user id was given")
+	errQuietUnwired     = errors.New("discord turn quiet: no sink is wired")
+	errDMCapUnwired     = errors.New("discord user dm: no turn book is wired")
+	errDMRecipientLimit = errors.New("discord user dm: the recipient already got a direct message this turn")
+	errDMTurnLimit      = errors.New("discord user dm: the turn reached its direct message limit")
 )
 
 type dmOpener interface {
@@ -159,6 +163,9 @@ func (g *Gateway) dmUser(ctx context.Context, input contracts.Input) (contracts.
 	if err := g.authorizeDM(ctx, userID); err != nil {
 		return contracts.Result{}, err
 	}
+	if err := g.admitDM(ctx, userID); err != nil {
+		return contracts.Result{}, err
+	}
 	if g.dms == nil {
 		return contracts.Result{}, errDMNoOpener
 	}
@@ -171,6 +178,26 @@ func (g *Gateway) dmUser(ctx context.Context, input contracts.Input) (contracts.
 		return contracts.Result{}, err
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.dm_sent", map[string]any{idArg: string(sent)})), nil
+}
+
+func (g *Gateway) admitDM(ctx context.Context, userID string) error {
+	session, isSession := strings.CutPrefix(contracts.PrincipalFrom(ctx), sessionPrincipal)
+	if !isSession {
+		return nil
+	}
+	if g.sinks == nil {
+		return errDMCapUnwired
+	}
+	err := g.sinks.turns.reserveDM(session, userID)
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, errDMRecipientLimit):
+		return contracts.AccessRefused(g.msgs.say("discord.dm.recipient_limit", nil))
+	case errors.Is(err, errDMTurnLimit):
+		return contracts.AccessRefused(g.msgs.say("discord.dm.turn_limit", map[string]any{"Limit": dmTurnLimit}))
+	}
+	return err
 }
 
 func (g *Gateway) dmOpenFailure(err error) error {
@@ -205,11 +232,24 @@ func (g *Gateway) mayReceiveDM(session, userID string) bool {
 	if g.slash == nil || g.slash.binds == nil {
 		return false
 	}
-	return g.slash.binds.Opener(session) == userID || g.slash.binds.Participant(session, userID)
+	return g.slash.binds.Opener(session, g.incarnationOf(session)) == userID || g.slash.binds.Participant(session, userID)
 }
 
 func (g *Gateway) refuseDM() error {
 	return contracts.AccessRefused(g.msgs.say("discord.dm.refused", nil))
+}
+
+func (g *Gateway) incarnationOf(session string) string {
+	if session == "" || g.slash == nil || g.slash.ctrl == nil {
+		return ""
+	}
+	sessions := g.slash.ctrl.Sessions()
+	for index := range sessions {
+		if sessions[index].Name == session {
+			return sessions[index].Incarnation
+		}
+	}
+	return ""
 }
 
 func (g *Gateway) sessionNameOf(incarnation string) string {
@@ -228,7 +268,7 @@ func (g *Gateway) sessionNameOf(incarnation string) string {
 func (g *Gateway) silenceTurn(ctx context.Context, _ contracts.Input) (contracts.Result, error) {
 	session, isSession := strings.CutPrefix(contracts.PrincipalFrom(ctx), sessionPrincipal)
 	if !isSession || session == "" {
-		return contracts.Result{}, g.refuseDM()
+		return contracts.Result{}, contracts.AccessRefused(g.msgs.say("discord.turn.quiet_refused", nil))
 	}
 	if g.sinks == nil {
 		return contracts.Result{}, errQuietUnwired

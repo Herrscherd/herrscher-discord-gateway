@@ -44,10 +44,12 @@ func dmInput(user, text string) contracts.Input {
 func withOpener(t *testing.T, g *Gateway, userID string) {
 	t.Helper()
 	store := newBindStore(filepath.Join(t.TempDir(), "binds.json"), testLog())
-	if err := store.SetOpener("s1", userID); err != nil {
+	if err := store.SetOpener("s1", "inc1", userID); err != nil {
 		t.Fatalf("SetOpener: %v", err)
 	}
-	g.slash = &slash{binds: store}
+	g.slash = &slash{binds: store, ctrl: &fakeCtrl{sessions: []contracts.SessionInfo{{Name: "s1", Incarnation: "inc1"}}}}
+	g.sinks = newSinks(testRun(), &fakeRender{}, nil, "", false, testMessages(), testLog())
+	g.sinks.nameOf = g.sessionNameOf
 }
 
 func withSessions(g *Gateway, f *fakeRender, sessions ...contracts.SessionInfo) {
@@ -338,14 +340,122 @@ func TestUserDMReportsAFailedOpenWithoutLeakingTheToken(t *testing.T) {
 
 func TestOpenerIsPersistedPerSession(t *testing.T) {
 	store := newBindStore(filepath.Join(t.TempDir(), "binds.json"), testLog())
-	if err := store.SetOpener("s1", "u1"); err != nil {
+	if err := store.SetOpener("s1", "inc1", "u1"); err != nil {
 		t.Fatalf("SetOpener: %v", err)
 	}
-	if got := store.Opener("s1"); got != "u1" {
+	if got := store.Opener("s1", "inc1"); got != "u1" {
 		t.Fatalf("Opener = %q, want u1", got)
 	}
-	if got := store.Opener("other"); got != "" {
+	if got := store.Opener("other", "inc1"); got != "" {
 		t.Fatalf("Opener of an unknown session = %q, want empty", got)
+	}
+}
+
+func TestOpenerOfARecreatedSessionIsNotAccepted(t *testing.T) {
+	f := &fakeClient{}
+	g := dmGateway(f, &fakeDMOpener{})
+	withOpener(t, g, "opener1")
+	g.slash.ctrl = &fakeCtrl{sessions: []contracts.SessionInfo{{Name: "s1", Incarnation: "inc2"}}}
+
+	if got := g.slash.binds.Opener("s1", "inc2"); got != "" {
+		t.Fatalf("Opener for the new incarnation = %q, want none", got)
+	}
+	_, err := g.dmUser(withPrincipal("session:s1"), dmInput("opener1", "salut"))
+	requireRefused(t, err)
+	if len(f.sent) != 0 {
+		t.Fatalf("sent = %+v, want nothing sent to the old opener", f.sent)
+	}
+}
+
+func TestOpenerWithoutAKnownIncarnationIsNotAccepted(t *testing.T) {
+	store := newBindStore(filepath.Join(t.TempDir(), "binds.json"), testLog())
+	if err := store.SetOpener("s1", "", "u1"); err != nil {
+		t.Fatalf("SetOpener: %v", err)
+	}
+	if got := store.Opener("s1", ""); got != "" {
+		t.Fatalf("Opener without incarnation = %q, want none", got)
+	}
+}
+
+func capGateway(t *testing.T) (*Gateway, *fakeClient) {
+	t.Helper()
+	f := &fakeClient{}
+	g := dmGateway(f, &fakeDMOpener{})
+	withOpener(t, g, "opener1")
+	for _, user := range []string{"u2", "u3", "u4", "u5"} {
+		g.slash.binds.NoteParticipant("s1", user)
+	}
+	return g, f
+}
+
+func TestSessionDMReachesOneRecipientOncePerTurn(t *testing.T) {
+	g, f := capGateway(t)
+	ctx := withPrincipal("session:s1")
+
+	if _, err := g.dmUser(ctx, dmInput("u2", "premier")); err != nil {
+		t.Fatalf("first dmUser: %v", err)
+	}
+	_, err := g.dmUser(ctx, dmInput("u2", "second"))
+	requireRefused(t, err)
+	if !strings.Contains(err.Error(), g.msgs.say("discord.dm.recipient_limit", nil)) {
+		t.Fatalf("err = %v, want the recipient limit text", err)
+	}
+	if len(f.sent) != 1 {
+		t.Fatalf("sent = %+v, want only the first message", f.sent)
+	}
+}
+
+func TestSessionDMIsCappedAtThreeMessagesPerTurn(t *testing.T) {
+	g, f := capGateway(t)
+	ctx := withPrincipal("session:s1")
+
+	for _, user := range []string{"u2", "u3", "u4"} {
+		if _, err := g.dmUser(ctx, dmInput(user, "bonjour")); err != nil {
+			t.Fatalf("dmUser to %s: %v", user, err)
+		}
+	}
+	_, err := g.dmUser(ctx, dmInput("u5", "au-delà"))
+	requireRefused(t, err)
+	if !strings.Contains(err.Error(), g.msgs.say("discord.dm.turn_limit", map[string]any{"Limit": dmTurnLimit})) {
+		t.Fatalf("err = %v, want the turn limit text", err)
+	}
+	if len(f.sent) != 3 {
+		t.Fatalf("sent %d messages, want exactly 3", len(f.sent))
+	}
+}
+
+func TestSessionDMLimitsResetWithTheNextTurn(t *testing.T) {
+	g, f := capGateway(t)
+	ctx := withPrincipal("session:s1")
+	for _, user := range []string{"u2", "u3", "u4"} {
+		if _, err := g.dmUser(ctx, dmInput(user, "bonjour")); err != nil {
+			t.Fatalf("dmUser to %s: %v", user, err)
+		}
+	}
+	g.sinks.turns.startTurn("s1")
+
+	for _, user := range []string{"u2", "u5"} {
+		if _, err := g.dmUser(ctx, dmInput(user, "encore")); err != nil {
+			t.Fatalf("dmUser to %s in the next turn: %v", user, err)
+		}
+	}
+	if len(f.sent) != 5 {
+		t.Fatalf("sent %d messages, want 5 across two turns", len(f.sent))
+	}
+}
+
+func TestOperatorDMIsNotCapped(t *testing.T) {
+	f := &fakeClient{}
+	g := dmGateway(f, &fakeDMOpener{})
+	ctx := withPrincipal(operatorPrincipal)
+
+	for range 5 {
+		if _, err := g.dmUser(ctx, dmInput("u9", "opérateur")); err != nil {
+			t.Fatalf("operator dmUser: %v", err)
+		}
+	}
+	if len(f.sent) != 5 {
+		t.Fatalf("sent %d messages, want the operator uncapped", len(f.sent))
 	}
 }
 

@@ -1472,5 +1472,20 @@
     "id": "discord.dm.no_user",
     "description": "Error text: the operator's CLI called user dm without a user id",
     "other": "name the person to write to with --user"
+  },
+  {
+    "id": "discord.dm.recipient_limit",
+    "description": "Notice text: this turn already wrote a private message to this person, one per person and per turn",
+    "other": "this turn already wrote a private message to this person, one message per person and per turn"
+  },
+  {
+    "id": "discord.dm.turn_limit",
+    "description": "Notice text: the turn reached its limit of private messages",
+    "other": "this turn reached its limit of {{.Limit}} private messages"
+  },
+  {
+    "id": "discord.turn.quiet_refused",
+    "description": "Notice text: turn quiet was called by something that is not a session, so no turn can end silently",
+    "other": "only a session can end its turn silently"
   }
 ]

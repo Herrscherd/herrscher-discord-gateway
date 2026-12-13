@@ -273,7 +273,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 	if err := save(task.slot, spec.Name); err != nil {
 		r.noteSaveFailure(ctx, task.conv, err)
 	}
-	r.noteOpener(ctx, task.conv, spec.Name, msg.Author.ID)
+	r.noteOpener(ctx, task.conv, spec.Name, incarnationNamed(ctrl, spec.Name), msg.Author.ID)
 	if r.binds.Mode(task.parent) == supportMode {
 		if err := r.binds.SetRepo(task.parent, value); err != nil {
 			r.noteSaveFailure(ctx, task.conv, err)
@@ -386,10 +386,20 @@ func (r *router) onChoicePick(ctx context.Context, conv, user string, direct boo
 	return ""
 }
 
-func (r *router) noteOpener(ctx context.Context, conv, session, userID string) {
-	if err := r.binds.SetOpener(session, userID); err != nil {
+func (r *router) noteOpener(ctx context.Context, conv, session, incarnation, userID string) {
+	if err := r.binds.SetOpener(session, incarnation, userID); err != nil {
 		r.noteSaveFailure(ctx, conv, err)
 	}
+}
+
+func incarnationNamed(ctrl contracts.SessionControl, name string) string {
+	sessions := ctrl.Sessions()
+	for index := range sessions {
+		if sessions[index].Name == name {
+			return sessions[index].Incarnation
+		}
+	}
+	return ""
 }
 
 func (r *router) sessionOf(ctrl contracts.SessionControl, conv, user string, direct bool) string {
@@ -442,11 +452,13 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 		Attachments:  attachmentsOf(msg, ref),
 		MessageID:    contracts.MessageID(msg.ID),
 	}
+	trigger := msgRef{ch: msg.ChannelID, id: msg.ID, author: msg.Author.ID}
+	r.sinks.turns.queueTrigger(session, trigger)
 	if err := ctrl.Send(ctx, session, inbound); err != nil {
+		r.sinks.turns.withdrawTrigger(session, trigger)
 		return err
 	}
 	r.binds.NoteParticipant(session, msg.Author.ID)
-	r.sinks.turns.markTrigger(session, msgRef{ch: msg.ChannelID, id: msg.ID, author: msg.Author.ID})
 	r.sinks.at(conv).noteUser(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
 	return nil
 }

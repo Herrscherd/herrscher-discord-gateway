@@ -187,6 +187,7 @@ func (s *sink) handle(event contracts.Event) {
 func (s *sink) apply(ctx context.Context, event contracts.Event) {
 	switch event.T {
 	case "human":
+		s.turns.startTurn(s.turnSession(event))
 		s.onHuman(ctx)
 	case "status":
 		s.onStatus(event.Text)
@@ -246,7 +247,7 @@ func (s *sink) onAbandoned(ctx context.Context, event contracts.Event) {
 		s.pv = nil
 	}
 	s.clearAck(ctx, s.ch)
-	s.turns.closeTurn(s.sessionOf(event))
+	s.turns.closeTurn(s.turnSession(event))
 }
 
 func (s *sink) onToolDone(call *contracts.ToolCall) {
@@ -323,24 +324,17 @@ func (s *sink) discardProgress(ctx context.Context, channel string) {
 }
 
 func (s *sink) markSilentDone(ctx context.Context, channel string, trigger msgRef) {
-	target := trigger
-	if target.id == "" {
-		target = s.acked
-	}
-	if target.id == "" {
-		target = s.lastUser
-	}
-	if target.id == "" {
+	if trigger.id == "" {
 		return
 	}
-	if s.acked == target {
+	if s.acked == trigger {
 		s.clearAck(ctx, channel)
 	}
 	emoji := s.msgs.head(headDone)
 	if emoji == "" {
 		return
 	}
-	if err := s.rc.React(ctx, target.chOr(channel), target.id, emoji); err != nil {
+	if err := s.rc.React(ctx, trigger.chOr(channel), trigger.id, emoji); err != nil {
 		s.log.Warn("add silent turn reaction failed", "err", err)
 	}
 }

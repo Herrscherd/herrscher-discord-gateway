@@ -332,12 +332,20 @@ the send level. A session may only write to the person who opened it, or to a
 person whose message was routed to it; any other recipient is refused with an
 access notice that does not name them. The operator's local CLI may write to
 anyone, but must name a user (an empty `--user` is refused before any request).
-The gateway records who opened a session in the bind store (`openers`, persisted).
-The people who spoke to a session are kept per session name in memory and released
-when the session is unbound or closed, so after a restart only the people heard
-since then count. A session linked before this version has no recorded opener: its
+The gateway records who opened a session, and the incarnation it had then, in the
+bind store (`openers` and `openerIncarnations`, persisted). The opener only counts
+while the session still has that incarnation, so a session that was closed and
+recreated under the same name does not hand its opener's rights to the new one. The
+people who spoke to a session are kept per session name in memory and released when
+the session is unbound or closed, so after a restart only the people heard since
+then count. A session linked before this version has no recorded opener: its
 participants are counted from the gateway's start, so only the people who wrote to
 it since then can receive a DM from it.
+
+A session may DM each recipient at most once per turn, and at most three messages
+per turn in total (`discord.dm.recipient_limit` and `discord.dm.turn_limit` are the
+refusals). Each attempt counts, including one that fails at the open. The counts
+reset when the next turn starts. The operator's local CLI is not capped.
 
 A Discord refusal (the user accepts no DMs) is reported as an access notice
 without the user's name. A rate limit with a `Retry-After` of five seconds or less
@@ -349,7 +357,10 @@ it is not posted in the thread, the turn's progress card is deleted without a
 summary, and the triggering message gets a ✅ instead, so nothing but the ✅ stays
 in the thread. The flag belongs to the session that calls it (principal
 `session:<name>`), is kept until that session's next final reply, and is not reset
-by a new turn or by a message to another session in the same channel. Errors,
+by a new turn or by a message to another session in the same channel. Each message
+that starts a turn is queued in order for its session, so the ✅ lands on the
+message that triggered the quiet turn even when several arrive before it starts.
+A quiet call made outside a turn is refused with `discord.turn.quiet_refused`. Errors,
 interruptions and approval requests are still posted. It is declared at the write
 level.
 

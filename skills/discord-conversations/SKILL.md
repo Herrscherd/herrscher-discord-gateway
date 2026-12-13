@@ -103,9 +103,14 @@ write to. You may write to:
 - a person whose message was routed to this session.
 
 Any other recipient is refused, and the refusal does not name them. The
-operator driving the local CLI may write to anyone. A session linked before this
-version has no recorded opener, so only people who have written to it since the
-gateway started can be reached.
+operator driving the local CLI may write to anyone. The opener only counts for the
+session incarnation that was live when they opened it, so a recreated session does
+not inherit it. A session linked before this version has no recorded opener, so
+only people who have written to it since the gateway started can be reached.
+
+The gateway also caps you: one message per recipient per turn, and three messages
+per turn in total. A refused attempt, including one that fails when the DM opens,
+uses up that budget. The caps reset when your next turn starts.
 
 Never send a direct message on your own initiative. Send one only because the
 operator asked for it in this session, or because the person you are answering
@@ -120,9 +125,9 @@ discord turn quiet
 
 This ends the current turn silently: your final reply of the turn is not posted
 in the thread, its progress card is removed, and the triggering message gets a ✅
-instead. Use it when the
-answer belongs in a direct message, or nowhere. Errors and approval requests are
-still posted. The flag applies to your session only and clears once your final
+instead. Use it when the answer belongs in a direct message, or nowhere. It only
+works during a turn; outside one the call is refused. Errors and approval requests
+are still posted. The flag applies to your session only and clears once your final
 reply of that turn is handled, so call it again on a later turn if you still want
 silence.
 
