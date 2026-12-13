@@ -3,7 +3,11 @@ package discord
 import (
 	"context"
 	"errors"
+	"fmt"
+	"runtime"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
@@ -16,12 +20,30 @@ func testSessionNames(incarnation string) string {
 type idRender struct {
 	*fakeRender
 
-	ids []string
+	ids         []string
+	emojis      []string
+	unreactedID []string
 }
 
 func (r *idRender) React(ctx context.Context, ch, id, emoji string) error {
 	r.ids = append(r.ids, id)
+	r.emojis = append(r.emojis, emoji)
 	return r.fakeRender.React(ctx, ch, id, emoji)
+}
+
+func (r *idRender) Unreact(ctx context.Context, ch, id, emoji string) error {
+	r.unreactedID = append(r.unreactedID, id)
+	return r.fakeRender.Unreact(ctx, ch, id, emoji)
+}
+
+func (r *idRender) reactedOn(emoji string) []string {
+	var ids []string
+	for i, e := range r.emojis {
+		if e == emoji {
+			ids = append(ids, r.ids[i])
+		}
+	}
+	return ids
 }
 
 func quietSink(r renderClient) *sink {
@@ -34,9 +56,17 @@ func sessionReply(incarnation, text string) contracts.Event {
 	return contracts.Event{T: "reply", Done: true, Text: text, SessionIncarnation: incarnation}
 }
 
-func startTurnOn(s *sink, trigger msgRef) {
+func pendingOf(id string) pendingTrigger {
+	return pendingTrigger{ref: msgRef{ch: "c1", id: id, author: "u1"}, who: "alice", text: "text " + id}
+}
+
+func humanOf(id string) contracts.Event {
+	return contracts.Event{T: "human", Who: "alice", Text: "text " + id, SessionIncarnation: "inc1"}
+}
+
+func startTurnOn(s *sink, trigger pendingTrigger) {
 	s.turns.queueTrigger("s1", trigger)
-	s.handle(contracts.Event{T: "human", SessionIncarnation: "inc1"})
+	s.handle(contracts.Event{T: "human", Who: trigger.who, Text: trigger.text, SessionIncarnation: "inc1"})
 }
 
 func TestQuietTurnPostsNoReply(t *testing.T) {
@@ -53,14 +83,14 @@ func TestQuietTurnPostsNoReply(t *testing.T) {
 
 func TestQuietTurnReactsOnTheTriggeringMessage(t *testing.T) {
 	f := &fakeRender{}
-	s := quietSink(f)
-	startTurnOn(s, msgRef{ch: "c1", id: "m1", author: "u1"})
+	r := &idRender{fakeRender: f}
+	s := quietSink(r)
+	startTurnOn(s, pendingOf("m1"))
 	s.turns.silence("s1")
 	s.handle(sessionReply("inc1", "réponse"))
 
-	done := testMessages().head(headDone)
-	if len(f.reacted) != 1 || f.reacted[0] != done {
-		t.Fatalf("reacted = %v, want the done reaction %q on the triggering message", f.reacted, done)
+	if got := r.reactedOn(testMessages().head(headDone)); !slices.Equal(got, []string{"m1"}) {
+		t.Fatalf("done reactions on %v, want the done reaction on the triggering message m1", got)
 	}
 }
 
@@ -68,7 +98,7 @@ func TestQuietTurnReplacesTheAckWithTheDoneReaction(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.ack(context.Background(), "c1", "m1", "u1")
-	startTurnOn(s, msgRef{ch: "c1", id: "m1", author: "u1"})
+	startTurnOn(s, pendingOf("m1"))
 	s.turns.silence("s1")
 	s.handle(sessionReply("inc1", "réponse"))
 
@@ -88,20 +118,17 @@ func TestQueuedMessageDoesNotStealTheQuietTurnTrigger(t *testing.T) {
 	r := &idRender{fakeRender: f}
 	s := quietSink(r)
 	ctx := context.Background()
-	startTurnOn(s, msgRef{ch: "c1", id: "m1", author: "u1"})
+	startTurnOn(s, pendingOf("m1"))
 	s.turns.silence("s1")
-	s.turns.queueTrigger("s1", msgRef{ch: "c1", id: "m2", author: "u1"})
+	s.turns.queueTrigger("s1", pendingOf("m2"))
 	s.ack(ctx, "c1", "m2", "u1")
 	s.handle(sessionReply("inc1", "x"))
 
-	if len(r.ids) != 2 || r.ids[0] != "m2" || r.ids[1] != "m1" {
-		t.Fatalf("reacted on %v, want the queued ack on m2 then the done reaction on m1", r.ids)
+	if got := r.reactedOn(testMessages().head(headDone)); !slices.Equal(got, []string{"m1"}) {
+		t.Fatalf("done reactions on %v, want the done reaction on the triggering message m1 only", got)
 	}
-	if r.reacted[1] != testMessages().head(headDone) {
-		t.Fatalf("reacted = %v, want the done reaction on m1", r.reacted)
-	}
-	if len(f.unreacted) != 0 {
-		t.Fatalf("unreacted = %v, want the ack of m2 kept", f.unreacted)
+	if len(f.unreacted) != 1 {
+		t.Fatalf("unreacted = %v, want only the m1 ack cleared when m2 takes the ack", f.unreacted)
 	}
 	if s.acked.id != "m2" {
 		t.Fatalf("acked = %+v, want m2 still acknowledged", s.acked)
@@ -112,16 +139,16 @@ func TestQueuedTriggersStartTurnsInOrder(t *testing.T) {
 	f := &fakeRender{}
 	r := &idRender{fakeRender: f}
 	s := quietSink(r)
-	s.turns.queueTrigger("s1", msgRef{ch: "c1", id: "m1", author: "u1"})
-	s.turns.queueTrigger("s1", msgRef{ch: "c1", id: "m2", author: "u1"})
-	for range 2 {
-		s.handle(contracts.Event{T: "human", SessionIncarnation: "inc1"})
+	s.turns.queueTrigger("s1", pendingOf("m1"))
+	s.turns.queueTrigger("s1", pendingOf("m2"))
+	for _, id := range []string{"m1", "m2"} {
+		s.handle(humanOf(id))
 		s.turns.silence("s1")
 		s.handle(sessionReply("inc1", "silencieux"))
 	}
 
-	if len(r.ids) != 2 || r.ids[0] != "m1" || r.ids[1] != "m2" {
-		t.Fatalf("reacted on %v, want each quiet turn marked on its own trigger in order", r.ids)
+	if got := r.reactedOn(testMessages().head(headDone)); !slices.Equal(got, []string{"m1", "m2"}) {
+		t.Fatalf("done reactions on %v, want each quiet turn marked on its own trigger in order", got)
 	}
 }
 
@@ -129,15 +156,15 @@ func TestWithdrawnTriggerIsNotQueued(t *testing.T) {
 	f := &fakeRender{}
 	r := &idRender{fakeRender: f}
 	s := quietSink(r)
-	s.turns.queueTrigger("s1", msgRef{ch: "c1", id: "m1", author: "u1"})
-	s.turns.withdrawTrigger("s1", msgRef{ch: "c1", id: "m1", author: "u1"})
-	s.turns.queueTrigger("s1", msgRef{ch: "c1", id: "m2", author: "u1"})
-	s.handle(contracts.Event{T: "human", SessionIncarnation: "inc1"})
+	s.turns.queueTrigger("s1", pendingOf("m1"))
+	s.turns.withdrawTrigger("s1", pendingOf("m1"))
+	s.turns.queueTrigger("s1", pendingOf("m2"))
+	s.handle(humanOf("m2"))
 	s.turns.silence("s1")
 	s.handle(sessionReply("inc1", "silencieux"))
 
-	if len(r.ids) != 1 || r.ids[0] != "m2" {
-		t.Fatalf("reacted on %v, want only m2, the withdrawn m1 not queued", r.ids)
+	if got := r.reactedOn(testMessages().head(headDone)); !slices.Equal(got, []string{"m2"}) {
+		t.Fatalf("done reactions on %v, want only m2, the withdrawn m1 not queued", got)
 	}
 }
 
@@ -157,7 +184,7 @@ func TestHumanEventOfAnotherSessionKeepsTheQuietFlag(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.turns.silence("s1")
-	s.turns.queueTrigger("s2", msgRef{ch: "c1", id: "m2", author: "u2"})
+	s.turns.queueTrigger("s2", pendingOf("m2"))
 	s.handle(contracts.Event{T: "human", SessionIncarnation: "inc2"})
 	s.handle(sessionReply("inc2", "autre"))
 	s.handle(sessionReply("inc1", "secret"))
@@ -171,16 +198,16 @@ func TestTurnStartKeepsTheQuietFlagAndQueuesTheNextTrigger(t *testing.T) {
 	f := &fakeRender{}
 	r := &idRender{fakeRender: f}
 	s := quietSink(r)
-	startTurnOn(s, msgRef{ch: "c1", id: "m3", author: "u1"})
+	startTurnOn(s, pendingOf("m3"))
 	s.turns.silence("s1")
-	s.turns.queueTrigger("s1", msgRef{ch: "c1", id: "m4", author: "u1"})
+	s.turns.queueTrigger("s1", pendingOf("m4"))
 	s.handle(sessionReply("inc1", "secret"))
 
 	if len(f.posts) != 0 {
 		t.Fatalf("posts = %v, want the quiet turn kept quiet after a queued message", f.posts)
 	}
-	if len(r.ids) != 1 || r.ids[0] != "m3" {
-		t.Fatalf("reacted on %v, want the done reaction on m3 only", r.ids)
+	if got := r.reactedOn(testMessages().head(headDone)); !slices.Equal(got, []string{"m3"}) {
+		t.Fatalf("done reactions on %v, want the done reaction on m3 only", got)
 	}
 }
 
@@ -352,5 +379,122 @@ func TestTurnQuietVerbDeclaresWriteLevel(t *testing.T) {
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
 	if cmd := cmdNamed(t, g, "turn", "quiet"); cmd.Access.Level != contracts.LevelWrite {
 		t.Fatalf("turn quiet level = %v, want write", cmd.Access.Level)
+	}
+}
+
+func abandonedOf(id string) contracts.Event {
+	return contracts.Event{T: "abandoned", Who: "alice", Text: "text " + id, SessionIncarnation: "inc1"}
+}
+
+func TestAckGoesOnTheDequeuedTriggerNotTheLastUser(t *testing.T) {
+	f := &fakeRender{}
+	r := &idRender{fakeRender: f}
+	s := quietSink(r)
+	ctx := context.Background()
+	s.noteUser(ctx, "c1", "m1", "u1")
+	s.noteUser(ctx, "c1", "m2", "u1")
+	s.turns.queueTrigger("s1", pendingOf("m1"))
+	s.turns.queueTrigger("s1", pendingOf("m2"))
+	s.handle(humanOf("m1"))
+
+	if !slices.Equal(r.ids, []string{"m1"}) {
+		t.Fatalf("reacted on %v, want the ack on the dequeued trigger m1 only", r.ids)
+	}
+}
+
+func TestRefusedOrAbandonedTriggerDoesNotShiftTheQueue(t *testing.T) {
+	cases := []struct {
+		name   string
+		refuse func(s *sink)
+	}{
+		{name: "budget refusal", refuse: func(s *sink) {
+			s.turns.queueTrigger("s1", pendingOf("m1"))
+			s.handle(contracts.Event{T: "paused", Text: "budget", SessionIncarnation: "inc1"})
+		}},
+		{name: "abandoned before its human", refuse: func(s *sink) {
+			s.turns.queueTrigger("s1", pendingOf("m1"))
+			s.handle(abandonedOf("m1"))
+		}},
+		{name: "interrupted while open", refuse: func(s *sink) {
+			s.turns.queueTrigger("s1", pendingOf("m1"))
+			s.handle(humanOf("m1"))
+			s.handle(abandonedOf("m1"))
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeRender{}
+			r := &idRender{fakeRender: f}
+			s := quietSink(r)
+			tc.refuse(s)
+			s.turns.queueTrigger("s1", pendingOf("m2"))
+			s.handle(humanOf("m2"))
+			s.handle(sessionReply("inc1", "réponse"))
+
+			if !slices.Contains(r.reactedOn(englishHead(headAck)), "m2") {
+				t.Fatalf("reacted on %v, want the ack on m2 once m1 is refused", r.ids)
+			}
+			if !slices.Contains(f.posts, "réponse") {
+				t.Fatalf("posts = %v, want the answer to m2", f.posts)
+			}
+		})
+	}
+}
+
+func TestAckReplacesThePreviousAckOnItsOwnMessage(t *testing.T) {
+	f := &fakeRender{}
+	r := &idRender{fakeRender: f}
+	s := quietSink(r)
+	ctx := context.Background()
+	s.ack(ctx, "c1", "m1", "u1")
+	s.ack(ctx, "c1", "m2", "u1")
+
+	if !slices.Equal(r.ids, []string{"m1", "m2"}) {
+		t.Fatalf("reacted on %v, want the ack on m2 after m1", r.ids)
+	}
+	if !slices.Equal(r.unreactedID, []string{"m1"}) {
+		t.Fatalf("unreacted on %v, want the m1 ack cleared before m2 is acknowledged", r.unreactedID)
+	}
+}
+
+type orderingCtrl struct {
+	*fakeCtrl
+
+	sent []string
+}
+
+func (c *orderingCtrl) Send(ctx context.Context, name string, in contracts.Inbound) error {
+	runtime.Gosched()
+	c.sent = append(c.sent, in.Text)
+	return c.fakeCtrl.Send(ctx, name, in)
+}
+
+func TestConcurrentSendsQueueTriggersInTheOrderTheySend(t *testing.T) {
+	r, ctrl, _, _ := newTestRouterRendering(t)
+	ctrl.live["ch-c1"] = true
+	ctrl.sessions = []contracts.SessionInfo{{Name: "ch-c1", Incarnation: "inc1", ChannelID: "c1"}}
+	if err := r.binds.Bind("c1", "ch-c1"); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	order := &orderingCtrl{fakeCtrl: ctrl}
+	var wg sync.WaitGroup
+	for i := range 20 {
+		trigger := pendingTrigger{ref: msgRef{ch: "c1", id: fmt.Sprintf("m%d", i), author: "u1"}, who: "alice", text: fmt.Sprintf("t%d", i)}
+		inbound := contracts.Inbound{Author: trigger.who, Text: trigger.text}
+		wg.Go(func() {
+			if err := r.sendTriggered(ctx, order, "ch-c1", trigger, inbound); err != nil {
+				t.Errorf("sendTriggered: %v", err)
+			}
+		})
+	}
+	wg.Wait()
+
+	var queued []string
+	for _, trigger := range r.sinks.turns.sessions["ch-c1"].queued {
+		queued = append(queued, trigger.text)
+	}
+	if !slices.Equal(queued, order.sent) {
+		t.Fatalf("queued %v, want the order of the sends %v", queued, order.sent)
 	}
 }

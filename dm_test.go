@@ -165,7 +165,7 @@ func TestUserDMAllowsThePeopleWhoSpokeToTheSession(t *testing.T) {
 	f := &fakeClient{}
 	g := dmGateway(f, &fakeDMOpener{})
 	withOpener(t, g, "opener1")
-	g.slash.binds.NoteParticipant("s1", "speaker2")
+	g.slash.binds.NoteParticipant("s1", "c1", "speaker2")
 
 	if _, err := g.dmUser(withPrincipal("session:s1"), dmInput("speaker2", "salut")); err != nil {
 		t.Fatalf("dmUser to a person who spoke to the session: %v", err)
@@ -178,7 +178,7 @@ func TestUserDMAllowsThePeopleWhoSpokeToTheSession(t *testing.T) {
 func TestUserDMRefusesThePeopleOfAnotherSession(t *testing.T) {
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
 	withOpener(t, g, "opener1")
-	g.slash.binds.NoteParticipant("s2", "speaker2")
+	g.slash.binds.NoteParticipant("s2", "c1", "speaker2")
 
 	_, err := g.dmUser(withPrincipal("session:s1"), dmInput("speaker2", "salut"))
 	requireRefused(t, err)
@@ -383,7 +383,7 @@ func capGateway(t *testing.T) (*Gateway, *fakeClient) {
 	g := dmGateway(f, &fakeDMOpener{})
 	withOpener(t, g, "opener1")
 	for _, user := range []string{"u2", "u3", "u4", "u5"} {
-		g.slash.binds.NoteParticipant("s1", user)
+		g.slash.binds.NoteParticipant("s1", "c1", user)
 	}
 	return g, f
 }
@@ -432,7 +432,7 @@ func TestSessionDMLimitsResetWithTheNextTurn(t *testing.T) {
 			t.Fatalf("dmUser to %s: %v", user, err)
 		}
 	}
-	g.sinks.turns.startTurn("s1")
+	g.sinks.turns.startTurn("s1", "alice", "text m1")
 
 	for _, user := range []string{"u2", "u5"} {
 		if _, err := g.dmUser(ctx, dmInput(user, "encore")); err != nil {
@@ -464,5 +464,38 @@ func TestUserDMVerbDeclaresSendLevel(t *testing.T) {
 	cmd := cmdNamed(t, g, "user", "dm")
 	if cmd.Access.Level != contracts.LevelSend {
 		t.Fatalf("user dm level = %v, want send", cmd.Access.Level)
+	}
+}
+
+func TestSessionDMReleasesItsReservationWhenTheSendFails(t *testing.T) {
+	cases := []struct {
+		name   string
+		breakG func(g *Gateway, f *fakeClient)
+		repair func(g *Gateway, f *fakeClient)
+	}{
+		{
+			name:   "open fails",
+			breakG: func(g *Gateway, _ *fakeClient) { g.dms = &fakeDMOpener{err: errDMOpen} },
+			repair: func(g *Gateway, _ *fakeClient) { g.dms = &fakeDMOpener{} },
+		},
+		{
+			name:   "post fails",
+			breakG: func(_ *Gateway, f *fakeClient) { f.sendErr = errors.New("discord post") },
+			repair: func(_ *Gateway, f *fakeClient) { f.sendErr = nil },
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			g, f := capGateway(t)
+			ctx := withPrincipal("session:s1")
+			tc.breakG(g, f)
+			if _, err := g.dmUser(ctx, dmInput("u2", "premier")); err == nil {
+				t.Fatal("dmUser succeeded, want the failure reported")
+			}
+			tc.repair(g, f)
+			if _, err := g.dmUser(ctx, dmInput("u2", "second")); err != nil {
+				t.Fatalf("second dmUser to the same recipient: %v, want the reservation released", err)
+			}
+		})
 	}
 }

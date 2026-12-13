@@ -8,21 +8,45 @@ import (
 type turnBook struct {
 	mu       sync.Mutex
 	sessions map[string]*sessionTurn
+	senders  map[string]*sync.Mutex
+}
+
+type pendingTrigger struct {
+	ref  msgRef
+	who  string
+	text string
+}
+
+func (p pendingTrigger) announces(who, text string) bool {
+	return p.who == who && p.text == text
 }
 
 type sessionTurn struct {
+	open    bool
 	trigger msgRef
-	queued  []msgRef
+	queued  []pendingTrigger
 	quiet   bool
 	dmSent  int
 	dmTo    map[string]bool
 }
 
 func newTurnBook() *turnBook {
-	return &turnBook{sessions: make(map[string]*sessionTurn)}
+	return &turnBook{sessions: make(map[string]*sessionTurn), senders: make(map[string]*sync.Mutex)}
 }
 
-func (b *turnBook) queueTrigger(session string, trigger msgRef) {
+func (b *turnBook) sendLock(session string) func() {
+	b.mu.Lock()
+	lock := b.senders[session]
+	if lock == nil {
+		lock = &sync.Mutex{}
+		b.senders[session] = lock
+	}
+	b.mu.Unlock()
+	lock.Lock()
+	return lock.Unlock
+}
+
+func (b *turnBook) queueTrigger(session string, trigger pendingTrigger) {
 	if session == "" {
 		return
 	}
@@ -32,7 +56,7 @@ func (b *turnBook) queueTrigger(session string, trigger msgRef) {
 	turn.queued = append(turn.queued, trigger)
 }
 
-func (b *turnBook) withdrawTrigger(session string, trigger msgRef) {
+func (b *turnBook) withdrawTrigger(session string, trigger pendingTrigger) {
 	if session == "" {
 		return
 	}
@@ -42,26 +66,23 @@ func (b *turnBook) withdrawTrigger(session string, trigger msgRef) {
 	if !found {
 		return
 	}
-	if index := slices.Index(turn.queued, trigger); index >= 0 {
+	if index := slices.IndexFunc(turn.queued, func(queued pendingTrigger) bool { return queued.ref == trigger.ref }); index >= 0 {
 		turn.queued = slices.Delete(turn.queued, index, index+1)
 	}
 	b.prune(session, turn)
 }
 
-func (b *turnBook) startTurn(session string) {
+func (b *turnBook) startTurn(session, who, text string) msgRef {
 	if session == "" {
-		return
+		return msgRef{}
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	turn := b.entry(session)
-	turn.trigger = msgRef{}
-	if len(turn.queued) > 0 {
-		turn.trigger = turn.queued[0]
-		turn.queued = turn.queued[1:]
-	}
+	turn.open = true
+	turn.trigger = turn.take(who, text)
 	turn.resetDMs()
-	b.prune(session, turn)
+	return turn.trigger
 }
 
 func (b *turnBook) silence(session string) {
@@ -83,11 +104,30 @@ func (b *turnBook) closeTurn(session string) (msgRef, bool) {
 	if !found {
 		return msgRef{}, false
 	}
-	trigger, quiet := turn.trigger, turn.quiet
-	turn.trigger, turn.quiet = msgRef{}, false
-	turn.resetDMs()
+	trigger, quiet := turn.close()
 	b.prune(session, turn)
 	return trigger, quiet
+}
+
+func (b *turnBook) abandon(session, who, text string) (msgRef, bool) {
+	if session == "" {
+		return msgRef{}, false
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	turn, found := b.sessions[session]
+	if !found {
+		return msgRef{}, false
+	}
+	if turn.open {
+		trigger, _ := turn.close()
+		b.prune(session, turn)
+		return trigger, true
+	}
+	ref := turn.take(who, text)
+	turn.quiet = false
+	b.prune(session, turn)
+	return ref, false
 }
 
 func (b *turnBook) reserveDM(session, userID string) error {
@@ -108,6 +148,18 @@ func (b *turnBook) reserveDM(session, userID string) error {
 	return nil
 }
 
+func (b *turnBook) releaseDM(session, userID string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	turn, found := b.sessions[session]
+	if !found || !turn.dmTo[userID] {
+		return
+	}
+	delete(turn.dmTo, userID)
+	turn.dmSent--
+	b.prune(session, turn)
+}
+
 func (b *turnBook) entry(session string) *sessionTurn {
 	turn := b.sessions[session]
 	if turn == nil {
@@ -123,8 +175,25 @@ func (b *turnBook) prune(session string, turn *sessionTurn) {
 	}
 }
 
+func (t *sessionTurn) take(who, text string) msgRef {
+	index := slices.IndexFunc(t.queued, func(p pendingTrigger) bool { return p.announces(who, text) })
+	if index < 0 {
+		return msgRef{}
+	}
+	ref := t.queued[index].ref
+	t.queued = t.queued[index+1:]
+	return ref
+}
+
+func (t *sessionTurn) close() (msgRef, bool) {
+	trigger, quiet := t.trigger, t.quiet
+	t.open, t.trigger, t.quiet = false, msgRef{}, false
+	t.resetDMs()
+	return trigger, quiet
+}
+
 func (t *sessionTurn) idle() bool {
-	return t.trigger == (msgRef{}) && !t.quiet && len(t.queued) == 0 && t.dmSent == 0
+	return !t.open && !t.quiet && len(t.queued) == 0 && t.dmSent == 0
 }
 
 func (t *sessionTurn) resetDMs() {

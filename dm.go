@@ -163,41 +163,45 @@ func (g *Gateway) dmUser(ctx context.Context, input contracts.Input) (contracts.
 	if err := g.authorizeDM(ctx, userID); err != nil {
 		return contracts.Result{}, err
 	}
-	if err := g.admitDM(ctx, userID); err != nil {
+	release, err := g.admitDM(ctx, userID)
+	if err != nil {
 		return contracts.Result{}, err
 	}
 	if g.dms == nil {
+		release()
 		return contracts.Result{}, errDMNoOpener
 	}
 	channelID, err := g.dms.OpenDM(ctx, userID)
 	if err != nil {
+		release()
 		return contracts.Result{}, g.dmOpenFailure(err)
 	}
 	sent, err := g.Post(ctx, contracts.Conversation{ID: channelID}, input.Args["text"])
 	if err != nil {
+		release()
 		return contracts.Result{}, err
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.dm_sent", map[string]any{idArg: string(sent)})), nil
 }
 
-func (g *Gateway) admitDM(ctx context.Context, userID string) error {
+func (g *Gateway) admitDM(ctx context.Context, userID string) (func(), error) {
 	session, isSession := strings.CutPrefix(contracts.PrincipalFrom(ctx), sessionPrincipal)
 	if !isSession {
-		return nil
+		return func() {}, nil
 	}
 	if g.sinks == nil {
-		return errDMCapUnwired
+		return nil, errDMCapUnwired
 	}
 	err := g.sinks.turns.reserveDM(session, userID)
 	switch {
 	case err == nil:
-		return nil
+		return func() { g.sinks.turns.releaseDM(session, userID) }, nil
 	case errors.Is(err, errDMRecipientLimit):
-		return contracts.AccessRefused(g.msgs.say("discord.dm.recipient_limit", nil))
+		return nil, contracts.AccessRefused(g.msgs.say("discord.dm.recipient_limit", nil))
 	case errors.Is(err, errDMTurnLimit):
-		return contracts.AccessRefused(g.msgs.say("discord.dm.turn_limit", map[string]any{"Limit": dmTurnLimit}))
+		return nil, contracts.AccessRefused(g.msgs.say("discord.dm.turn_limit", map[string]any{"Limit": dmTurnLimit}))
 	}
-	return err
+	return nil, err
 }
 
 func (g *Gateway) dmOpenFailure(err error) error {

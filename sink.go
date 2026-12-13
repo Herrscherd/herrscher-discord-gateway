@@ -149,6 +149,7 @@ func (s *sink) addAck(ctx context.Context, ref msgRef) {
 	if ack == "" {
 		return
 	}
+	s.clearAck(ctx, s.ch)
 	if err := s.rc.React(ctx, ref.chOr(s.ch), ref.id, ack); err != nil {
 		s.log.Warn("add ack reaction failed", "err", err)
 		return
@@ -187,8 +188,9 @@ func (s *sink) handle(event contracts.Event) {
 func (s *sink) apply(ctx context.Context, event contracts.Event) {
 	switch event.T {
 	case "human":
-		s.turns.startTurn(s.turnSession(event))
-		s.onHuman(ctx)
+		s.onHuman(ctx, s.turns.startTurn(s.turnSession(event), event.Who, event.Text))
+	case "paused":
+		s.applyFail(ctx, event.Text)
 	case "status":
 		s.onStatus(event.Text)
 	case "chunk":
@@ -208,13 +210,13 @@ func (s *sink) apply(ctx context.Context, event contracts.Event) {
 	}
 }
 
-func (s *sink) onHuman(ctx context.Context) {
+func (s *sink) onHuman(ctx context.Context, trigger msgRef) {
 	if level := s.level(); rendersProgress(level) {
 		s.pv = newProgressView(s.upsertStatus, level, time.Now(), s.msgs, s.log)
 		s.pv.maxLen = s.rc.TextLimit(s.ch)
 	}
-	if s.lastUser.id != "" && s.acked != s.lastUser {
-		s.addAck(ctx, s.lastUser)
+	if trigger.id != "" && s.acked != trigger {
+		s.addAck(ctx, trigger)
 	}
 }
 
@@ -246,8 +248,10 @@ func (s *sink) onAbandoned(ctx context.Context, event contracts.Event) {
 		s.pv.flush(true)
 		s.pv = nil
 	}
-	s.clearAck(ctx, s.ch)
-	s.turns.closeTurn(s.turnSession(event))
+	dropped, open := s.turns.abandon(s.turnSession(event), event.Who, event.Text)
+	if open || dropped.id == "" || dropped == s.acked {
+		s.clearAck(ctx, s.ch)
+	}
 }
 
 func (s *sink) onToolDone(call *contracts.ToolCall) {

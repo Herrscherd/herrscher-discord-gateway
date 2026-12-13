@@ -452,14 +452,28 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 		Attachments:  attachmentsOf(msg, ref),
 		MessageID:    contracts.MessageID(msg.ID),
 	}
-	trigger := msgRef{ch: msg.ChannelID, id: msg.ID, author: msg.Author.ID}
-	r.sinks.turns.queueTrigger(session, trigger)
-	if err := ctrl.Send(ctx, session, inbound); err != nil {
-		r.sinks.turns.withdrawTrigger(session, trigger)
+	trigger := pendingTrigger{
+		ref:  msgRef{ch: msg.ChannelID, id: msg.ID, author: msg.Author.ID},
+		who:  inbound.Author,
+		text: inbound.Text,
+	}
+	if err := r.sendTriggered(ctx, ctrl, session, trigger, inbound); err != nil {
 		return err
 	}
-	r.binds.NoteParticipant(session, msg.Author.ID)
+	r.binds.NoteParticipant(session, conv, msg.Author.ID)
 	r.sinks.at(conv).noteUser(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
+	return nil
+}
+
+func (r *router) sendTriggered(ctx context.Context, ctrl contracts.SessionControl, session string, trigger pendingTrigger, inbound contracts.Inbound) error {
+	turns := r.sinks.turns
+	unlock := turns.sendLock(session)
+	defer unlock()
+	turns.queueTrigger(session, trigger)
+	if err := ctrl.Send(ctx, session, inbound); err != nil {
+		turns.withdrawTrigger(session, trigger)
+		return err
+	}
 	return nil
 }
 

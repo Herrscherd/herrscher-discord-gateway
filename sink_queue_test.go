@@ -80,10 +80,11 @@ func TestSinkRunsEventsInSubmissionOrder(t *testing.T) {
 		t.Helper()
 		g := newGatedRender()
 		s := newSink(testRun(), g, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+		s.nameOf = testSessionNames
 		var wg sync.WaitGroup
 
 		s.noteUser(context.Background(), "c1", "m1", "42")
-		wg.Go(func() { s.handle(contracts.Event{T: "human"}) })
+		wg.Go(func() { s.handle(armTurn(s, msgRef{ch: "c1", id: "m1", author: "42"})) })
 		synctest.Wait()
 		wg.Go(func() { s.ack(context.Background(), "c1", "m2", "42") })
 		synctest.Wait()
@@ -100,6 +101,7 @@ func TestSinkRunsEventsInSubmissionOrder(t *testing.T) {
 
 		want := []string{
 			"react:m1:" + englishHead(headAck),
+			"unreact:m1:" + englishHead(headAck),
 			"react:m2:" + englishHead(headAck),
 			"unreact:m2:" + englishHead(headAck),
 			"react:m2:" + englishHead(headFail),
@@ -182,6 +184,7 @@ func TestSinkCancelledNoteDoesNotHideTheNextHumanAck(t *testing.T) {
 		t.Helper()
 		g := newGatedRender()
 		s := newSink(testRun(), g, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+		s.nameOf = testSessionNames
 		var wg sync.WaitGroup
 
 		wg.Go(func() { s.fail(context.Background(), "a") })
@@ -195,7 +198,7 @@ func TestSinkCancelledNoteDoesNotHideTheNextHumanAck(t *testing.T) {
 
 		close(g.release)
 		wg.Wait()
-		s.handle(contracts.Event{T: "human"})
+		s.handle(armTurn(s, msgRef{ch: "c1", id: "m2", author: "42"}))
 
 		want := []string{"post:" + englishHead(headFail) + " a", "react:m2:" + englishHead(headAck)}
 		if !slices.Equal(g.calls, want) {

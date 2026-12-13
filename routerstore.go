@@ -25,7 +25,7 @@ type bindStore struct {
 	OpenerIncarnations map[string]string `json:"openerIncarnations,omitempty"`
 	Last               string            `json:"lastRepo,omitempty"`
 
-	people map[string]map[string]bool
+	people map[string]map[string]map[string]bool
 }
 
 func newBindStore(path string, log *slog.Logger) *bindStore {
@@ -259,19 +259,28 @@ func (s *bindStore) UnbindAll(conv string) error {
 	})
 }
 
+type salonLink struct {
+	session string
+	conv    string
+}
+
 func (s *bindStore) dropSlotsLocked(match func(slot string) bool) {
-	released := make(map[string]bool)
+	released := make(map[salonLink]bool)
 	for slot, session := range s.Channels {
 		if match(slot) {
 			delete(s.Channels, slot)
-			released[session] = true
+			released[salonLink{session: session, conv: convOfSlot(slot)}] = true
 		}
 	}
-	for session := range released {
-		if !s.isBoundLocked(session) {
-			delete(s.Openers, session)
-			delete(s.OpenerIncarnations, session)
-			delete(s.people, session)
+	for link := range released {
+		if !s.isBoundLocked(link.session) {
+			delete(s.Openers, link.session)
+			delete(s.OpenerIncarnations, link.session)
+			delete(s.people, link.session)
+			continue
+		}
+		if !s.isSalonBoundLocked(link) {
+			s.forgetSalonLocked(link)
 		}
 	}
 }
@@ -285,25 +294,46 @@ func (s *bindStore) isBoundLocked(session string) bool {
 	return false
 }
 
-func (s *bindStore) NoteParticipant(session, userID string) {
+func (s *bindStore) isSalonBoundLocked(link salonLink) bool {
+	for slot, bound := range s.Channels {
+		if bound == link.session && convOfSlot(slot) == link.conv {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *bindStore) forgetSalonLocked(link salonLink) {
+	for user, salons := range s.people[link.session] {
+		delete(salons, link.conv)
+		if len(salons) == 0 {
+			delete(s.people[link.session], user)
+		}
+	}
+}
+
+func (s *bindStore) NoteParticipant(session, conv, userID string) {
 	if session == "" || userID == "" {
 		return
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.people == nil {
-		s.people = make(map[string]map[string]bool)
+		s.people = make(map[string]map[string]map[string]bool)
 	}
 	if s.people[session] == nil {
-		s.people[session] = make(map[string]bool)
+		s.people[session] = make(map[string]map[string]bool)
 	}
-	s.people[session][userID] = true
+	if s.people[session][userID] == nil {
+		s.people[session][userID] = make(map[string]bool)
+	}
+	s.people[session][userID][convOfSlot(conv)] = true
 }
 
 func (s *bindStore) Participant(session, userID string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.people[session][userID]
+	return len(s.people[session][userID]) > 0
 }
 
 func (s *bindStore) VoicedIn(channel string) []string {

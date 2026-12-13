@@ -88,7 +88,14 @@ func newTestSink(f *fakeRender) *sink {
 	if ch == "" {
 		ch = "c1"
 	}
-	return newSink(testRun(), f, ch, staticLevel("full"), "", false, testMessages(), testLog())
+	s := newSink(testRun(), f, ch, staticLevel("full"), "", false, testMessages(), testLog())
+	s.nameOf = testSessionNames
+	return s
+}
+
+func armTurn(s *sink, ref msgRef) contracts.Event {
+	s.turns.queueTrigger("s1", pendingTrigger{ref: ref, who: "alice", text: "hi"})
+	return contracts.Event{T: "human", Who: "alice", Text: "hi", SessionIncarnation: "inc1"}
 }
 
 func TestSinkDefaultsToSilent(t *testing.T) {
@@ -115,9 +122,10 @@ func TestSinkLevelIsResolvedPerTurn(t *testing.T) {
 func TestSilentLevelPostsOnlyTheAnswer(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+	s.nameOf = testSessionNames
 	s.noteUser(context.Background(), "c1", "u1", "42")
 
-	s.handle(contracts.Event{T: "human"})
+	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Bash go test ./..."})
 	s.handle(contracts.Event{T: "chunk", Text: "je regarde"})
 	s.handle(contracts.Event{T: "reply", Text: "c'est corrigé", Done: true, Cost: 0.4})
@@ -136,8 +144,9 @@ func TestSilentLevelPostsOnlyTheAnswer(t *testing.T) {
 func TestSilentLevelClearsTheAckOnAbandon(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+	s.nameOf = testSessionNames
 	s.noteUser(context.Background(), "c1", "u1", "42")
-	s.handle(contracts.Event{T: "human"})
+	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Read x"})
 	s.handle(contracts.Event{T: "abandoned"})
 
@@ -228,7 +237,7 @@ func TestSinkAcksHumanAndSummarizesReply(t *testing.T) {
 	s := newTestSink(f)
 	s.noteUser(context.Background(), "c1", "u1", "42")
 
-	s.handle(contracts.Event{T: "human", Who: "alice", Text: "hi"})
+	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	if len(f.reacted) != 1 || f.reacted[0] != englishHead(headAck) {
 		t.Fatalf("reacted = %v, want one %q", f.reacted, englishHead(headAck))
 	}
@@ -251,7 +260,7 @@ func TestSinkAbandonedClearsAck(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
 	s.noteUser(context.Background(), "c1", "u1", "42")
-	s.handle(contracts.Event{T: "human"})
+	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Read x"})
 	s.handle(contracts.Event{T: "status", Text: "Edit y"})
 	s.handle(contracts.Event{T: "abandoned"})
@@ -286,7 +295,7 @@ func TestSinkResetDiscardsAndContinues(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
 	s.noteUser(context.Background(), "c1", "u1", "42")
-	s.handle(contracts.Event{T: "human"})
+	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Read x"})
 	s.handle(contracts.Event{T: "reset"})
 
