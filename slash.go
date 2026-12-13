@@ -177,8 +177,12 @@ func (s *slash) onInteraction(ctx context.Context, interaction dctl.Interaction)
 }
 
 func (s *slash) routeAndDispatch(ctx context.Context, interaction dctl.Interaction) {
-	path, leaves := route(interaction.Data)
-	s.dispatch(ctx, interaction, append(path, flagsFrom(leaves)...))
+	s.dispatch(ctx, interaction, argsOf(interaction.Data))
+}
+
+func argsOf(data dctl.InteractionData) []string {
+	path, leaves := route(data)
+	return append(path, flagsFrom(leaves)...)
 }
 
 func (s *slash) handleSet(ctx context.Context, interaction dctl.Interaction) (dctl.Response, error) {
@@ -317,15 +321,23 @@ func (s *slash) agent() string {
 	return s.router.cfg.agent
 }
 
-func (s *slash) autoSession(_ context.Context, ix dctl.Interaction) ([]dctl.AutocompleteChoice, error) {
-	_, val, _ := ix.Data.Focused()
-	val = strings.ToLower(val)
+func (s *slash) autoSession(ctx context.Context, ix dctl.Interaction) ([]dctl.AutocompleteChoice, error) {
+	focused, typed, _ := ix.Data.Focused()
+	switch focused {
+	case hostOption:
+		return s.autoHosts(ctx, typed), nil
+	case modelOption:
+		return s.autoModels(ctx, typed), nil
+	}
 	var out []dctl.AutocompleteChoice
 	items := s.sessions()
 	for i := range items {
 		item := items[i]
-		if val == "" || strings.Contains(strings.ToLower(item.Name), val) {
-			out = append(out, dctl.AutocompleteChoice{Name: item.Name, Value: item.Name})
+		if !matchesTyped(typed, item.Name) {
+			continue
+		}
+		if choice, fits := choiceFor(item.Name, item.Name); fits {
+			out = append(out, choice)
 		}
 	}
 	return out, nil
@@ -452,9 +464,16 @@ func flagsFrom(leaves []dctl.InteractionOption) []string {
 			}
 			continue
 		}
-		out = append(out, "--"+leaf.Name, valStr(leaf.Value))
+		out = append(out, valueFlag(leaf.Name, valStr(leaf.Value))...)
 	}
 	return out
+}
+
+func valueFlag(name, value string) []string {
+	if strings.HasPrefix(value, "-") {
+		return []string{"--" + name + "=" + value}
+	}
+	return []string{"--" + name, value}
 }
 
 func valStr(v any) string {

@@ -417,6 +417,26 @@
     "other": "dépôt distant (propriétaire/nom) à cloner d'abord dans l'espace de travail"
   },
   {
+    "id": "discord.slash.session.create.host",
+    "description": "Texte de commande slash, base française",
+    "other": "hôte où lancer la session, parmi la liste des hôtes (par défaut : cette machine)"
+  },
+  {
+    "id": "discord.slash.session.create.model",
+    "description": "Texte de commande slash, base française",
+    "other": "modèle que lance la session (par défaut : le modèle configuré)"
+  },
+  {
+    "id": "discord.slash.session.create.account",
+    "description": "Texte de commande slash, base française",
+    "other": "compte du backend sous lequel tourne la session"
+  },
+  {
+    "id": "discord.slash.session.create.effort",
+    "description": "Texte de commande slash, base française",
+    "other": "effort de raisonnement, parmi ceux que le modèle propose (texte libre)"
+  },
+  {
     "id": "discord.slash.session.close",
     "description": "Texte de commande slash, base française",
     "other": "fermer une session : arrêter le pont, supprimer le worktree, archiver le salon"

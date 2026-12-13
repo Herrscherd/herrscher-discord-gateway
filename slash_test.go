@@ -56,6 +56,17 @@ func TestRouteGroup(t *testing.T) {
 	}
 }
 
+func TestFlagsFromKeepsDashLedTextOutOfTheNextFlag(t *testing.T) {
+	for _, name := range []string{"account", "effort", "host", "model", "name", "project", "clone"} {
+		for _, value := range []string{"--shared", "-x", "--"} {
+			got := flagsFrom([]dctl.InteractionOption{{Name: name, Type: 3, Value: value}})
+			if want := []string{"--" + name + "=" + value}; !slices.Equal(got, want) {
+				t.Fatalf("flagsFrom(%s=%q) = %v, want %v", name, value, got, want)
+			}
+		}
+	}
+}
+
 func TestFlagsFrom(t *testing.T) {
 	leaves := []dctl.InteractionOption{
 		{Name: "name", Type: 3, Value: "demo"},
