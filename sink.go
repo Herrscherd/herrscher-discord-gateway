@@ -38,9 +38,12 @@ type sink struct {
 	queue    []*sinkJob
 	draining bool
 
-	pv       *progressView
-	lastUser msgRef
-	acked    msgRef
+	pv         *progressView
+	lastUser   msgRef
+	acked      msgRef
+	turns      *turnBook
+	nameOf     func(incarnation string) string
+	sessionsIn func(conv string) []string
 }
 
 type msgRef struct{ ch, id, author string }
@@ -49,7 +52,7 @@ func newSink(run lifetime, renderer renderClient, channel string, level func() s
 	if level == nil {
 		level = staticLevel("")
 	}
-	return &sink{run: run, rc: renderer, ch: channel, level: level, owner: owner, tidy: tidy, base: msgs, msgs: msgs, log: log}
+	return &sink{run: run, rc: renderer, ch: channel, level: level, owner: owner, tidy: tidy, base: msgs, msgs: msgs, log: log, turns: newTurnBook()}
 }
 
 func (s *sink) localize() {
@@ -86,6 +89,10 @@ type sinks struct {
 	msgs  messages
 	langs sessionLanguages
 	log   *slog.Logger
+	turns *turnBook
+
+	nameOf     func(incarnation string) string
+	sessionsIn func(conv string) []string
 
 	mu sync.Mutex
 	m  map[string]*sink
@@ -95,7 +102,7 @@ func newSinks(run lifetime, renderer renderClient, level func(conv string) strin
 	if level == nil {
 		level = staticLevels("")
 	}
-	return &sinks{run: run, rc: renderer, level: level, owner: owner, tidy: tidy, msgs: msgs, log: log, m: make(map[string]*sink)}
+	return &sinks{run: run, rc: renderer, level: level, owner: owner, tidy: tidy, msgs: msgs, log: log, turns: newTurnBook(), m: make(map[string]*sink)}
 }
 
 func (s *sinks) at(convID string) *sink {
@@ -106,6 +113,9 @@ func (s *sinks) at(convID string) *sink {
 	}
 	created := newSink(s.run, s.rc, convID, func() string { return s.level(convID) }, s.owner, s.tidy, s.msgs, s.log)
 	created.langs = s.langs
+	created.turns = s.turns
+	created.nameOf = s.nameOf
+	created.sessionsIn = s.sessionsIn
 	s.m[convID] = created
 	return created
 }
@@ -139,6 +149,7 @@ func (s *sink) addAck(ctx context.Context, ref msgRef) {
 	if ack == "" {
 		return
 	}
+	s.clearAck(ctx, s.ch)
 	if err := s.rc.React(ctx, ref.chOr(s.ch), ref.id, ack); err != nil {
 		s.log.Warn("add ack reaction failed", "err", err)
 		return
@@ -153,16 +164,29 @@ func (s *sink) fail(ctx context.Context, reason string) {
 }
 
 func (s *sink) applyFail(ctx context.Context, reason string) {
-	if s.pv != nil {
-		s.pv.flush(true)
-		s.pv = nil
-	}
-	channel := s.acked.chOr(s.ch)
+	channel := s.closeProgress()
 	s.swapAck(ctx, channel, headFail)
 	if reason == "" {
 		return
 	}
 	s.postParts(ctx, channel, s.mention(withEmoji(s.msgs.head(headFail), reason)))
+}
+
+func (s *sink) onPaused(ctx context.Context, event contracts.Event) {
+	channel := s.closeProgress()
+	s.swapAck(ctx, channel, headFail)
+	if !s.turns.announcePause(s.pauseKey(event), event.Text) {
+		return
+	}
+	s.postParts(ctx, channel, s.mention(withEmoji(s.msgs.head(headFail), s.msgs.pauseText(event.Text))))
+}
+
+func (s *sink) closeProgress() string {
+	if s.pv != nil {
+		s.pv.flush(true)
+		s.pv = nil
+	}
+	return s.acked.chOr(s.ch)
 }
 
 const humanKind = "event:human"
@@ -177,7 +201,9 @@ func (s *sink) handle(event contracts.Event) {
 func (s *sink) apply(ctx context.Context, event contracts.Event) {
 	switch event.T {
 	case "human":
-		s.onHuman(ctx)
+		s.onHuman(ctx, s.turns.startTurn(s.turnSession(event), event.Who, event.Text))
+	case "paused":
+		s.onPaused(ctx, event)
 	case "status":
 		s.onStatus(event.Text)
 	case "chunk":
@@ -185,7 +211,7 @@ func (s *sink) apply(ctx context.Context, event contracts.Event) {
 	case "reset":
 		s.onReset()
 	case "abandoned":
-		s.onAbandoned(ctx)
+		s.onAbandoned(ctx, event)
 		s.endTurn()
 	case "tool_done":
 		s.onToolDone(event.ToolCall)
@@ -197,13 +223,13 @@ func (s *sink) apply(ctx context.Context, event contracts.Event) {
 	}
 }
 
-func (s *sink) onHuman(ctx context.Context) {
+func (s *sink) onHuman(ctx context.Context, trigger msgRef) {
 	if level := s.level(); rendersProgress(level) {
 		s.pv = newProgressView(s.upsertStatus, level, time.Now(), s.msgs, s.log)
 		s.pv.maxLen = s.rc.TextLimit(s.ch)
 	}
-	if s.lastUser.id != "" && s.acked != s.lastUser {
-		s.addAck(ctx, s.lastUser)
+	if trigger.id != "" && s.acked != trigger {
+		s.addAck(ctx, trigger)
 	}
 }
 
@@ -230,12 +256,37 @@ func (s *sink) onReset() {
 	}
 }
 
-func (s *sink) onAbandoned(ctx context.Context) {
-	if s.pv != nil {
-		s.pv.flush(true)
-		s.pv = nil
+func (s *sink) onAbandoned(ctx context.Context, event contracts.Event) {
+	s.closeProgress()
+	s.turns.forgetPause(s.channelPauseKey())
+	dropped, open := s.turns.abandon(s.turnSession(event), event.Who, event.Text)
+	if open || dropped.id == "" || dropped == s.acked {
+		s.clearAck(ctx, s.ch)
 	}
-	s.clearAck(ctx, s.ch)
+	if dropped.id != "" {
+		s.failTrigger(ctx, dropped)
+	}
+}
+
+func (s *sink) channelPauseKey() string {
+	return "channel:" + s.ch
+}
+
+func (s *sink) pauseKey(event contracts.Event) string {
+	if session := s.turnSession(event); session != "" {
+		return session
+	}
+	return s.channelPauseKey()
+}
+
+func (s *sink) failTrigger(ctx context.Context, trigger msgRef) {
+	emoji := s.msgs.head(headFail)
+	if emoji == "" {
+		return
+	}
+	if err := s.rc.React(ctx, trigger.chOr(s.ch), trigger.id, emoji); err != nil {
+		s.log.Warn("add failure reaction failed", "err", err)
+	}
 }
 
 func (s *sink) onToolDone(call *contracts.ToolCall) {
@@ -251,18 +302,81 @@ func (s *sink) onReply(ctx context.Context, event contracts.Event) {
 	}
 	ending := endingOf(s.msgs, event.Outcome)
 	channel := s.ch
-	s.postParts(ctx, channel, s.answer(ending, event.Text))
-	if s.pv != nil {
-		if event.Cost > 0 {
-			s.pv.add(contracts.BackendEvent{Kind: "result", Cost: event.Cost})
-		}
-		s.pv.finish(ending)
-		s.pv = nil
+	s.turns.forgetPause(s.channelPauseKey())
+	trigger, quiet := s.turns.closeTurn(s.turnSession(event))
+	if event.Outcome == "" && quiet {
+		s.discardProgress(ctx, channel)
+		s.markSilentDone(ctx, channel, trigger)
+		return
 	}
+	s.postParts(ctx, channel, s.answer(ending, event.Text))
+	s.finishProgress(event, ending)
 	if ending.reaction == "" && s.tidyPing(ctx, channel) {
 		return
 	}
 	s.swapAck(ctx, channel, ending.reaction)
+}
+
+func (s *sink) finishProgress(event contracts.Event, ending turnEnding) {
+	if s.pv == nil {
+		return
+	}
+	if event.Cost > 0 {
+		s.pv.add(contracts.BackendEvent{Kind: "result", Cost: event.Cost})
+	}
+	s.pv.finish(ending)
+	s.pv = nil
+}
+
+func (s *sink) sessionOf(event contracts.Event) string {
+	if s.nameOf == nil {
+		return ""
+	}
+	return s.nameOf(event.SessionIncarnation)
+}
+
+func (s *sink) turnSession(event contracts.Event) string {
+	if session := s.sessionOf(event); session != "" {
+		return session
+	}
+	if s.sessionsIn == nil {
+		return ""
+	}
+	bound := s.sessionsIn(s.ch)
+	if len(bound) != 1 {
+		return ""
+	}
+	return bound[0]
+}
+
+func (s *sink) discardProgress(ctx context.Context, channel string) {
+	if s.pv == nil {
+		return
+	}
+	card := s.pv.msgID
+	s.pv = nil
+	if card == "" {
+		return
+	}
+	if err := s.rc.Delete(ctx, channel, card); err != nil {
+		s.log.Warn("delete the progress card of a quiet turn failed", "err", err)
+	}
+}
+
+func (s *sink) markSilentDone(ctx context.Context, channel string, trigger msgRef) {
+	if trigger.id == "" {
+		return
+	}
+	if s.acked == trigger {
+		s.clearAck(ctx, channel)
+	}
+	emoji := s.msgs.head(headDone)
+	if emoji == "" {
+		return
+	}
+	if err := s.rc.React(ctx, trigger.chOr(channel), trigger.id, emoji); err != nil {
+		s.log.Warn("add silent turn reaction failed", "err", err)
+	}
 }
 
 func (s *sink) postParts(ctx context.Context, channelID, text string) {

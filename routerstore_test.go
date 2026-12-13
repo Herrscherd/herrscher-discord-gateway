@@ -175,3 +175,24 @@ func TestBindStoreWritesUnderWriteLock(t *testing.T) {
 		t.Fatalf("Bind wrote %d times, want exactly one write for the lock check to mean anything", writes)
 	}
 }
+
+func TestUnbindOfOneSalonForgetsOnlyItsParticipants(t *testing.T) {
+	s := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
+	for _, bind := range [][2]string{{"A", "s1"}, {"B", "s1"}} {
+		if err := s.Bind(bind[0], bind[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.NoteParticipant("s1", "A", "u1")
+	s.NoteParticipant("s1", "B", "u2")
+
+	if err := s.Unbind("A"); err != nil {
+		t.Fatal(err)
+	}
+	if s.Participant("s1", "u1") {
+		t.Fatal("u1 still counts as a participant after the salon A was unbound")
+	}
+	if !s.Participant("s1", "u2") {
+		t.Fatal("u2 lost its participation although salon B is still bound")
+	}
+}

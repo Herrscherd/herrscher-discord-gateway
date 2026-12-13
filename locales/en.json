@@ -1427,5 +1427,90 @@
     "id": "discord.result.unpinned",
     "description": "Result of unpin",
     "other": "unpinned"
+  },
+  {
+    "id": "discord.help.user_dm",
+    "description": "Help of the user dm verb",
+    "other": "send a private message to a Discord user"
+  },
+  {
+    "id": "discord.help.turn_quiet",
+    "description": "Help of the turn quiet verb",
+    "other": "end this turn silently: its reply is not posted, a reaction marks it done"
+  },
+  {
+    "id": "discord.param.user_id",
+    "description": "Parameter: a Discord user id",
+    "other": "user id"
+  },
+  {
+    "id": "discord.result.dm_sent",
+    "description": "Result of user dm, the id of the private message sent",
+    "other": "sent private message {{.ID}}"
+  },
+  {
+    "id": "discord.result.turn_quiet",
+    "description": "Result of turn quiet, confirms the reply of this turn will not be posted",
+    "other": "this turn will end silently"
+  },
+  {
+    "id": "discord.dm.refused",
+    "description": "Notice text: a session may only write privately to the person who opened it or to someone who has written to it",
+    "other": "this session may only write privately to the person who opened it or to someone who has written to it"
+  },
+  {
+    "id": "discord.dm.closed",
+    "description": "Notice text: the person has closed direct messages from the bot, or shares no server with it",
+    "other": "this person accepts no direct messages from the bot"
+  },
+  {
+    "id": "discord.dm.rate_limited",
+    "description": "Error text: Discord rate-limited the direct message and the single retry did not clear it",
+    "other": "Discord is rate-limiting direct messages, try again in a few seconds"
+  },
+  {
+    "id": "discord.dm.no_user",
+    "description": "Error text: the operator's CLI called user dm without a user id",
+    "other": "name the person to write to with --user"
+  },
+  {
+    "id": "discord.dm.recipient_limit",
+    "description": "Notice text: this turn already wrote a private message to this person, one per person and per turn",
+    "other": "this turn already wrote a private message to this person, one message per person and per turn"
+  },
+  {
+    "id": "discord.dm.turn_limit",
+    "description": "Notice text: the turn reached its limit of private messages",
+    "other": "this turn reached its limit of {{.Limit}} private messages"
+  },
+  {
+    "id": "discord.turn.quiet_refused",
+    "description": "Notice text: turn quiet was called by something that is not a session, so no turn can end silently",
+    "other": "only a session can end its turn silently"
+  },
+  {
+    "description": "Pause notice: the session reached its cost cap",
+    "other": "the session is paused: its cost cap is reached, raise it to resume",
+    "id": "discord.pause.cost"
+  },
+  {
+    "description": "Pause notice: the session reached its token cap",
+    "other": "the session is paused: its token cap is reached, raise it to resume",
+    "id": "discord.pause.tokens"
+  },
+  {
+    "description": "Pause notice: the session's cohort reached its cost cap",
+    "other": "the session is paused: its cohort's cost cap is reached, raise it to resume",
+    "id": "discord.pause.cohort_cost"
+  },
+  {
+    "description": "Pause notice: the session's cohort reached its token cap",
+    "other": "the session is paused: its cohort's token cap is reached, raise it to resume",
+    "id": "discord.pause.cohort_tokens"
+  },
+  {
+    "description": "Fallback pause notice, for a budget reason the gateway does not know",
+    "other": "the session is paused: a budget cap is reached, raise it to resume",
+    "id": "discord.pause.unknown"
   }
 ]

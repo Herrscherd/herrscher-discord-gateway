@@ -15,13 +15,17 @@ type bindStore struct {
 	locked  error
 	write   func(path string, data []byte) error
 
-	Channels map[string]string `json:"channels"`
-	Threads  map[string]bool   `json:"threads,omitempty"`
-	Levels   map[string]string `json:"levels,omitempty"`
-	Modes    map[string]string `json:"modes,omitempty"`
-	Repos    map[string]string `json:"repos,omitempty"`
-	Parents  map[string]string `json:"parents,omitempty"`
-	Last     string            `json:"lastRepo,omitempty"`
+	Channels           map[string]string `json:"channels"`
+	Threads            map[string]bool   `json:"threads,omitempty"`
+	Levels             map[string]string `json:"levels,omitempty"`
+	Modes              map[string]string `json:"modes,omitempty"`
+	Repos              map[string]string `json:"repos,omitempty"`
+	Parents            map[string]string `json:"parents,omitempty"`
+	Openers            map[string]string `json:"openers,omitempty"`
+	OpenerIncarnations map[string]string `json:"openerIncarnations,omitempty"`
+	Last               string            `json:"lastRepo,omitempty"`
+
+	people map[string]map[string]map[string]bool
 }
 
 func newBindStore(path string, log *slog.Logger) *bindStore {
@@ -38,6 +42,8 @@ func newBindStore(path string, log *slog.Logger) *bindStore {
 func (s *bindStore) resetMaps() {
 	s.Channels, s.Threads, s.Levels = make(map[string]string), make(map[string]bool), make(map[string]string)
 	s.Modes, s.Repos, s.Parents = make(map[string]string), make(map[string]string), make(map[string]string)
+	s.Openers = make(map[string]string)
+	s.OpenerIncarnations = make(map[string]string)
 	s.Last = ""
 }
 
@@ -59,6 +65,12 @@ func (s *bindStore) ensureMaps() {
 	}
 	if s.Parents == nil {
 		s.Parents = make(map[string]string)
+	}
+	if s.Openers == nil {
+		s.Openers = make(map[string]string)
+	}
+	if s.OpenerIncarnations == nil {
+		s.OpenerIncarnations = make(map[string]string)
 	}
 }
 
@@ -152,6 +164,27 @@ func (s *bindStore) SetRepo(channel, value string) error {
 	})
 }
 
+func (s *bindStore) Opener(session, incarnation string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if incarnation == "" || s.OpenerIncarnations[session] != incarnation {
+		return ""
+	}
+	return s.Openers[session]
+}
+
+func (s *bindStore) SetOpener(session, incarnation, userID string) error {
+	return s.persist(func() {
+		if userID == "" {
+			delete(s.Openers, session)
+			delete(s.OpenerIncarnations, session)
+			return
+		}
+		s.Openers[session] = userID
+		s.OpenerIncarnations[session] = incarnation
+	})
+}
+
 func (s *bindStore) LastRepo() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -205,11 +238,7 @@ func (s *bindStore) Children(parent string) []string {
 
 func (s *bindStore) Forget(channel string) error {
 	return s.persist(func() {
-		for slot := range s.Channels {
-			if convOfSlot(slot) == channel {
-				delete(s.Channels, slot)
-			}
-		}
+		s.dropSlotsLocked(func(slot string) bool { return convOfSlot(slot) == channel })
 		delete(s.Threads, channel)
 		delete(s.Levels, channel)
 		delete(s.Modes, channel)
@@ -219,17 +248,92 @@ func (s *bindStore) Forget(channel string) error {
 }
 
 func (s *bindStore) Unbind(channel string) error {
-	return s.persist(func() { delete(s.Channels, channel) })
+	return s.persist(func() {
+		s.dropSlotsLocked(func(slot string) bool { return slot == channel })
+	})
 }
 
 func (s *bindStore) UnbindAll(conv string) error {
 	return s.persist(func() {
-		for slot := range s.Channels {
-			if convOfSlot(slot) == conv {
-				delete(s.Channels, slot)
-			}
-		}
+		s.dropSlotsLocked(func(slot string) bool { return convOfSlot(slot) == conv })
 	})
+}
+
+type salonLink struct {
+	session string
+	conv    string
+}
+
+func (s *bindStore) dropSlotsLocked(match func(slot string) bool) {
+	released := make(map[salonLink]bool)
+	for slot, session := range s.Channels {
+		if match(slot) {
+			delete(s.Channels, slot)
+			released[salonLink{session: session, conv: convOfSlot(slot)}] = true
+		}
+	}
+	for link := range released {
+		if !s.isBoundLocked(link.session) {
+			delete(s.Openers, link.session)
+			delete(s.OpenerIncarnations, link.session)
+			delete(s.people, link.session)
+			continue
+		}
+		if !s.isSalonBoundLocked(link) {
+			s.forgetSalonLocked(link)
+		}
+	}
+}
+
+func (s *bindStore) isBoundLocked(session string) bool {
+	for _, bound := range s.Channels {
+		if bound == session {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *bindStore) isSalonBoundLocked(link salonLink) bool {
+	for slot, bound := range s.Channels {
+		if bound == link.session && convOfSlot(slot) == link.conv {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *bindStore) forgetSalonLocked(link salonLink) {
+	for user, salons := range s.people[link.session] {
+		delete(salons, link.conv)
+		if len(salons) == 0 {
+			delete(s.people[link.session], user)
+		}
+	}
+}
+
+func (s *bindStore) NoteParticipant(session, conv, userID string) {
+	if session == "" || userID == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.people == nil {
+		s.people = make(map[string]map[string]map[string]bool)
+	}
+	if s.people[session] == nil {
+		s.people[session] = make(map[string]map[string]bool)
+	}
+	if s.people[session][userID] == nil {
+		s.people[session][userID] = make(map[string]bool)
+	}
+	s.people[session][userID][convOfSlot(conv)] = true
+}
+
+func (s *bindStore) Participant(session, userID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.people[session][userID]) > 0
 }
 
 func (s *bindStore) VoicedIn(channel string) []string {

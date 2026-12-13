@@ -13,7 +13,7 @@ func turnWithReply(outcome contracts.TurnOutcome, text string) *fakeRender {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
 	s.noteUser(context.Background(), "c1", "u1", "42")
-	s.handle(contracts.Event{T: "human", Who: "alice", Text: "hi"})
+	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Read envfile.go"})
 	s.handle(contracts.Event{T: "reply", Text: text, Done: true, Outcome: outcome})
 	return f
@@ -103,8 +103,9 @@ func TestSucceededToolCallAddsNoLine(t *testing.T) {
 func tidyTurn(outcome contracts.TurnOutcome, text string) *fakeRender {
 	f := &fakeRender{channel: "c1"}
 	s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "42", true, testMessages(), testLog())
+	s.nameOf = testSessionNames
 	s.noteUser(context.Background(), "c1", "u1", "42")
-	s.handle(contracts.Event{T: "human"})
+	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "reply", Text: text, Done: true, Outcome: outcome})
 	return f
 }

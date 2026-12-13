@@ -1428,5 +1428,90 @@
     "id": "discord.result.unpinned",
     "description": "Résultat du désépinglage",
     "other": "message désépinglé"
+  },
+  {
+    "id": "discord.help.user_dm",
+    "description": "Aide du verbe user dm",
+    "other": "envoyer un message privé à un utilisateur Discord"
+  },
+  {
+    "id": "discord.help.turn_quiet",
+    "description": "Aide du verbe turn quiet",
+    "other": "terminer ce tour en silence : sa réponse n'est pas publiée, une réaction le marque comme fait"
+  },
+  {
+    "id": "discord.param.user_id",
+    "description": "Paramètre : un identifiant d'utilisateur Discord",
+    "other": "identifiant d'utilisateur"
+  },
+  {
+    "id": "discord.result.dm_sent",
+    "description": "Résultat de user dm, l'identifiant du message privé envoyé",
+    "other": "message privé {{.ID}} envoyé"
+  },
+  {
+    "id": "discord.result.turn_quiet",
+    "description": "Résultat de turn quiet, confirme que la réponse de ce tour ne sera pas publiée",
+    "other": "ce tour se terminera en silence"
+  },
+  {
+    "id": "discord.dm.refused",
+    "description": "Texte de notice : une session ne peut écrire en privé qu'à la personne qui l'a ouverte ou à une personne qui lui a écrit",
+    "other": "cette session ne peut écrire en privé qu'à la personne qui l'a ouverte ou à une personne qui lui a écrit"
+  },
+  {
+    "id": "discord.dm.closed",
+    "description": "Texte de notice : la personne a fermé les messages privés du bot, ou ne partage aucun serveur avec lui",
+    "other": "cette personne n'accepte pas de messages privés du bot"
+  },
+  {
+    "id": "discord.dm.rate_limited",
+    "description": "Texte d'erreur : Discord a limité le message privé et le réessai unique n'a pas suffi",
+    "other": "Discord limite les messages privés en ce moment, réessaie dans quelques secondes"
+  },
+  {
+    "id": "discord.dm.no_user",
+    "description": "Texte d'erreur : la CLI de l'opérateur a appelé user dm sans identifiant d'utilisateur",
+    "other": "indique la personne à écrire avec --user"
+  },
+  {
+    "id": "discord.dm.recipient_limit",
+    "description": "Texte de refus : ce tour a déjà écrit un message privé à cette personne, un seul par personne et par tour",
+    "other": "ce tour a déjà écrit un message privé à cette personne : un seul message par personne et par tour"
+  },
+  {
+    "id": "discord.dm.turn_limit",
+    "description": "Texte de refus : le tour a atteint sa limite de messages privés",
+    "other": "ce tour a atteint sa limite de {{.Limit}} messages privés"
+  },
+  {
+    "id": "discord.turn.quiet_refused",
+    "description": "Texte de refus : turn quiet a été appelé par autre chose qu'une session, aucun tour ne peut donc finir en silence",
+    "other": "seule une session peut terminer son tour en silence"
+  },
+  {
+    "description": "Notice de pause : la session a atteint son plafond de coût",
+    "other": "la session est en pause : son plafond de coût est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.cost"
+  },
+  {
+    "description": "Notice de pause : la session a atteint son plafond de jetons",
+    "other": "la session est en pause : son plafond de jetons est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.tokens"
+  },
+  {
+    "description": "Notice de pause : la cohorte de la session a atteint son plafond de coût",
+    "other": "la session est en pause : le plafond de coût de sa cohorte est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.cohort_cost"
+  },
+  {
+    "description": "Notice de pause : la cohorte de la session a atteint son plafond de jetons",
+    "other": "la session est en pause : le plafond de jetons de sa cohorte est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.cohort_tokens"
+  },
+  {
+    "description": "Notice de pause de repli, pour un motif de budget que la passerelle ne connaît pas",
+    "other": "la session est en pause : un plafond de budget est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.unknown"
   }
 ]
