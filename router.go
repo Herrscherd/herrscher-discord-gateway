@@ -273,6 +273,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 	if err := save(task.slot, spec.Name); err != nil {
 		r.noteSaveFailure(ctx, task.conv, err)
 	}
+	r.noteOpener(ctx, task.conv, spec.Name, msg.Author.ID)
 	if r.binds.Mode(task.parent) == supportMode {
 		if err := r.binds.SetRepo(task.parent, value); err != nil {
 			r.noteSaveFailure(ctx, task.conv, err)
@@ -385,6 +386,12 @@ func (r *router) onChoicePick(ctx context.Context, conv, user string, direct boo
 	return ""
 }
 
+func (r *router) noteOpener(ctx context.Context, conv, session, userID string) {
+	if err := r.binds.SetOpener(session, userID); err != nil {
+		r.noteSaveFailure(ctx, conv, err)
+	}
+}
+
 func (r *router) sessionOf(ctrl contracts.SessionControl, conv, user string, direct bool) string {
 	if session := r.boundSession(ctrl, conv, user, direct); session != "" {
 		return session
@@ -438,7 +445,9 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 	if err := ctrl.Send(ctx, session, inbound); err != nil {
 		return err
 	}
-	r.sinks.at(conv).noteUser(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
+	turn := r.sinks.at(conv)
+	turn.turn.speak(msg.Author.ID)
+	turn.noteUser(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
 	return nil
 }
 

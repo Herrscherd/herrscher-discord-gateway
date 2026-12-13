@@ -41,6 +41,7 @@ type sink struct {
 	pv       *progressView
 	lastUser msgRef
 	acked    msgRef
+	turn     turnState
 }
 
 type msgRef struct{ ch, id, author string }
@@ -65,6 +66,7 @@ func (s *sink) localize() {
 
 func (s *sink) endTurn() {
 	s.localized = false
+	s.turn.reset()
 }
 
 func staticLevel(level string) func() string {
@@ -251,18 +253,46 @@ func (s *sink) onReply(ctx context.Context, event contracts.Event) {
 	}
 	ending := endingOf(s.msgs, event.Outcome)
 	channel := s.ch
-	s.postParts(ctx, channel, s.answer(ending, event.Text))
-	if s.pv != nil {
-		if event.Cost > 0 {
-			s.pv.add(contracts.BackendEvent{Kind: "result", Cost: event.Cost})
-		}
-		s.pv.finish(ending)
-		s.pv = nil
+	if event.Outcome == "" && s.turn.silenced() {
+		s.finishProgress(event, ending)
+		s.markSilentDone(ctx, channel)
+		return
 	}
+	s.postParts(ctx, channel, s.answer(ending, event.Text))
+	s.finishProgress(event, ending)
 	if ending.reaction == "" && s.tidyPing(ctx, channel) {
 		return
 	}
 	s.swapAck(ctx, channel, ending.reaction)
+}
+
+func (s *sink) finishProgress(event contracts.Event, ending turnEnding) {
+	if s.pv == nil {
+		return
+	}
+	if event.Cost > 0 {
+		s.pv.add(contracts.BackendEvent{Kind: "result", Cost: event.Cost})
+	}
+	s.pv.finish(ending)
+	s.pv = nil
+}
+
+func (s *sink) markSilentDone(ctx context.Context, channel string) {
+	target := s.acked
+	if target.id == "" {
+		target = s.lastUser
+	}
+	if target.id == "" {
+		return
+	}
+	s.clearAck(ctx, channel)
+	emoji := s.msgs.head(headDone)
+	if emoji == "" {
+		return
+	}
+	if err := s.rc.React(ctx, target.chOr(channel), target.id, emoji); err != nil {
+		s.log.Warn("add silent turn reaction failed", "err", err)
+	}
 }
 
 func (s *sink) postParts(ctx context.Context, channelID, text string) {

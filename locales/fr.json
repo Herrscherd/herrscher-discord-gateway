@@ -1428,5 +1428,35 @@
     "id": "discord.result.unpinned",
     "description": "Résultat du désépinglage",
     "other": "message désépinglé"
+  },
+  {
+    "id": "discord.help.user_dm",
+    "description": "Aide du verbe user dm",
+    "other": "envoyer un message privé à un utilisateur Discord"
+  },
+  {
+    "id": "discord.help.turn_quiet",
+    "description": "Aide du verbe turn quiet",
+    "other": "terminer ce tour en silence : sa réponse n'est pas publiée, une réaction le marque comme fait"
+  },
+  {
+    "id": "discord.param.user_id",
+    "description": "Paramètre : un identifiant d'utilisateur Discord",
+    "other": "identifiant d'utilisateur"
+  },
+  {
+    "id": "discord.result.dm_sent",
+    "description": "Résultat de user dm, l'identifiant du message privé envoyé",
+    "other": "message privé {{.ID}} envoyé"
+  },
+  {
+    "id": "discord.result.turn_quiet",
+    "description": "Résultat de turn quiet, confirme que la réponse de ce tour ne sera pas publiée",
+    "other": "ce tour se terminera en silence"
+  },
+  {
+    "id": "discord.dm.refused",
+    "description": "Texte de notice : une session ne peut écrire en privé qu'à la personne qui l'a ouverte ou qui lui parle dans ce tour",
+    "other": "cette session ne peut écrire en privé qu'à la personne qui l'a ouverte ou qui lui parle dans ce tour"
   }
 ]

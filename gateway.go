@@ -74,6 +74,7 @@ type Gateway struct {
 	voices *voiceBots
 	wsURL  string
 	newBot func(token string) *dctl.Client
+	dms    dmOpener
 
 	slashMu      sync.Mutex
 	bound        bool

@@ -1427,5 +1427,35 @@
     "id": "discord.result.unpinned",
     "description": "Result of unpin",
     "other": "unpinned"
+  },
+  {
+    "id": "discord.help.user_dm",
+    "description": "Help of the user dm verb",
+    "other": "send a private message to a Discord user"
+  },
+  {
+    "id": "discord.help.turn_quiet",
+    "description": "Help of the turn quiet verb",
+    "other": "end this turn silently: its reply is not posted, a reaction marks it done"
+  },
+  {
+    "id": "discord.param.user_id",
+    "description": "Parameter: a Discord user id",
+    "other": "user id"
+  },
+  {
+    "id": "discord.result.dm_sent",
+    "description": "Result of user dm, the id of the private message sent",
+    "other": "sent private message {{.ID}}"
+  },
+  {
+    "id": "discord.result.turn_quiet",
+    "description": "Result of turn quiet, confirms the reply of this turn will not be posted",
+    "other": "this turn will end silently"
+  },
+  {
+    "id": "discord.dm.refused",
+    "description": "Notice text: a session may only write privately to the person who opened it or who speaks to it in this turn",
+    "other": "this session may only write privately to the person who opened it or who is speaking to it in this turn"
   }
 ]

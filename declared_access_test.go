@@ -11,6 +11,8 @@ func TestEveryGatewayCommandDeclaresTheConnectionAndLevelItReaches(t *testing.T)
 	want := map[string]contracts.Access{
 		"channel read":     {Resource: contracts.ResourceConnection, Level: contracts.LevelRead},
 		"channel post":     {Resource: contracts.ResourceConnection, Level: contracts.LevelSend},
+		"user dm":          {Resource: contracts.ResourceConnection, Level: contracts.LevelSend},
+		"turn quiet":       {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
 		"message reply":    {Resource: contracts.ResourceConnection, Level: contracts.LevelSend},
 		"message react":    {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
 		"message unreact":  {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},

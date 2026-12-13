@@ -1,0 +1,257 @@
+package discord
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+)
+
+type fakeDMOpener struct {
+	opened []string
+	err    error
+}
+
+func (f *fakeDMOpener) OpenDM(_ context.Context, userID string) (string, error) {
+	f.opened = append(f.opened, userID)
+	if f.err != nil {
+		return "", f.err
+	}
+	return "dm-" + userID, nil
+}
+
+func dmGateway(f *fakeClient, opener dmOpener) *Gateway {
+	g := NewGateway(f, testRun(), testMessages(), testLog())
+	g.dms = opener
+	return g
+}
+
+func withPrincipal(principal string) context.Context {
+	return contracts.WithPrincipal(context.Background(), principal)
+}
+
+func dmInput(user, text string) contracts.Input {
+	return contracts.Input{Args: map[string]string{"user": user, "text": text}}
+}
+
+func withOpener(t *testing.T, g *Gateway, userID string) {
+	t.Helper()
+	store := newBindStore(filepath.Join(t.TempDir(), "binds.json"), testLog())
+	if err := store.SetOpener("s1", userID); err != nil {
+		t.Fatalf("SetOpener: %v", err)
+	}
+	g.slash = &slash{binds: store}
+}
+
+func withSessions(g *Gateway, f *fakeRender, sessions ...contracts.SessionInfo) {
+	if g.slash == nil {
+		g.slash = &slash{}
+	}
+	g.slash.ctrl = &fakeCtrl{sessions: sessions}
+	g.sinks = newSinks(testRun(), f, nil, "", false, testMessages(), testLog())
+}
+
+func requireRefused(t *testing.T, err error) {
+	t.Helper()
+	if !errors.Is(err, contracts.ErrAccessRefused) {
+		t.Fatalf("err = %v, want an access refusal", err)
+	}
+	if code := contracts.NoticeOf(err).Code; code != contracts.CodeAccessRefused {
+		t.Fatalf("notice code = %v, want CodeAccessRefused", code)
+	}
+}
+
+func TestUserDMOpensTheChannelAndPosts(t *testing.T) {
+	f := &fakeClient{}
+	opener := &fakeDMOpener{}
+	g := dmGateway(f, opener)
+
+	res, err := g.dmUser(withPrincipal(operatorPrincipal), dmInput("u9", "bonjour"))
+	if err != nil {
+		t.Fatalf("dmUser: %v", err)
+	}
+	if len(opener.opened) != 1 || opener.opened[0] != "u9" {
+		t.Fatalf("opened = %v, want one channel for u9", opener.opened)
+	}
+	if len(f.sent) != 1 || f.sent[0] != (outMsg{"dm-u9", "bonjour"}) {
+		t.Fatalf("sent = %+v, want bonjour in dm-u9", f.sent)
+	}
+	if res.Data() == nil {
+		t.Fatal("dmUser returned no data result")
+	}
+}
+
+func TestUserDMSplitsLongTextLikeChannelPost(t *testing.T) {
+	f := &fakeClient{}
+	g := dmGateway(f, &fakeDMOpener{})
+	long := strings.Repeat("a", gatewayMaxLen*2+500)
+
+	if _, err := g.dmUser(withPrincipal(operatorPrincipal), dmInput("u9", long)); err != nil {
+		t.Fatalf("dmUser: %v", err)
+	}
+	if len(f.sent) != 3 {
+		t.Fatalf("sent %d parts, want 3", len(f.sent))
+	}
+	for _, part := range f.sent {
+		if part.channel != "dm-u9" {
+			t.Fatalf("part sent to %q, want dm-u9", part.channel)
+		}
+		if n := len([]rune(part.content)); n > gatewayMaxLen {
+			t.Fatalf("part of %d runes exceeds %d", n, gatewayMaxLen)
+		}
+	}
+}
+
+func TestUserDMRefusesAnUnauthorisedRecipientWithoutName(t *testing.T) {
+	f := &fakeClient{}
+	opener := &fakeDMOpener{}
+	g := dmGateway(f, opener)
+	withOpener(t, g, "opener1")
+
+	_, err := g.dmUser(withPrincipal("session:s1"), dmInput("stranger42", "salut"))
+	requireRefused(t, err)
+	if strings.Contains(err.Error(), "stranger42") {
+		t.Fatalf("refusal names the recipient: %v", err)
+	}
+	if len(opener.opened) != 0 || len(f.sent) != 0 {
+		t.Fatalf("a refused DM opened %v and sent %+v", opener.opened, f.sent)
+	}
+}
+
+func TestUserDMRefusesWithoutAnyPrincipal(t *testing.T) {
+	f := &fakeClient{}
+	opener := &fakeDMOpener{}
+	g := dmGateway(f, opener)
+
+	_, err := g.dmUser(context.Background(), dmInput("u9", "salut"))
+	requireRefused(t, err)
+	if len(opener.opened) != 0 || len(f.sent) != 0 {
+		t.Fatalf("an unidentified caller opened %v and sent %+v", opener.opened, f.sent)
+	}
+}
+
+func TestUserDMRefusesAGatewayUserPrincipal(t *testing.T) {
+	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
+	withOpener(t, g, "u9")
+
+	_, err := g.dmUser(withPrincipal(principalPrefix+"u9"), dmInput("u9", "salut"))
+	requireRefused(t, err)
+}
+
+func TestUserDMAllowsTheOpenerOfTheSession(t *testing.T) {
+	f := &fakeClient{}
+	g := dmGateway(f, &fakeDMOpener{})
+	withOpener(t, g, "opener1")
+
+	if _, err := g.dmUser(withPrincipal("session:s1"), dmInput("opener1", "bonjour")); err != nil {
+		t.Fatalf("dmUser to the opener: %v", err)
+	}
+	if len(f.sent) != 1 {
+		t.Fatalf("sent = %+v, want the message to the opener", f.sent)
+	}
+}
+
+func TestUserDMAllowsTheSpeakerOfTheCurrentTurnOnly(t *testing.T) {
+	f := &fakeClient{}
+	g := dmGateway(f, &fakeDMOpener{})
+	withOpener(t, g, "opener1")
+	render := &fakeRender{}
+	withSessions(g, render, contracts.SessionInfo{Name: "s1", ChannelID: "c1"})
+	g.sinks.at("c1").turn.speak("speaker2")
+
+	if _, err := g.dmUser(withPrincipal("session:s1"), dmInput("speaker2", "salut")); err != nil {
+		t.Fatalf("dmUser to the speaker of the turn: %v", err)
+	}
+	g.sinks.at("c1").turn.reset()
+	_, err := g.dmUser(withPrincipal("session:s1"), dmInput("speaker2", "encore"))
+	requireRefused(t, err)
+}
+
+func dmChannelServer(t *testing.T, opens *atomic.Int32) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != dmChannelsPath {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Header.Get("Authorization") != "Bot tok" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		var sent struct {
+			RecipientID string `json:"recipient_id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&sent); err != nil || sent.RecipientID != "u9" {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		opens.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := w.Write([]byte(`{"id":"dm-777"}`)); err != nil {
+			t.Errorf("write the DM channel: %v", err)
+		}
+	}))
+}
+
+func TestUserDMOpensAChannelOnceAndCachesIt(t *testing.T) {
+	var opens atomic.Int32
+	server := dmChannelServer(t, &opens)
+	defer server.Close()
+
+	opener := newDMChannels("tok", server.URL, server.Client())
+	for range 2 {
+		id, err := opener.OpenDM(context.Background(), "u9")
+		if err != nil {
+			t.Fatalf("OpenDM: %v", err)
+		}
+		if id != "dm-777" {
+			t.Fatalf("channel = %q, want dm-777", id)
+		}
+	}
+	if n := opens.Load(); n != 1 {
+		t.Fatalf("the DM channel was opened %d times, want once", n)
+	}
+}
+
+func TestUserDMReportsAFailedOpen(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer server.Close()
+
+	_, err := newDMChannels("tok", server.URL, server.Client()).OpenDM(context.Background(), "u9")
+	if err == nil || !strings.Contains(err.Error(), "403") {
+		t.Fatalf("err = %v, want the HTTP status", err)
+	}
+	if strings.Contains(err.Error(), "tok") {
+		t.Fatalf("the error leaks the token: %v", err)
+	}
+}
+
+func TestOpenerIsPersistedPerSession(t *testing.T) {
+	store := newBindStore(filepath.Join(t.TempDir(), "binds.json"), testLog())
+	if err := store.SetOpener("s1", "u1"); err != nil {
+		t.Fatalf("SetOpener: %v", err)
+	}
+	if got := store.Opener("s1"); got != "u1" {
+		t.Fatalf("Opener = %q, want u1", got)
+	}
+	if got := store.Opener("other"); got != "" {
+		t.Fatalf("Opener of an unknown session = %q, want empty", got)
+	}
+}
+
+func TestUserDMVerbDeclaresSendLevel(t *testing.T) {
+	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
+	cmd := cmdNamed(t, g, "user", "dm")
+	if cmd.Access.Level != contracts.LevelSend {
+		t.Fatalf("user dm level = %v, want send", cmd.Access.Level)
+	}
+}

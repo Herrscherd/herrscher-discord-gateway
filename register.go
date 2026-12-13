@@ -122,6 +122,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 	gateway := NewGateway(voicedClient{voices}, run, msgs, log)
 	gateway.voices = voices
 	gateway.owner = owner
+	gateway.dms = newDMChannels(token, discordAPIBase, http.DefaultClient)
 	plat := NewPlatform(voices)
 	bindPath, err := bindStorePath()
 	if err != nil {

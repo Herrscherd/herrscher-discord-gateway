@@ -38,6 +38,16 @@ func (g *Gateway) Commands() []contracts.Cmd {
 			Param("id", "discord.param.channel_id", true).
 			Param("text", "discord.param.text", true).
 			Do(g.postChannel),
+		contracts.New("user", "dm").
+			Access(contracts.ResourceConnection, contracts.LevelSend).
+			Help("discord.help.user_dm").
+			Param("user", "discord.param.user_id", true).
+			Param("text", "discord.param.text", true).
+			Do(g.dmUser),
+		contracts.New("turn", "quiet").
+			Access(contracts.ResourceConnection, contracts.LevelWrite).
+			Help("discord.help.turn_quiet").
+			Do(g.silenceTurn),
 		contracts.New("message", "reply").
 			Access(contracts.ResourceConnection, contracts.LevelSend).
 			Help("discord.help.message_reply").

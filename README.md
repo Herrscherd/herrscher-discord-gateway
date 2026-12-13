@@ -325,6 +325,19 @@ The contributed verbs are `discord channel read`, `channel post`,
 Those are visible, small and undoable: an archived thread is unarchived by the
 reverse verb, and a pin is removed by `unpin`.
 
+`discord user dm --user <user id> --text <text>` opens a direct message with a
+Discord user (the DM channel is opened once per user and cached in memory) and
+posts the text, split at 2000 characters like `channel post`. It is declared at
+the send level. A session may only write to the person who opened it, or to a
+person speaking to it in the current turn; any other recipient is refused with an
+access notice that does not name them. The operator's local CLI may write to
+anyone. The gateway records who opened a session in the bind store (`openers`).
+
+`discord turn quiet` makes the session's final reply of the current turn silent:
+it is not posted in the thread, and the triggering message gets a ✅ instead.
+The flag is kept per conversation and cleared when the turn ends, and errors and
+approval requests are still posted. It is declared at the write level.
+
 `discord message delete` is none of those things, and it is reachable from the
 same agent context that `discord channel read` fills with text other people wrote.
 
