@@ -90,12 +90,12 @@ func TestASharedChannelPutsEveryoneInOneSession(t *testing.T) {
 	if len(turns) != 2 {
 		t.Fatalf("submitted %d turns into the shared session, want 2", len(turns))
 	}
-	if !strings.Contains(turns[0].Text, "Shared session") {
-		t.Fatalf("the opening turn of a shared session did not say so: %q", turns[0].Text)
+	if !turns[0].Context.Shared || !turns[0].Context.Opening {
+		t.Fatalf("the opening turn of a shared session did not say so: %+v", turns[0].Context)
 	}
-	for i, want := range []string{"[u1] fix the login bug", "[u2] and the signup one"} {
-		if !strings.Contains(turns[i].Text, want) {
-			t.Fatalf("turn %d = %q, want it to carry %q", i, turns[i].Text, want)
+	for i, want := range []struct{ speaker, text string }{{"u1", "fix the login bug"}, {"u2", "and the signup one"}} {
+		if turns[i].Context.Speaker.Name != want.speaker || turns[i].Text != want.text {
+			t.Fatalf("turn %d = %q from %+v, want %q from %q", i, turns[i].Text, turns[i].Context.Speaker, want.text, want.speaker)
 		}
 	}
 }

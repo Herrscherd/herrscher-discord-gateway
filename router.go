@@ -3,7 +3,6 @@ package discord
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"strings"
 	"sync"
@@ -19,6 +18,7 @@ type routerConfig struct {
 	voices          *voiceBots
 	contextMessages int
 	playbook        string
+	capabilities    []string
 	agent           string
 	access          accessSettings
 	address         addressPolicy
@@ -35,14 +35,6 @@ type accessSettings struct {
 }
 
 const selectMenuMax = 25
-
-const turnRule = "Reminder: your work ends with this turn, nothing keeps running in the background. " +
-	"Do the work now and report the result, or say what blocks you. Never announce work as \"started\" or \"in progress\" for later.\n\n"
-
-const sharedRule = "Shared session: several people write in this conversation. " +
-	"Each message is prefixed with [author]; answer whoever just spoke, without assuming it is always the same person.\n\n"
-
-const channelContextHeader = "Channel context (earlier messages, all authors):\n"
 
 type router struct {
 	ctrl  func() contracts.SessionControl
@@ -448,9 +440,10 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 		Conversation: contracts.Conversation{Gateway: gatewayKind, ID: conv},
 		Author:       msg.Author.Username,
 		AuthorID:     msg.Author.ID,
-		Text:         r.compose(ctx, msg, ref, opening, shared),
+		Text:         msg.Content,
 		Attachments:  attachmentsOf(msg, ref),
 		MessageID:    contracts.MessageID(msg.ID),
+		Context:      r.turnContext(ctx, msg, ref, opening, shared),
 	}
 	trigger := pendingTrigger{
 		ref:  msgRef{ch: msg.ChannelID, id: msg.ID, author: msg.Author.ID},
@@ -475,53 +468,6 @@ func (r *router) sendTriggered(ctx context.Context, ctrl contracts.SessionContro
 		return err
 	}
 	return nil
-}
-
-func (r *router) compose(ctx context.Context, msg messageCreate, ref *dctl.Message, opening, shared bool) string {
-	var parts []string
-	if shared && opening {
-		parts = append(parts, sharedRule)
-	}
-	if lines := r.context(ctx, msg); lines != "" {
-		parts = append(parts, channelContextHeader, lines, "\n---\n\n")
-	}
-	if q := quote(ref); q != "" {
-		parts = append(parts, q, "\n---\n\n")
-	}
-	if opening && r.cfg.playbook != "" {
-		parts = append(parts, fmt.Sprintf("To finish this work, follow the skill %q.\n\n", r.cfg.playbook))
-	}
-	parts = append(parts, turnRule)
-	if shared {
-		parts = append(parts, "["+msg.Author.Username+"] ")
-	}
-	parts = append(parts, msg.Content)
-	return strings.Join(parts, "")
-}
-
-func (r *router) context(ctx context.Context, msg messageCreate) string {
-	if r.cfg.contextMessages <= 0 {
-		return ""
-	}
-	msgs, err := r.c.ReadMessages(ctx, msg.ChannelID, r.cfg.contextMessages, "")
-	if err != nil {
-		r.log.Warn("context read failed", "err", err)
-		return ""
-	}
-	var builder strings.Builder
-	for i := range msgs {
-		prev := msgs[i]
-		if prev.ID == msg.ID || operatorPost(prev, r.acl.owns) {
-			continue
-		}
-		if body := flattenLines(strings.TrimSpace(prev.Content)); body != "" {
-			fmt.Fprintf(&builder, "%s: %s\n", prev.Author.Username, body)
-		}
-		for _, line := range describe(prev) {
-			fmt.Fprintf(&builder, "%s: %s\n", prev.Author.Username, line)
-		}
-	}
-	return builder.String()
 }
 
 func (r *router) textsIn(conv string) messages {
