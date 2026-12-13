@@ -148,5 +148,5 @@ func (v voicedClient) UnpinMessage(ctx context.Context, conv, messageID string) 
 
 func (v voicedClient) PlaceNames(ctx context.Context, conv string) (placeNames, error) {
 	target := v.bots.at(conv)
-	return discordClient{target.client}.PlaceNames(ctx, target.channel)
+	return v.bots.places.names(ctx, discordClient{target.client}, target.channel)
 }

@@ -2,10 +2,12 @@ package discord
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
@@ -75,12 +77,43 @@ func TestRoomKindFollowsTheChatType(t *testing.T) {
 }
 
 func TestOfferedCapabilitiesFollowTheWiring(t *testing.T) {
-	if got := (&Gateway{}).offeredCapabilities(); !slices.Equal(got, []string{capabilityMenus, capabilityReactions}) {
-		t.Fatalf("bare gateway offers %v, want menus and reactions", got)
+	if got := (&Gateway{}).offeredCapabilities(); !slices.Equal(got, []string{capabilityReactions}) {
+		t.Fatalf("bare gateway offers %v, want reactions only", got)
 	}
 	wired := &Gateway{dms: newDMChannels("token", "http://dm.invalid", nil), sinks: &sinks{}}
-	want := []string{capabilityDM, capabilityQuiet, capabilityMenus, capabilityReactions}
+	want := []string{capabilityDM, capabilityQuiet, capabilityReactions}
 	if got := wired.offeredCapabilities(); !slices.Equal(got, want) {
 		t.Fatalf("wired gateway offers %v, want %v", got, want)
+	}
+}
+
+type partialPlaceClient struct{ *fakeClient }
+
+func (partialPlaceClient) PlaceNames(context.Context, string) (placeNames, error) {
+	return placeNames{room: "general"}, errors.New("guild read failed")
+}
+
+func TestAFailedServerReadStillNamesTheRoom(t *testing.T) {
+	r, ctrl, c := newTestRouter(t)
+	r.c = partialPlaceClient{c}
+	ctrl.live["ch-c1"] = true
+	if err := r.binds.Bind("c1", "ch-c1"); err != nil {
+		t.Fatal(err)
+	}
+	m := ownerPing("hello")
+	m.GuildID = "g1"
+	r.onMessage(context.Background(), m)
+
+	got := ctrl.submitted["ch-c1"][0].Context.Place
+	if got.Room != "general" || got.Server != "" {
+		t.Fatalf("place = %+v, want the room kept and no server", got)
+	}
+}
+
+func TestAnEmptyQuoteIsNeverWritten(t *testing.T) {
+	r, _, _ := newTestRouter(t)
+	turn := r.turnContext(context.Background(), ownerPing("hello"), &dctl.Message{Author: dctl.Author{Username: "apyr"}}, false, false)
+	if turn.Quoted != nil {
+		t.Fatalf("quoted = %+v, want none for a reference with no text", turn.Quoted)
 	}
 }

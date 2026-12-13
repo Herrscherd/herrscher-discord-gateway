@@ -515,21 +515,6 @@ func (d discordClient) DeleteChannel(ctx context.Context, channelID string) erro
 	return d.c.Channels().Delete(ctx, channelID)
 }
 
-func (d discordClient) PlaceNames(ctx context.Context, channelID string) (placeNames, error) {
-	channel, err := d.c.Channels().Get(ctx, channelID)
-	if err != nil {
-		return placeNames{}, err
-	}
-	if channel.GuildID == "" {
-		return placeNames{room: channel.Name}, nil
-	}
-	guilds, err := d.c.Guilds().List(ctx)
-	if err != nil {
-		return placeNames{room: channel.Name}, err
-	}
-	return placeNames{server: guildNameOf(guilds, channel.GuildID), room: channel.Name}, nil
-}
-
 func guildNameOf(guilds []dctl.Guild, guildID string) string {
 	for _, guild := range guilds {
 		if guild.ID == guildID {

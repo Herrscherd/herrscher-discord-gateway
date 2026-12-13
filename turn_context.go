@@ -11,7 +11,6 @@ import (
 const (
 	capabilityDM        = "dm"
 	capabilityQuiet     = "quiet"
-	capabilityMenus     = "menus"
 	capabilityReactions = "reactions"
 	platformName        = "Discord"
 	platformKind        = "discord"
@@ -34,11 +33,7 @@ func (g *Gateway) offeredCapabilities() []string {
 	if g.sinks != nil {
 		out = append(out, capabilityQuiet)
 	}
-	caps := g.Manifest().Capabilities
-	if caps.SelectMenus {
-		out = append(out, capabilityMenus)
-	}
-	if caps.Reactions {
+	if g.Manifest().Capabilities.Reactions {
 		out = append(out, capabilityReactions)
 	}
 	return out
@@ -54,7 +49,9 @@ func (r *router) turnContext(ctx context.Context, msg messageCreate, ref *dctl.M
 		Recent:       r.recentMessages(ctx, msg),
 	}
 	if ref != nil {
-		turn.Quoted = &contracts.TurnMessage{Author: ref.Author.Username, Text: quotedText(*ref)}
+		if text := quotedText(*ref); text != "" {
+			turn.Quoted = &contracts.TurnMessage{Author: ref.Author.Username, Text: text}
+		}
 	}
 	if opening {
 		turn.Playbook = r.cfg.playbook
@@ -75,7 +72,6 @@ func (r *router) turnPlace(ctx context.Context, msg messageCreate) contracts.Tur
 	names, err := namer.PlaceNames(ctx, msg.ChannelID)
 	if err != nil {
 		r.log.Warn("place names read failed", "err", err)
-		return place
 	}
 	place.Server, place.Room = names.server, names.room
 	return place
