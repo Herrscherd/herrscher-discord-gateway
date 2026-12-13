@@ -184,6 +184,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 			voices:          voices,
 			contextMessages: intSetting(cfg.Get("context_messages"), defaultContextMessages),
 			playbook:        strSetting(cfg.Get("playbook"), "pr-job"),
+			capabilities:    gateway.offeredCapabilities(),
 			agent:           agent,
 			access: accessSettings{
 				users:    newIDSet(cfg.Get("allowed_users")),

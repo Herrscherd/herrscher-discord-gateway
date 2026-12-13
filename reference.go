@@ -58,21 +58,12 @@ func carries(m dctl.Message) bool {
 	return strings.TrimSpace(m.Content) != "" || len(m.Attachments) > 0 || len(m.Embeds) > 0
 }
 
-func quote(ref *dctl.Message) string {
-	if ref == nil {
-		return ""
-	}
-	var builder strings.Builder
-	fmt.Fprintf(&builder, "Message being replied to, from %s:\n", ref.Author.Username)
+func quotedText(ref dctl.Message) string {
+	var lines []string
 	if body := strings.TrimSpace(ref.Content); body != "" {
-		for _, line := range strings.Split(body, "\n") {
-			fmt.Fprintf(&builder, "> %s\n", line)
-		}
+		lines = append(lines, body)
 	}
-	for _, line := range describe(*ref) {
-		fmt.Fprintf(&builder, "> %s\n", line)
-	}
-	return builder.String()
+	return strings.Join(append(lines, describe(ref)...), "\n")
 }
 
 const describeMax = 600

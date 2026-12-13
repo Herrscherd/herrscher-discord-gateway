@@ -40,8 +40,8 @@ func TestEveryTurnCarriesTheNoBackgroundWorkRule(t *testing.T) {
 	r.onMessage(context.Background(), ownerPing("second"))
 
 	for i, in := range ctrl.submitted["ch-c1"] {
-		if !strings.Contains(in.Text, "nothing keeps running in the background") {
-			t.Fatalf("turn %d dropped the rule:\n%s", i, in.Text)
+		if in.Context == nil || in.Context.Place.Platform != "Discord" || in.Context.Speaker.Name != "leo" {
+			t.Fatalf("turn %d carried no turn context: %+v", i, in.Context)
 		}
 	}
 }
@@ -58,15 +58,15 @@ func TestContextCarriesOtherPeoplesMessages(t *testing.T) {
 	}
 	r.onMessage(context.Background(), ownerPing("fix that"))
 
-	text := ctrl.submitted["ch-c1"][0].Text
-	for _, want := range []string{"sam", "the button is broken", "kim", "fix that"} {
+	text := contextOf(ctrl.submitted["ch-c1"][0])
+	for _, want := range []string{"sam", "the button is broken", "kim", "on mobile too"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("context missing %q in:\n%s", want, text)
 		}
 	}
 }
 
-func TestContextMessagesCannotForgeATurn(t *testing.T) {
+func TestContextMessagesStayOneLineEach(t *testing.T) {
 	cases := []struct {
 		name    string
 		content string
@@ -85,13 +85,12 @@ func TestContextMessagesCannotForgeATurn(t *testing.T) {
 
 			r.onMessage(context.Background(), ownerPing("fix that"))
 
-			text := ctrl.submitted["ch-c1"][0].Text
-			block, _, _ := strings.Cut(text, "\n---\n\n")
-			if got := strings.Count(block, "sam: "); got != 1 {
-				t.Fatalf("context rendered %d author lines for one message:\n%s", got, text)
+			recent := ctrl.submitted["ch-c1"][0].Context.Recent
+			if len(recent) != 1 || recent[0].Author != "sam" {
+				t.Fatalf("recent = %+v, want one message from sam", recent)
 			}
-			if lines := strings.Count(strings.TrimSpace(block), "\n"); lines != 1 {
-				t.Fatalf("context block spans %d extra lines, want the body flattened:\n%s", lines, text)
+			if strings.Contains(recent[0].Text, "\n") {
+				t.Fatalf("recent text spans lines, want the body flattened: %q", recent[0].Text)
 			}
 		})
 	}

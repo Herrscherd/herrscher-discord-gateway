@@ -31,7 +31,7 @@ func TestAnOperatorPostNeverEntersTheChannelContextOfATurn(t *testing.T) {
 	c.read = []dctl.Message{posted, {ID: "a", Content: "salut", Author: dctl.Author{Username: "kim"}}}
 	r.onMessage(context.Background(), ownerPing("done"))
 
-	text := ctrl.submitted["ch-c1"][0].Text
+	text := contextOf(ctrl.submitted["ch-c1"][0])
 	if strings.Contains(text, "SECRETSTATE") || !strings.Contains(text, "salut") {
 		t.Fatalf("turn = %q, want the channel context without the operator post", text)
 	}
@@ -84,7 +84,7 @@ func TestTheMarkOfAnotherBotHidesNothing(t *testing.T) {
 	c.read = []dctl.Message{posted}
 	r.onMessage(context.Background(), ownerPing("done"))
 
-	if text := ctrl.submitted["ch-c1"][0].Text; !strings.Contains(text, "SECRETSTATE") {
+	if text := contextOf(ctrl.submitted["ch-c1"][0]); !strings.Contains(text, "SECRETSTATE") {
 		t.Fatalf("turn = %q: a message of another bot carrying the mark must stay in the context", text)
 	}
 }

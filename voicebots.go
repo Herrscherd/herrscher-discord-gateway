@@ -15,7 +15,8 @@ type ownBot struct {
 }
 
 type voiceBots struct {
-	house *dctl.Client
+	house  *dctl.Client
+	places *placeCache
 
 	mu         sync.Mutex
 	own        map[string]ownBot
@@ -24,7 +25,7 @@ type voiceBots struct {
 }
 
 func newVoiceBots(house *dctl.Client) *voiceBots {
-	return &voiceBots{house: house, own: make(map[string]ownBot), resolving: make(map[string]bool)}
+	return &voiceBots{house: house, places: newPlaceCache(), own: make(map[string]ownBot), resolving: make(map[string]bool)}
 }
 
 func (b *voiceBots) register(agent string, client *dctl.Client, appID string) {

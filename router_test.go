@@ -236,8 +236,8 @@ func TestPickCreatesBindsAndReplaysTheMessage(t *testing.T) {
 	if len(got) != 1 || !strings.Contains(got[0].Text, "fix the login bug") {
 		t.Fatalf("buffered message not replayed: %+v", got)
 	}
-	if !strings.Contains(got[0].Text, "pr-job") {
-		t.Fatalf("playbook not named in the opening turn: %q", got[0].Text)
+	if got[0].Context.Playbook != "pr-job" {
+		t.Fatalf("playbook not named in the opening turn: %q", got[0].Context.Playbook)
 	}
 	if r.binds.Session("c1") != spec.Name {
 		t.Fatalf("binding = %q, want %q memorized for the channel", r.binds.Session("c1"), spec.Name)

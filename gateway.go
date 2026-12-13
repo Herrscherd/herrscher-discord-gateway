@@ -515,6 +515,15 @@ func (d discordClient) DeleteChannel(ctx context.Context, channelID string) erro
 	return d.c.Channels().Delete(ctx, channelID)
 }
 
+func guildNameOf(guilds []dctl.Guild, guildID string) string {
+	for _, guild := range guilds {
+		if guild.ID == guildID {
+			return guild.Name
+		}
+	}
+	return ""
+}
+
 func (d discordClient) ActiveThreads(ctx context.Context, channelID string) ([]dctl.Channel, error) {
 	parent, err := d.c.Channels().Get(ctx, channelID)
 	if err != nil {
