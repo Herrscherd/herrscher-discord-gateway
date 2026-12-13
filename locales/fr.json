@@ -1488,5 +1488,30 @@
     "id": "discord.turn.quiet_refused",
     "description": "Texte de refus : turn quiet a été appelé par autre chose qu'une session, aucun tour ne peut donc finir en silence",
     "other": "seule une session peut terminer son tour en silence"
+  },
+  {
+    "description": "Notice de pause : la session a atteint son plafond de coût",
+    "other": "la session est en pause : son plafond de coût est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.cost"
+  },
+  {
+    "description": "Notice de pause : la session a atteint son plafond de jetons",
+    "other": "la session est en pause : son plafond de jetons est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.tokens"
+  },
+  {
+    "description": "Notice de pause : la cohorte de la session a atteint son plafond de coût",
+    "other": "la session est en pause : le plafond de coût de sa cohorte est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.cohort_cost"
+  },
+  {
+    "description": "Notice de pause : la cohorte de la session a atteint son plafond de jetons",
+    "other": "la session est en pause : le plafond de jetons de sa cohorte est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.cohort_tokens"
+  },
+  {
+    "description": "Notice de pause de repli, pour un motif de budget que la passerelle ne connaît pas",
+    "other": "la session est en pause : un plafond de budget est atteint, relevez-le pour reprendre",
+    "id": "discord.pause.unknown"
   }
 ]

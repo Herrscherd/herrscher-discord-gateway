@@ -1487,5 +1487,30 @@
     "id": "discord.turn.quiet_refused",
     "description": "Notice text: turn quiet was called by something that is not a session, so no turn can end silently",
     "other": "only a session can end its turn silently"
+  },
+  {
+    "description": "Pause notice: the session reached its cost cap",
+    "other": "the session is paused: its cost cap is reached, raise it to resume",
+    "id": "discord.pause.cost"
+  },
+  {
+    "description": "Pause notice: the session reached its token cap",
+    "other": "the session is paused: its token cap is reached, raise it to resume",
+    "id": "discord.pause.tokens"
+  },
+  {
+    "description": "Pause notice: the session's cohort reached its cost cap",
+    "other": "the session is paused: its cohort's cost cap is reached, raise it to resume",
+    "id": "discord.pause.cohort_cost"
+  },
+  {
+    "description": "Pause notice: the session's cohort reached its token cap",
+    "other": "the session is paused: its cohort's token cap is reached, raise it to resume",
+    "id": "discord.pause.cohort_tokens"
+  },
+  {
+    "description": "Fallback pause notice, for a budget reason the gateway does not know",
+    "other": "the session is paused: a budget cap is reached, raise it to resume",
+    "id": "discord.pause.unknown"
   }
 ]

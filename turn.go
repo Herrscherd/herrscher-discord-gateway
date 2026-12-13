@@ -9,6 +9,7 @@ type turnBook struct {
 	mu       sync.Mutex
 	sessions map[string]*sessionTurn
 	senders  map[string]*sync.Mutex
+	paused   map[string]string
 }
 
 type pendingTrigger struct {
@@ -31,7 +32,7 @@ type sessionTurn struct {
 }
 
 func newTurnBook() *turnBook {
-	return &turnBook{sessions: make(map[string]*sessionTurn), senders: make(map[string]*sync.Mutex)}
+	return &turnBook{sessions: make(map[string]*sessionTurn), senders: make(map[string]*sync.Mutex), paused: make(map[string]string)}
 }
 
 func (b *turnBook) sendLock(session string) func() {
@@ -80,18 +81,37 @@ func (b *turnBook) startTurn(session, who, text string) msgRef {
 	defer b.mu.Unlock()
 	turn := b.entry(session)
 	turn.open = true
+	turn.quiet = false
 	turn.trigger = turn.take(who, text)
 	turn.resetDMs()
 	return turn.trigger
 }
 
-func (b *turnBook) silence(session string) {
+func (b *turnBook) silence(session string) bool {
 	if session == "" {
-		return
+		return false
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.entry(session).quiet = true
+	turn, found := b.sessions[session]
+	if !found || !turn.open {
+		return false
+	}
+	turn.quiet = true
+	return true
+}
+
+func (b *turnBook) announcePause(session, reason string) bool {
+	if session == "" {
+		return true
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if last, known := b.paused[session]; known && last == reason {
+		return false
+	}
+	b.paused[session] = reason
+	return true
 }
 
 func (b *turnBook) closeTurn(session string) (msgRef, bool) {
@@ -100,6 +120,7 @@ func (b *turnBook) closeTurn(session string) (msgRef, bool) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	delete(b.paused, session)
 	turn, found := b.sessions[session]
 	if !found {
 		return msgRef{}, false

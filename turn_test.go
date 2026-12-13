@@ -73,6 +73,7 @@ func TestQuietTurnPostsNoReply(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.noteUser(context.Background(), "c1", "m1", "u1")
+	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(sessionReply("inc1", "réponse secrète"))
 
@@ -171,6 +172,7 @@ func TestWithdrawnTriggerIsNotQueued(t *testing.T) {
 func TestQuietFlagEndsWithItsTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
+	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(sessionReply("inc1", "silencieux"))
 	s.handle(sessionReply("inc1", "audible"))
@@ -183,6 +185,7 @@ func TestQuietFlagEndsWithItsTurn(t *testing.T) {
 func TestHumanEventOfAnotherSessionKeepsTheQuietFlag(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
+	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.turns.queueTrigger("s2", pendingOf("m2"))
 	s.handle(contracts.Event{T: "human", SessionIncarnation: "inc2"})
@@ -215,6 +218,7 @@ func TestReplyWithoutIncarnationClosesTheOnlySessionsTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.sessionsIn = func(string) []string { return []string{"s1"} }
+	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "reply", Done: true, Text: "secret"})
 	s.handle(contracts.Event{T: "reply", Done: true, Text: "audible"})
@@ -228,6 +232,7 @@ func TestReplyWithoutIncarnationWithTwoSessionsClosesNoTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.sessionsIn = func(string) []string { return []string{"s1", "s2"} }
+	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "reply", Done: true, Text: "ambigu"})
 
@@ -243,6 +248,7 @@ func TestAbandonedWithoutIncarnationClosesTheOnlySessionsTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.sessionsIn = func(string) []string { return []string{"s1"} }
+	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "abandoned"})
 
@@ -255,6 +261,7 @@ func TestAbandonedWithoutIncarnationWithTwoSessionsClosesNoTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.sessionsIn = func(string) []string { return []string{"s1", "s2"} }
+	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "abandoned"})
 
@@ -267,6 +274,7 @@ func TestTurnQuietVerbSilencesTheSessionsTurn(t *testing.T) {
 	f := &fakeRender{}
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
 	withSessions(g, f, contracts.SessionInfo{Name: "s1", ChannelID: "c1"})
+	g.sinks.turns.startTurn("s1", "alice", "text")
 
 	if _, err := g.silenceTurn(withPrincipal("session:s1"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
@@ -323,8 +331,8 @@ func TestQuietTurnDeletesItsProgressCardWithoutSummary(t *testing.T) {
 	s.nameOf = testSessionNames
 	ctx := context.Background()
 	s.noteUser(ctx, "c1", "m1", "u1")
+	s.handle(humanOf("m1"))
 	s.turns.silence("s1")
-	s.handle(contracts.Event{T: "human"})
 	s.handle(contracts.Event{T: "status", Text: "Read main.go"})
 	s.handle(sessionReply("inc1", "secret"))
 
@@ -345,8 +353,8 @@ func TestQuietTurnFailureKeepsItsProgressCard(t *testing.T) {
 	s.nameOf = testSessionNames
 	ctx := context.Background()
 	s.noteUser(ctx, "c1", "m1", "u1")
+	s.handle(humanOf("m1"))
 	s.turns.silence("s1")
-	s.handle(contracts.Event{T: "human"})
 	s.handle(contracts.Event{T: "status", Text: "Read main.go"})
 	event := sessionReply("inc1", "boom")
 	event.Outcome = contracts.TurnFailed
@@ -364,6 +372,7 @@ func TestQuietTurnStillShowsErrors(t *testing.T) {
 	for _, outcome := range []contracts.TurnOutcome{contracts.TurnFailed, contracts.TurnInterrupted} {
 		f := &fakeRender{}
 		s := quietSink(f)
+		s.turns.startTurn("s1", "alice", "text")
 		s.turns.silence("s1")
 		event := sessionReply("inc1", "boom")
 		event.Outcome = outcome
@@ -496,5 +505,38 @@ func TestConcurrentSendsQueueTriggersInTheOrderTheySend(t *testing.T) {
 	}
 	if !slices.Equal(queued, order.sent) {
 		t.Fatalf("queued %v, want the order of the sends %v", queued, order.sent)
+	}
+}
+
+func TestTurnQuietIsRefusedOutsideAnOpenTurn(t *testing.T) {
+	f := &fakeRender{}
+	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
+	withSessions(g, f, contracts.SessionInfo{Name: "s1", ChannelID: "c1"})
+
+	_, err := g.silenceTurn(withPrincipal("session:s1"), contracts.Input{})
+	requireRefused(t, err)
+	if !strings.Contains(err.Error(), g.msgs.say("discord.turn.quiet_refused", nil)) {
+		t.Fatalf("err = %v, want the quiet refusal text", err)
+	}
+}
+
+func TestTurnQuietFlagNeverCarriesIntoTheNextTurn(t *testing.T) {
+	f := &fakeRender{}
+	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
+	withSessions(g, f, contracts.SessionInfo{Name: "s1", ChannelID: "c1"})
+	turns := g.sinks.turns
+	ctx := withPrincipal("session:s1")
+
+	turns.startTurn("s1", "alice", "première")
+	if _, err := g.silenceTurn(ctx, contracts.Input{}); err != nil {
+		t.Fatalf("silenceTurn: %v", err)
+	}
+	turns.closeTurn("s1")
+	_, err := g.silenceTurn(ctx, contracts.Input{})
+	requireRefused(t, err)
+
+	turns.startTurn("s1", "alice", "suivante")
+	if _, quiet := turns.closeTurn("s1"); quiet {
+		t.Fatal("the quiet flag of the ended turn was carried into the next turn")
 	}
 }

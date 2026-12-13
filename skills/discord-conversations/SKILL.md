@@ -127,9 +127,13 @@ This ends the current turn silently: your final reply of the turn is not posted
 in the thread, its progress card is removed, and the triggering message gets a ✅
 instead. Use it when the answer belongs in a direct message, or nowhere. It only
 works during a turn; outside one the call is refused. Errors and approval requests
-are still posted. The flag applies to your session only and clears once your final
-reply of that turn is handled, so call it again on a later turn if you still want
-silence.
+are still posted. The flag applies to your session only and to the turn that is open when you call it.
+It ends with that turn, so a later turn is audible again: call it again on that turn
+if you still want silence.
+
+Known limit: after a budget refusal, if you send the same text twice, the reaction
+may land on the first message, because the trigger is identified by its text and
+author, not by a message id. This stays until a message id is added to the contract.
 
 ## Session hand-offs
 

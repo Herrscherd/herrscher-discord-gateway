@@ -178,7 +178,9 @@ func (g *Gateway) dmUser(ctx context.Context, input contracts.Input) (contracts.
 	}
 	sent, err := g.Post(ctx, contracts.Conversation{ID: channelID}, input.Args["text"])
 	if err != nil {
-		release()
+		if sent == "" {
+			release()
+		}
 		return contracts.Result{}, err
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.dm_sent", map[string]any{idArg: string(sent)})), nil
@@ -260,13 +262,7 @@ func (g *Gateway) sessionNameOf(incarnation string) string {
 	if incarnation == "" || g.slash == nil || g.slash.ctrl == nil {
 		return ""
 	}
-	sessions := g.slash.ctrl.Sessions()
-	for index := range sessions {
-		if sessions[index].Incarnation == incarnation {
-			return sessions[index].Name
-		}
-	}
-	return ""
+	return g.incarnations.nameOf(incarnation, g.slash.ctrl.Sessions)
 }
 
 func (g *Gateway) silenceTurn(ctx context.Context, _ contracts.Input) (contracts.Result, error) {
@@ -277,6 +273,8 @@ func (g *Gateway) silenceTurn(ctx context.Context, _ contracts.Input) (contracts
 	if g.sinks == nil {
 		return contracts.Result{}, errQuietUnwired
 	}
-	g.sinks.turns.silence(session)
+	if !g.sinks.turns.silence(session) {
+		return contracts.Result{}, contracts.AccessRefused(g.msgs.say("discord.turn.quiet_refused", nil))
+	}
 	return contracts.DataResult(g.msgs.say("discord.result.turn_quiet", nil)), nil
 }

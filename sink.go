@@ -164,16 +164,29 @@ func (s *sink) fail(ctx context.Context, reason string) {
 }
 
 func (s *sink) applyFail(ctx context.Context, reason string) {
-	if s.pv != nil {
-		s.pv.flush(true)
-		s.pv = nil
-	}
-	channel := s.acked.chOr(s.ch)
+	channel := s.closeProgress()
 	s.swapAck(ctx, channel, headFail)
 	if reason == "" {
 		return
 	}
 	s.postParts(ctx, channel, s.mention(withEmoji(s.msgs.head(headFail), reason)))
+}
+
+func (s *sink) onPaused(ctx context.Context, event contracts.Event) {
+	channel := s.closeProgress()
+	s.swapAck(ctx, channel, headFail)
+	if !s.turns.announcePause(s.turnSession(event), event.Text) {
+		return
+	}
+	s.postParts(ctx, channel, s.mention(withEmoji(s.msgs.head(headFail), s.msgs.pauseText(event.Text))))
+}
+
+func (s *sink) closeProgress() string {
+	if s.pv != nil {
+		s.pv.flush(true)
+		s.pv = nil
+	}
+	return s.acked.chOr(s.ch)
 }
 
 const humanKind = "event:human"
@@ -190,7 +203,7 @@ func (s *sink) apply(ctx context.Context, event contracts.Event) {
 	case "human":
 		s.onHuman(ctx, s.turns.startTurn(s.turnSession(event), event.Who, event.Text))
 	case "paused":
-		s.applyFail(ctx, event.Text)
+		s.onPaused(ctx, event)
 	case "status":
 		s.onStatus(event.Text)
 	case "chunk":
@@ -244,13 +257,24 @@ func (s *sink) onReset() {
 }
 
 func (s *sink) onAbandoned(ctx context.Context, event contracts.Event) {
-	if s.pv != nil {
-		s.pv.flush(true)
-		s.pv = nil
-	}
+	s.closeProgress()
 	dropped, open := s.turns.abandon(s.turnSession(event), event.Who, event.Text)
-	if open || dropped.id == "" || dropped == s.acked {
+	switch {
+	case open && dropped.id != "":
+		s.failTrigger(ctx, dropped)
+	case open || dropped.id == "" || dropped == s.acked:
 		s.clearAck(ctx, s.ch)
+	}
+}
+
+func (s *sink) failTrigger(ctx context.Context, trigger msgRef) {
+	s.clearAck(ctx, s.ch)
+	emoji := s.msgs.head(headFail)
+	if emoji == "" {
+		return
+	}
+	if err := s.rc.React(ctx, trigger.chOr(s.ch), trigger.id, emoji); err != nil {
+		s.log.Warn("add failure reaction failed", "err", err)
 	}
 }
 

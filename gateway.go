@@ -65,6 +65,8 @@ type Gateway struct {
 	msgs  messages
 	langs sessionLanguages
 
+	incarnations incarnationNames
+
 	deletes    bool
 	banner     bannerStyle
 	selfID     string

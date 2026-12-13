@@ -93,6 +93,7 @@ func TestPairSessionsInOneChannel(t *testing.T) {
 		t.Fatalf("opened = %v, want owner1 only", p.opener.opened)
 	}
 
+	openSessionATurn(p)
 	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn A: %v", err)
 	}
@@ -115,6 +116,7 @@ func TestPairBTurnDoesNotResetAQuietFlag(t *testing.T) {
 	p.bind(t, "c1:u-b", "sessB", "incB")
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "tâche A"))
+	openSessionATurn(p)
 	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn A: %v", err)
 	}
@@ -135,6 +137,7 @@ func TestPairAbandonedQuietTurnWithItsIncarnationReleasesTheFlag(t *testing.T) {
 	p.bind(t, "c1:owner1", "sessA", "incA")
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "première tâche"))
+	openSessionATurn(p)
 	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
@@ -154,6 +157,7 @@ func TestPairAbandonedQuietTurnWithoutIncarnationReleasesTheOnlySessionsFlag(t *
 	p.bind(t, "c1:owner1", "sessA", "incA")
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "première tâche"))
+	openSessionATurn(p)
 	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
@@ -173,6 +177,7 @@ func TestPairUnattributedReplyInOneSessionChannelEndsTheQuietTurn(t *testing.T) 
 	p.bind(t, "c1:owner1", "sessA", "incA")
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "première tâche"))
+	openSessionATurn(p)
 	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
@@ -196,6 +201,7 @@ func TestPairUnattributedReplyInTwoSessionChannelIsPostedAndKeepsTheFlag(t *test
 	p.bind(t, "c1:u-b", "sessB", "incB")
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "tâche A"))
+	openSessionATurn(p)
 	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
@@ -209,4 +215,8 @@ func TestPairUnattributedReplyInTwoSessionChannelIsPostedAndKeepsTheFlag(t *test
 	if len(p.f.posts) != 1 {
 		t.Fatalf("posts = %v, want the flag kept for A's next final reply", p.f.posts)
 	}
+}
+
+func openSessionATurn(p pairRig) {
+	p.r.sinks.at("c1").handle(contracts.Event{T: "human", SessionIncarnation: "incA"})
 }

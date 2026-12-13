@@ -347,8 +347,11 @@ opener's rights to a session recreated under the same name.
 
 A session may DM each recipient at most once per turn, and at most three messages
 per turn in total (`discord.dm.recipient_limit` and `discord.dm.turn_limit` are the
-refusals). Each attempt counts, including one that fails at the open. The counts
-reset when the next turn starts. The operator's local CLI is not capped.
+refusals). Each attempt counts, including one that fails at the open or at the send.
+The recipient's reservation is released only when the open fails or the send fails
+with nothing sent. A send that delivered some parts keeps it, so that recipient
+stays spent for the turn. The counts reset when the next turn starts. The operator's
+local CLI is not capped.
 
 A Discord refusal (the user accepts no DMs) is reported as an access notice
 without the user's name. A rate limit with a `Retry-After` of five seconds or less
@@ -359,19 +362,34 @@ seconds.
 it is not posted in the thread, the turn's progress card is deleted without a
 summary, and the triggering message gets a ✅ instead, so nothing but the ✅ stays
 in the thread. The flag belongs to the session that calls it (principal
-`session:<name>`), is kept until that session's next final reply, and is not reset
-by a new turn or by a message to another session in the same channel. Each message
+`session:<name>`) and applies only to the turn that is open when it is called. The
+flag ends with that turn, so it is never carried into the next one, and a message to
+another session in the same channel does not touch it. Each message
 that starts a turn is queued in order for its session, so the ✅ lands on the
 message that triggered the quiet turn even when several arrive before it starts.
 A quiet call made outside a turn is refused with `discord.turn.quiet_refused`. Errors,
 interruptions and approval requests are still posted. It is declared at the write
 level.
 
-A turn abandoned before its final reply clears the flag when the abandonment event
-carries the session's incarnation. Without one, the flag is kept until that
-session's next final reply. A final reply that carries no incarnation is attributed
-to the channel's session when exactly one session is bound there; when two or more
-are, the reply is posted and the flag is kept.
+A turn abandoned before its final reply ends with its flag when the abandonment
+event carries the session's incarnation. Without one, it ends the turn of the channel's
+session when exactly one session is bound there; when two or more are, nothing is
+closed and the flag is kept. An abandoned turn that had a trigger gets the failure
+reaction on that trigger, quiet or not. A final reply that carries no incarnation is
+attributed the same way: when two or more sessions are bound, the reply is posted and
+the flag is kept.
+
+When a session is paused by a budget cap, the channel gets one notice saying why. The
+notice is translated into the channel's language from the `discord.pause.cost`,
+`discord.pause.tokens`, `discord.pause.cohort_cost` and `discord.pause.cohort_tokens`
+keys, with `discord.pause.unknown` for any other reason, and the raw reason is never
+posted. The same reason is not announced again for that session until its turn ends;
+a different reason is announced at once.
+
+Known limit: after a budget refusal, a person who sends the same text twice may see
+the reaction land on the first message, since the contract identifies the trigger by
+its text and author, not by a message id. This stays until a message id is added to
+the contract.
 
 `discord message delete` is none of those things, and it is reachable from the
 same agent context that `discord channel read` fills with text other people wrote.

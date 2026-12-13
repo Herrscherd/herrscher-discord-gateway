@@ -499,3 +499,21 @@ func TestSessionDMReleasesItsReservationWhenTheSendFails(t *testing.T) {
 		})
 	}
 }
+
+func TestSessionDMKeepsItsReservationAfterAPartialSend(t *testing.T) {
+	g, f := capGateway(t)
+	ctx := withPrincipal("session:s1")
+	f.sendErr = errors.New("discord post")
+	f.sendErrAt = 2
+
+	if _, err := g.dmUser(ctx, dmInput("u2", strings.Repeat("a", gatewayMaxLen+10))); err == nil {
+		t.Fatal("dmUser succeeded, want the second part failure reported")
+	}
+	f.sendErr, f.sendErrAt = nil, 0
+
+	_, err := g.dmUser(ctx, dmInput("u2", "second"))
+	requireRefused(t, err)
+	if !strings.Contains(err.Error(), g.msgs.say("discord.dm.recipient_limit", nil)) {
+		t.Fatalf("err = %v, want the recipient limit, the partly sent DM still reserved", err)
+	}
+}
