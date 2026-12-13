@@ -195,7 +195,7 @@ func (r *router) houseVoice(ctrl contracts.SessionControl, msg messageCreate, pa
 }
 
 func (r *router) onAgentMessage(ctx context.Context, agent string, msg messageCreate, content bool) {
-	ctx = contracts.WithPrincipal(ctx, principalOfAuthor(msg))
+	ctx = messagePrincipal(ctx, msg)
 	ctrl := r.ctrl()
 	if ctrl == nil || !msg.conversational() {
 		return

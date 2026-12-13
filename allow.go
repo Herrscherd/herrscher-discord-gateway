@@ -20,19 +20,15 @@ type allowStore struct {
 	locked  error
 	write   func(path string, data []byte) error
 
-	Global  []string            `json:"global"`
-	Session map[string][]string `json:"session"`
+	Global []string `json:"global"`
 }
 
 func newAllowStore(path string, log *slog.Logger) *allowStore {
 	store := &allowStore{path: path, write: writeAtomic}
 	if err := loadStoreFile(path, store); err != nil {
-		store.Global, store.Session = nil, nil
+		store.Global = nil
 		store.locked = fmt.Errorf("%w: %w", errStoreLocked, err)
 		log.Warn("allow store unreadable or corrupt, access is refused until the file is repaired", "path", path, "err", err)
-	}
-	if store.Session == nil {
-		store.Session = make(map[string][]string)
 	}
 	return store
 }
@@ -128,29 +124,6 @@ func (s *allowStore) ListGlobal() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]string(nil), s.Global...)
-}
-
-func (s *allowStore) AddSession(name, user string) error {
-	return s.persist(func() {
-		if !contains(s.Session[name], user) {
-			s.Session[name] = append(s.Session[name], user)
-		}
-	})
-}
-
-func (s *allowStore) RemoveSession(name, user string) error {
-	return s.persist(func() {
-		s.Session[name] = remove(s.Session[name], user)
-		if len(s.Session[name]) == 0 {
-			delete(s.Session, name)
-		}
-	})
-}
-
-func (s *allowStore) ListSession(name string) []string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return append([]string(nil), s.Session[name]...)
 }
 
 func contains(xs []string, item string) bool {

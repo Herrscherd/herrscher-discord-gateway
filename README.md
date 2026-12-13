@@ -24,12 +24,12 @@ interchangeable.
 | Key | Environment | Default | What it is |
 |---|---|---|---|
 | `token` | `DISCORD_BOT_TOKEN` | **required** | the bot token |
-| `owner` | `DISCORD_USER_ID` | | the user the bot always obeys, whatever the allowlists say |
-| `allowed_users` | `DISCORD_ALLOWED_USERS` | | user ids allowed to make the bot act (`*` for anyone) |
-| `allowed_roles` | `DISCORD_ALLOWED_ROLES` | | role ids allowed to, guild messages only |
-| `allowed_channels` | `DISCORD_ALLOWED_CHANNELS` | every channel | the only channels it answers in |
-| `ignored_channels` | `DISCORD_IGNORED_CHANNELS` | | channels it never answers in, whatever the rest allows |
-| `allow_all_users` | `DISCORD_ALLOW_ALL_USERS` | off | let anyone who can reach the bot make it act |
+| `owner` | `DISCORD_USER_ID` | | the user whose messages always reach the host, whatever the lists say; grants no right |
+| `allowed_users` | `DISCORD_ALLOWED_USERS` | | user ids whose messages reach the host (`*` for anyone); grants no right |
+| `allowed_roles` | `DISCORD_ALLOWED_ROLES` | | role ids whose members' messages reach the host, guild messages only; grants no right |
+| `allowed_channels` | `DISCORD_ALLOWED_CHANNELS` | every channel | the only channels whose messages reach the host; grants no right |
+| `ignored_channels` | `DISCORD_IGNORED_CHANNELS` | | channels whose messages never reach the host, whatever the rest allows |
+| `allow_all_users` | `DISCORD_ALLOW_ALL_USERS` | off | let anyone's messages reach the host; grants no right |
 | `allow_bots` | `DISCORD_ALLOW_BOTS` | `none` | whether other bots count as people: `none`, `mentions`, `all` |
 | `require_mention` | `DISCORD_REQUIRE_MENTION` | on | need an @mention in a channel |
 | `thread_require_mention` | `DISCORD_THREAD_REQUIRE_MENTION` | off | need one inside a thread the gateway opened too |
@@ -145,24 +145,29 @@ without a mention, unless `thread_require_mention` is on. A channel listed in
 `free_response_channels` counts without one too. Everything else needs a mention,
 unless `require_mention` is off.
 
-**3. May this person make it act.** In order: `owner`, then `allowed_users`, then
-`allowed_roles` (guild messages only, since a DM carries no role), then
+**3. Does the message reach the host.** In order: `owner`, then `allowed_users`,
+then `allowed_roles` (guild messages only, since a DM carries no role), then
 `allow_all_users`. If none of those are configured but `allowed_channels` is, the
-channel is the policy and everyone who can write there is allowed. If nothing at
-all is configured the bot refuses and warns once in the daemon log, rather than
-obeying whoever found it first. `ignored_channels` overrides everything, and
+channel is the filter and everyone who can write there is let through. If nothing
+at all is configured the bot refuses and warns once in the daemon log, rather than
+passing whoever found it first. `ignored_channels` overrides everything, and
 `allow_bots` (`none` by default, or `mentions`, or `all`) decides whether other
 bots count as people, because two bots that answer each other is a loop.
 
 All four id lists take a comma-separated list of ids and accept `*` for "anyone".
 
+These lists are an entry filter only. They decide which messages reach the host at
+all, and they grant no right: once a message is through, what its author may do is
+decided by the host, from the person linked to the author's identity, and from the
+roles that person or the author's Discord roles carry (see [Who is asking](#who-is-asking)).
+A user the lists let in and the host does not authorize gets a refusal, not work.
+
 Two things these lists do not cover. `allowed_channels` and `ignored_channels`
 match a thread through the parent the gateway itself recorded, so a thread
 somebody else created under an ignored channel is not seen as belonging to it:
 Discord does not carry a parent on the message event. List such a thread by its
-own id if it matters. And this is a different question from `/allow`, which says
-who may run the bot's slash commands. These lists say who may make the bot
-*work*; the allow store says who may *drive* it.
+own id if it matters. And `/allow` is a second entry filter at the same level, for
+the slash commands; it grants no right either.
 
 ## One session per person, or one per room
 
@@ -413,18 +418,19 @@ commands into every server it is invited to and no server has to be named in
 config. Discord takes up to an hour to propagate a change to a global command.
 
 Commands the core owns become neutral argv through `SessionControl.Dispatch`.
-`/allow` and `/session allow` mutate a plugin-local store the core never sees
-(`discord-allow.json`, mode 0600, under `DCTL_STATE_DIR`).
+`/allow` mutates a plugin-local store the core never sees (`discord-allow.json`,
+mode 0600, under `DCTL_STATE_DIR`). `/session allow` is gone: who may write in a
+session is decided by the host, from the persons, roles and connection shares it
+knows (see [Who is asking](#who-is-asking)).
 
-Three gates stack:
+Three gates stack, and only the first two decide who reaches the host:
 
 1. Discord's `default_member_permissions = Manage Server`;
-2. the allow store (empty means everyone who can see the command, so the first
-   operator can bootstrap; populated means listed users only);
-3. the daemon's own role table, described below.
+2. the allow store, an entry filter (empty means everyone who can see the command,
+   so the first operator can bootstrap; populated means listed users only);
+3. the daemon's own role table, which decides what the person may do once through.
 
-Treat the store as the real policy for who reaches the gateway. The Discord
-default is overridable by a guild admin.
+The store grants no right. The Discord default is overridable by a guild admin.
 
 `/stop` cancels the turn running in the conversation it is typed in. It takes no
 session name, because the room already says which session that is. It reaches
@@ -469,9 +475,23 @@ daemon checks a bot let in by the access settings like any other author. A
 session whose name the daemon no longer knows is the only case that forgets the
 binding and asks for the repo again.
 
-The two answers stay separate on purpose. The allow store says who may talk to
-this gateway at all. The role says what the daemon will do for them once they
-can.
+The two answers stay separate on purpose. The access lists and the allow store say
+who may talk to this gateway at all, and grant nothing. The role says what the
+daemon will do for them once they can.
+
+A Discord role can carry a herrscher role too. The gateway attaches each guild
+member's Discord role ids to the principal as the groups `discord-role:<guild id>:<role id>`,
+and the operator maps those groups onto herrscher roles:
+
+```bash
+herrscher role map add discord-role:1234:5678 operator
+herrscher role map list
+herrscher role map remove discord-role:1234:5678
+```
+
+The mapping applies only to a Discord user who is not linked to a person. A linked
+person keeps the role the person carries, and the mapping is ignored for them. A
+mapping never grants `owner`. A DM carries no groups, so a mapping cannot reach one.
 
 Until somebody holds a role, the daemon decides nothing about humans, and this
 changes nothing about how the bot behaves. The first grant ends that for
@@ -484,6 +504,10 @@ herrscher role grant discord:1234 operator --label leo
 
 The id is Discord's own, the same one `/allow add` takes. A refusal spells the
 principal out, so you can copy it back rather than look it up.
+
+The session's own rights come from the host, not from this gateway: the gateway
+only attaches who is speaking and which Discord roles they hold, and the host
+decides what that person may do.
 
 ## Languages
 

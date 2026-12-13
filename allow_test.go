@@ -39,19 +39,37 @@ func TestAllowGlobalPersists(t *testing.T) {
 	}
 }
 
-func TestAllowSession(t *testing.T) {
-	s := newAllowStore(filepath.Join(t.TempDir(), "a.json"), testLog())
-	if err := s.AddSession("demo", "u1"); err != nil {
+func TestAllowIgnoresPerSessionEntriesFromOldFiles(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.json")
+	legacy := `{"global":["u1"],"session":{"demo":["u2"]}}`
+	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := s.ListSession("demo"); len(got) != 1 || got[0] != "u1" {
-		t.Fatalf("session list = %v", got)
+	s := newAllowStore(path, testLog())
+	if !s.Allowed("u1") {
+		t.Fatal("global entry of an old file should still allow its user")
 	}
-	if err := s.RemoveSession("demo", "u1"); err != nil {
+	if s.Allowed("u2") {
+		t.Fatal("a per-session entry of an old file must grant nothing, the global list decides")
+	}
+	if got := s.ListGlobal(); len(got) != 1 || got[0] != "u1" {
+		t.Fatalf("ListGlobal = %v", got)
+	}
+	if err := s.AddGlobal("u3"); err != nil {
+		t.Fatalf("AddGlobal on an old file: %v", err)
+	}
+	if !newAllowStore(path, testLog()).Allowed("u3") {
+		t.Fatal("global change on an old file did not persist")
+	}
+}
+
+func TestAllowOldFileWithOnlySessionEntriesAllowsEveryone(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.json")
+	if err := os.WriteFile(path, []byte(`{"session":{"demo":["u2"]}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if got := s.ListSession("demo"); len(got) != 0 {
-		t.Fatalf("session list after remove = %v", got)
+	if !newAllowStore(path, testLog()).Allowed("anyone") {
+		t.Fatal("an old file without global entries should keep the empty-list bootstrap")
 	}
 }
 

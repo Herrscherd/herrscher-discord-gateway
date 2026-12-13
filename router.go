@@ -116,7 +116,7 @@ func (r *router) mode(conv, parent string) string {
 }
 
 func (r *router) onMessage(ctx context.Context, msg messageCreate) {
-	ctx = contracts.WithPrincipal(ctx, principalOfAuthor(msg))
+	ctx = messagePrincipal(ctx, msg)
 	ctrl := r.ctrl()
 	if ctrl == nil || !msg.conversational() {
 		return
@@ -275,7 +275,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		r.noteSaveFailure(ctx, task.conv, err)
 	}
 	if buffered {
-		asAuthor := contracts.WithPrincipal(ctx, principalOfAuthor(msg))
+		asAuthor := messagePrincipal(ctx, msg)
 		if err := r.submit(asAuthor, ctrl, spec.Name, task.conv, msg, true, task.shared); err != nil {
 			r.undelivered(ctx, task.conv, spec.Name, msg.Author.Bot, err)
 		}

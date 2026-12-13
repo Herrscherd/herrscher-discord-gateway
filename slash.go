@@ -15,17 +15,18 @@ import (
 )
 
 type slash struct {
-	log    *slog.Logger
-	ix     *dctl.Interactions
-	reg    *dctl.Registry
-	allow  *allowStore
-	binds  *bindStore
-	ctrl   contracts.SessionControl
-	comp   acker
-	router *router
-	socket *ws
-	attach func(context.Context)
-	msgs   messages
+	log     *slog.Logger
+	ix      *dctl.Interactions
+	reg     *dctl.Registry
+	allow   *allowStore
+	members memberLookup
+	binds   *bindStore
+	ctrl    contracts.SessionControl
+	comp    acker
+	router  *router
+	socket  *ws
+	attach  func(context.Context)
+	msgs    messages
 }
 
 type acker interface {
@@ -149,7 +150,7 @@ func firstValue(values []string) string {
 }
 
 func (s *slash) onInteraction(ctx context.Context, interaction dctl.Interaction) {
-	ctx = contracts.WithPrincipal(ctx, principalOf(interaction))
+	ctx = s.interactionPrincipal(ctx, interaction)
 	if interaction.Type == dctl.InteractionComponent {
 		s.onComponent(ctx, interaction)
 		return
@@ -203,21 +204,6 @@ func (s *slash) handleService(ctx context.Context, interaction dctl.Interaction)
 
 func (s *slash) handleSession(ctx context.Context, interaction dctl.Interaction) (dctl.Response, error) {
 	if !s.gate(ctx, interaction) {
-		return dctl.Response{}, nil
-	}
-	texts := s.texts(interaction)
-	path, _ := route(interaction.Data)
-	if len(path) >= 3 && path[1] == "allow" {
-		name, _ := interaction.Data.Opt("name")
-		user, _ := interaction.Data.Opt("user")
-		switch path[2] {
-		case "add":
-			s.respond(ctx, interaction, s.saveNote(texts, s.allow.AddSession(name, user), "allow store", texts.say("discord.allow.session_added", map[string]any{mentionArg: mention(user), nameArg: neutralise(name)})))
-		case "remove":
-			s.respond(ctx, interaction, s.saveNote(texts, s.allow.RemoveSession(name, user), "allow store", texts.say("discord.allow.session_removed", map[string]any{mentionArg: mention(user), nameArg: neutralise(name)})))
-		case "list":
-			s.respond(ctx, interaction, listUsers(texts, texts.say("discord.allow.label_session", map[string]any{nameArg: neutralise(name)}), s.allow.ListSession(name)))
-		}
 		return dctl.Response{}, nil
 	}
 	s.routeAndDispatch(ctx, interaction)
