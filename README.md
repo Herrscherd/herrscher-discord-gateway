@@ -367,6 +367,25 @@ conversation, so the next message picks up where it left off. Without it the onl
 way out of a turn gone wrong is `/session close`, which also throws away the
 worktree and everything in it.
 
+### `/session create` options
+
+`/session create` takes a name and, optionally, a backend, a project and a clone
+target. Four more options choose where and how the session runs. An option left
+out adds nothing, so the host picks its default, as it does for a session
+started from the terminal.
+
+- `host` runs the session on another machine. Its choices are the hosts the
+  daemon lists, and the default is this machine.
+- `model` names the model. Its choices are the models the daemon lists, hidden
+  ones left out, and what is typed filters them by id or by label.
+- `account` names the backend account the session runs under.
+- `effort` sets the reasoning effort. Each model offers its own levels, so the
+  field is free text and the daemon refuses a level the model does not offer.
+
+The gateway passes them on as `--host`, `--model`, `--account` and `--effort`,
+the flags `session create` takes in the terminal. The repo menu that binds a
+channel starts its session with none of them.
+
 ## Who is asking
 
 Every slash command, menu pick and message ping carries its caller to the

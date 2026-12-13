@@ -417,6 +417,26 @@
     "other": "remote repository (owner/name) to clone first into the workspace"
   },
   {
+    "id": "discord.slash.session.create.host",
+    "description": "Slash command text, English base",
+    "other": "host to run the session on, from the hosts list (default: this machine)"
+  },
+  {
+    "id": "discord.slash.session.create.model",
+    "description": "Slash command text, English base",
+    "other": "model the session runs (default: the configured model)"
+  },
+  {
+    "id": "discord.slash.session.create.account",
+    "description": "Slash command text, English base",
+    "other": "backend account the session runs under"
+  },
+  {
+    "id": "discord.slash.session.create.effort",
+    "description": "Slash command text, English base",
+    "other": "reasoning effort, one of the efforts the model offers (free text)"
+  },
+  {
     "id": "discord.slash.session.close",
     "description": "Slash command text, English base",
     "other": "close a session: stop the bridge, delete the worktree, archive the channel"
