@@ -266,16 +266,6 @@
     "other": "(attention : non sauvegardé, le fichier est illisible, aucun changement ne sera retenu tant qu'il n'est pas réparé)"
   },
   {
-    "id": "discord.allow.session_added",
-    "description": "Une personne a été ajoutée à la liste d'autorisation d'une session",
-    "other": "ajouté {{.Mention}} à la session « {{.Name}} »"
-  },
-  {
-    "id": "discord.allow.session_removed",
-    "description": "Une personne a été retirée de la liste d'autorisation d'une session",
-    "other": "retiré {{.Mention}} de la session « {{.Name}} »"
-  },
-  {
     "id": "discord.allow.global_added",
     "description": "Une personne a été ajoutée à la liste d'autorisation globale",
     "other": "{{.Mention}} est autorisé à utiliser le bot"
@@ -284,11 +274,6 @@
     "id": "discord.allow.global_removed",
     "description": "Une personne a été retirée de la liste d'autorisation globale",
     "other": "{{.Mention}} retiré de la liste"
-  },
-  {
-    "id": "discord.allow.label_session",
-    "description": "Nomme la liste d'autorisation d'une session",
-    "other": "session « {{.Name}} »"
   },
   {
     "id": "discord.allow.label_global",
@@ -467,51 +452,6 @@
     "other": "nom de la session"
   },
   {
-    "id": "discord.slash.session.allow",
-    "description": "Texte de commande slash, base française",
-    "other": "gérer qui peut participer à une session"
-  },
-  {
-    "id": "discord.slash.session.allow.add",
-    "description": "Texte de commande slash, base française",
-    "other": "autoriser un utilisateur dans une session"
-  },
-  {
-    "id": "discord.slash.session.allow.add.name",
-    "description": "Texte de commande slash, base française",
-    "other": "nom de la session"
-  },
-  {
-    "id": "discord.slash.session.allow.add.user",
-    "description": "Texte de commande slash, base française",
-    "other": "utilisateur à autoriser"
-  },
-  {
-    "id": "discord.slash.session.allow.remove",
-    "description": "Texte de commande slash, base française",
-    "other": "retirer l'autorisation d'un utilisateur dans une session"
-  },
-  {
-    "id": "discord.slash.session.allow.remove.name",
-    "description": "Texte de commande slash, base française",
-    "other": "nom de la session"
-  },
-  {
-    "id": "discord.slash.session.allow.remove.user",
-    "description": "Texte de commande slash, base française",
-    "other": "utilisateur à retirer"
-  },
-  {
-    "id": "discord.slash.session.allow.list",
-    "description": "Texte de commande slash, base française",
-    "other": "lister les utilisateurs autorisés dans une session"
-  },
-  {
-    "id": "discord.slash.session.allow.list.name",
-    "description": "Texte de commande slash, base française",
-    "other": "nom de la session"
-  },
-  {
     "id": "discord.slash.service",
     "description": "Texte de commande slash, base française",
     "other": "gérer le démon"
@@ -681,22 +621,22 @@
   {
     "id": "discord.setting.owner",
     "description": "Help of the owner setting",
-    "other": "identifiant Discord de la personne toujours autorisée, quelles que soient les listes d'autorisation"
+    "other": "identifiant Discord dont les messages arrivent toujours à l'hôte, quelles que soient les listes ; il ne donne aucun droit, l'hôte décide de ce que la personne peut faire"
   },
   {
     "id": "discord.setting.allowed_users",
     "description": "Help of the allowed_users setting",
-    "other": "identifiants Discord autorisés à faire agir le bot, séparés par des virgules (`*` pour tout le monde)"
+    "other": "identifiants Discord dont les messages arrivent à l'hôte, séparés par des virgules (`*` pour tout le monde) ; filtre d'entrée qui ne donne aucun droit, l'hôte décide de ce que chacun peut faire"
   },
   {
     "id": "discord.setting.allowed_roles",
     "description": "Help of the allowed_roles setting",
-    "other": "identifiants des rôles Discord autorisés à faire agir le bot, séparés par des virgules (messages de serveur seulement, un MP ne porte aucun rôle)"
+    "other": "identifiants des rôles Discord dont les membres voient leurs messages arriver à l'hôte, séparés par des virgules (messages de serveur seulement, un MP ne porte aucun rôle) ; filtre d'entrée qui ne donne aucun droit, l'hôte décide de ce que chacun peut faire"
   },
   {
     "id": "discord.setting.allowed_channels",
     "description": "Help of the allowed_channels setting",
-    "other": "identifiants des salons où le bot répond, séparés par des virgules, il ignore tous les autres (vide signifie tous les salons qu'il peut lire)"
+    "other": "identifiants des salons dont les messages arrivent à l'hôte, séparés par des virgules, les autres sont ignorés (vide signifie tous les salons que le bot peut lire) ; filtre d'entrée qui ne donne aucun droit"
   },
   {
     "id": "discord.setting.ignored_channels",
@@ -706,7 +646,7 @@
   {
     "id": "discord.setting.allow_all_users",
     "description": "Help of the allow_all_users setting",
-    "other": "laisser n'importe qui pouvant joindre le bot le faire agir (désactivé par défaut, ce sont normalement les listes d'autorisation qui bornent un déploiement)"
+    "other": "laisser les messages de n'importe qui arriver à l'hôte (désactivé par défaut, ce sont normalement les listes ci-dessus qui bornent un déploiement) ; filtre d'entrée qui ne donne aucun droit, l'hôte décide de ce que chacun peut faire"
   },
   {
     "id": "discord.setting.allow_bots",

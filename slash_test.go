@@ -35,9 +35,9 @@ func TestRouteSubcommand(t *testing.T) {
 
 func TestRouteGroup(t *testing.T) {
 	d := dctl.InteractionData{
-		Name: "session",
+		Name: "grouped",
 		Options: []dctl.InteractionOption{{
-			Name: "allow", Type: 2,
+			Name: "inner", Type: 2,
 			Options: []dctl.InteractionOption{{
 				Name: "add", Type: 1,
 				Options: []dctl.InteractionOption{
@@ -48,7 +48,7 @@ func TestRouteGroup(t *testing.T) {
 		}},
 	}
 	path, leaves := route(d)
-	if !slices.Equal(path, []string{"session", "allow", "add"}) {
+	if !slices.Equal(path, []string{"grouped", "inner", "add"}) {
 		t.Fatalf("path = %v", path)
 	}
 	if len(leaves) != 2 {

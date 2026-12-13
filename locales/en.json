@@ -266,16 +266,6 @@
     "other": "(warning: not saved, the file is unreadable, no change will be kept until it is repaired)"
   },
   {
-    "id": "discord.allow.session_added",
-    "description": "A user was added to the allow list of a session",
-    "other": "added {{.Mention}} to session \"{{.Name}}\""
-  },
-  {
-    "id": "discord.allow.session_removed",
-    "description": "A user was removed from the allow list of a session",
-    "other": "removed {{.Mention}} from session \"{{.Name}}\""
-  },
-  {
     "id": "discord.allow.global_added",
     "description": "A user was added to the global allow list",
     "other": "{{.Mention}} is allowed to use the bot"
@@ -284,11 +274,6 @@
     "id": "discord.allow.global_removed",
     "description": "A user was removed from the global allow list",
     "other": "{{.Mention}} removed from the list"
-  },
-  {
-    "id": "discord.allow.label_session",
-    "description": "Names an allow list of one session",
-    "other": "session \"{{.Name}}\""
   },
   {
     "id": "discord.allow.label_global",
@@ -467,51 +452,6 @@
     "other": "session name"
   },
   {
-    "id": "discord.slash.session.allow",
-    "description": "Slash command text, English base",
-    "other": "manage who can take part in a session"
-  },
-  {
-    "id": "discord.slash.session.allow.add",
-    "description": "Slash command text, English base",
-    "other": "allow a user in a session"
-  },
-  {
-    "id": "discord.slash.session.allow.add.name",
-    "description": "Slash command text, English base",
-    "other": "session name"
-  },
-  {
-    "id": "discord.slash.session.allow.add.user",
-    "description": "Slash command text, English base",
-    "other": "user to allow"
-  },
-  {
-    "id": "discord.slash.session.allow.remove",
-    "description": "Slash command text, English base",
-    "other": "remove a user's access to a session"
-  },
-  {
-    "id": "discord.slash.session.allow.remove.name",
-    "description": "Slash command text, English base",
-    "other": "session name"
-  },
-  {
-    "id": "discord.slash.session.allow.remove.user",
-    "description": "Slash command text, English base",
-    "other": "user to remove"
-  },
-  {
-    "id": "discord.slash.session.allow.list",
-    "description": "Slash command text, English base",
-    "other": "list the users allowed in a session"
-  },
-  {
-    "id": "discord.slash.session.allow.list.name",
-    "description": "Slash command text, English base",
-    "other": "session name"
-  },
-  {
     "id": "discord.slash.service",
     "description": "Slash command text, English base",
     "other": "manage the daemon"
@@ -680,22 +620,22 @@
   {
     "id": "discord.setting.owner",
     "description": "Help of the owner setting",
-    "other": "Discord user id of the person always allowed, whatever the allow lists"
+    "other": "Discord user id whose messages always reach the host, whatever the lists say; it grants no right, the host decides what the person may do"
   },
   {
     "id": "discord.setting.allowed_users",
     "description": "Help of the allowed_users setting",
-    "other": "Discord user ids allowed to make the bot act, comma separated (`*` for everyone)"
+    "other": "Discord user ids whose messages reach the host, comma separated (`*` for everyone); an entry filter that grants no right, the host decides what each person may do"
   },
   {
     "id": "discord.setting.allowed_roles",
     "description": "Help of the allowed_roles setting",
-    "other": "Discord role ids allowed to make the bot act, comma separated (server messages only, a DM carries no role)"
+    "other": "Discord role ids whose members' messages reach the host, comma separated (server messages only, a DM carries no role); an entry filter that grants no right, the host decides what each person may do"
   },
   {
     "id": "discord.setting.allowed_channels",
     "description": "Help of the allowed_channels setting",
-    "other": "channel ids where the bot answers, comma separated, it ignores all others (empty means every channel it can read)"
+    "other": "channel ids whose messages reach the host, comma separated, the others are ignored (empty means every channel the bot can read); an entry filter that grants no right"
   },
   {
     "id": "discord.setting.ignored_channels",
@@ -705,7 +645,7 @@
   {
     "id": "discord.setting.allow_all_users",
     "description": "Help of the allow_all_users setting",
-    "other": "let anyone who can reach the bot make it act (off by default, the allow lists are normally what bounds a deployment)"
+    "other": "let anyone's messages reach the host (off by default, the lists above normally bound a deployment); an entry filter that grants no right, the host decides what each person may do"
   },
   {
     "id": "discord.setting.allow_bots",

@@ -2,6 +2,7 @@ package discord
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 
@@ -82,5 +83,99 @@ func TestAMessageNamesItsAuthorToTheCoreWhenItIsSentToASession(t *testing.T) {
 
 	if !slices.Equal(ctrl.principals, []string{"discord:u7"}) {
 		t.Fatalf("principals = %v, want the send checked as discord:u7", ctrl.principals)
+	}
+}
+
+type fakeMembers struct {
+	roles []string
+	err   error
+	calls int
+}
+
+func (f *fakeMembers) Get(_ context.Context, _, _ string) (*dctl.GuildMember, error) {
+	f.calls++
+	if f.err != nil {
+		return nil, f.err
+	}
+	return &dctl.GuildMember{Roles: f.roles}, nil
+}
+
+func TestRoleGroupsNameEachRoleOfTheGuild(t *testing.T) {
+	got := roleGroups("g1", []string{"r1", "r2"})
+	want := []string{"discord-role:g1:r1", "discord-role:g1:r2"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("roleGroups = %q, want %q", got, want)
+	}
+}
+
+func TestRoleGroupsAreEmptyOutsideAGuild(t *testing.T) {
+	if got := roleGroups("", []string{"r1"}); got != nil {
+		t.Fatalf("roleGroups in a DM = %q, want none", got)
+	}
+	if got := roleGroups("g1", nil); got != nil {
+		t.Fatalf("roleGroups without roles = %q, want none", got)
+	}
+}
+
+func TestGuildMessageCarriesTheMemberRoles(t *testing.T) {
+	msg := messageCreate{GuildID: "g1", Author: dctl.Author{ID: "u1"}, Member: &guildMember{Roles: []string{"r1"}}}
+	ctx := messagePrincipal(context.Background(), msg)
+	if got := contracts.PrincipalFrom(ctx); got != "discord:u1" {
+		t.Fatalf("principal = %q", got)
+	}
+	if got := contracts.PrincipalGroupsFrom(ctx); !slices.Equal(got, []string{"discord-role:g1:r1"}) {
+		t.Fatalf("groups = %q", got)
+	}
+}
+
+func TestDirectMessageCarriesNoGroups(t *testing.T) {
+	msg := messageCreate{Author: dctl.Author{ID: "u1"}, Member: &guildMember{Roles: []string{"r1"}}}
+	ctx := messagePrincipal(context.Background(), msg)
+	if got := contracts.PrincipalFrom(ctx); got != "discord:u1" {
+		t.Fatalf("principal = %q", got)
+	}
+	if got := contracts.PrincipalGroupsFrom(ctx); got != nil {
+		t.Fatalf("groups in a DM = %q, want none", got)
+	}
+}
+
+func TestGuildInteractionReadsTheMemberRoles(t *testing.T) {
+	members := &fakeMembers{roles: []string{"r9"}}
+	s := &slash{log: testLog(), members: members}
+	interaction := dctl.Interaction{GuildID: "g1", Member: dctl.Member{User: dctl.Author{ID: "u1"}}}
+	ctx := s.interactionPrincipal(context.Background(), interaction)
+	if got := contracts.PrincipalFrom(ctx); got != "discord:u1" {
+		t.Fatalf("principal = %q", got)
+	}
+	if got := contracts.PrincipalGroupsFrom(ctx); !slices.Equal(got, []string{"discord-role:g1:r9"}) {
+		t.Fatalf("groups = %q", got)
+	}
+	if members.calls != 1 {
+		t.Fatalf("member lookups = %d, want 1", members.calls)
+	}
+}
+
+func TestFailedMemberLookupKeepsThePrincipalWithoutGroups(t *testing.T) {
+	s := &slash{log: testLog(), members: &fakeMembers{err: errors.New("unavailable")}}
+	interaction := dctl.Interaction{GuildID: "g1", Member: dctl.Member{User: dctl.Author{ID: "u1"}}}
+	ctx := s.interactionPrincipal(context.Background(), interaction)
+	if got := contracts.PrincipalFrom(ctx); got != "discord:u1" {
+		t.Fatalf("principal = %q", got)
+	}
+	if got := contracts.PrincipalGroupsFrom(ctx); got != nil {
+		t.Fatalf("groups after a failed lookup = %q, want none", got)
+	}
+}
+
+func TestDirectInteractionSkipsTheMemberLookup(t *testing.T) {
+	members := &fakeMembers{roles: []string{"r9"}}
+	s := &slash{log: testLog(), members: members}
+	interaction := dctl.Interaction{User: dctl.Author{ID: "u1"}}
+	ctx := s.interactionPrincipal(context.Background(), interaction)
+	if got := contracts.PrincipalGroupsFrom(ctx); got != nil {
+		t.Fatalf("groups in a DM = %q, want none", got)
+	}
+	if members.calls != 0 {
+		t.Fatalf("member lookups in a DM = %d, want 0", members.calls)
 	}
 }
