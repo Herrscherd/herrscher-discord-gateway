@@ -41,7 +41,8 @@ type sink struct {
 	pv       *progressView
 	lastUser msgRef
 	acked    msgRef
-	turn     turnState
+	turns    *turnBook
+	nameOf   func(incarnation string) string
 }
 
 type msgRef struct{ ch, id, author string }
@@ -50,7 +51,7 @@ func newSink(run lifetime, renderer renderClient, channel string, level func() s
 	if level == nil {
 		level = staticLevel("")
 	}
-	return &sink{run: run, rc: renderer, ch: channel, level: level, owner: owner, tidy: tidy, base: msgs, msgs: msgs, log: log}
+	return &sink{run: run, rc: renderer, ch: channel, level: level, owner: owner, tidy: tidy, base: msgs, msgs: msgs, log: log, turns: newTurnBook()}
 }
 
 func (s *sink) localize() {
@@ -66,7 +67,6 @@ func (s *sink) localize() {
 
 func (s *sink) endTurn() {
 	s.localized = false
-	s.turn.reset()
 }
 
 func staticLevel(level string) func() string {
@@ -88,6 +88,9 @@ type sinks struct {
 	msgs  messages
 	langs sessionLanguages
 	log   *slog.Logger
+	turns *turnBook
+
+	nameOf func(incarnation string) string
 
 	mu sync.Mutex
 	m  map[string]*sink
@@ -97,7 +100,7 @@ func newSinks(run lifetime, renderer renderClient, level func(conv string) strin
 	if level == nil {
 		level = staticLevels("")
 	}
-	return &sinks{run: run, rc: renderer, level: level, owner: owner, tidy: tidy, msgs: msgs, log: log, m: make(map[string]*sink)}
+	return &sinks{run: run, rc: renderer, level: level, owner: owner, tidy: tidy, msgs: msgs, log: log, turns: newTurnBook(), m: make(map[string]*sink)}
 }
 
 func (s *sinks) at(convID string) *sink {
@@ -108,6 +111,8 @@ func (s *sinks) at(convID string) *sink {
 	}
 	created := newSink(s.run, s.rc, convID, func() string { return s.level(convID) }, s.owner, s.tidy, s.msgs, s.log)
 	created.langs = s.langs
+	created.turns = s.turns
+	created.nameOf = s.nameOf
 	s.m[convID] = created
 	return created
 }
@@ -253,9 +258,10 @@ func (s *sink) onReply(ctx context.Context, event contracts.Event) {
 	}
 	ending := endingOf(s.msgs, event.Outcome)
 	channel := s.ch
-	if event.Outcome == "" && s.turn.silenced() {
+	trigger, quiet := s.turns.closeTurn(s.sessionOf(event))
+	if event.Outcome == "" && quiet {
 		s.finishProgress(event, ending)
-		s.markSilentDone(ctx, channel)
+		s.markSilentDone(ctx, channel, trigger)
 		return
 	}
 	s.postParts(ctx, channel, s.answer(ending, event.Text))
@@ -277,15 +283,27 @@ func (s *sink) finishProgress(event contracts.Event, ending turnEnding) {
 	s.pv = nil
 }
 
-func (s *sink) markSilentDone(ctx context.Context, channel string) {
-	target := s.acked
+func (s *sink) sessionOf(event contracts.Event) string {
+	if s.nameOf == nil {
+		return ""
+	}
+	return s.nameOf(event.SessionIncarnation)
+}
+
+func (s *sink) markSilentDone(ctx context.Context, channel string, trigger msgRef) {
+	target := trigger
+	if target.id == "" {
+		target = s.acked
+	}
 	if target.id == "" {
 		target = s.lastUser
 	}
 	if target.id == "" {
 		return
 	}
-	s.clearAck(ctx, channel)
+	if s.acked == target {
+		s.clearAck(ctx, channel)
+	}
 	emoji := s.msgs.head(headDone)
 	if emoji == "" {
 		return

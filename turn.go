@@ -2,48 +2,57 @@ package discord
 
 import "sync"
 
-type turnState struct {
+type turnBook struct {
 	mu       sync.Mutex
-	quiet    bool
-	speakers map[string]bool
+	sessions map[string]*sessionTurn
 }
 
-func (t *turnState) speak(author string) {
-	if author == "" {
+type sessionTurn struct {
+	trigger msgRef
+	quiet   bool
+}
+
+func newTurnBook() *turnBook {
+	return &turnBook{sessions: make(map[string]*sessionTurn)}
+}
+
+func (b *turnBook) markTrigger(session string, trigger msgRef) {
+	if session == "" {
 		return
 	}
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	if t.speakers == nil {
-		t.speakers = make(map[string]bool)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.entry(session).trigger = trigger
+}
+
+func (b *turnBook) silence(session string) {
+	if session == "" {
+		return
 	}
-	t.speakers[author] = true
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.entry(session).quiet = true
 }
 
-func (t *turnState) speaks(author string) bool {
-	if author == "" {
-		return false
+func (b *turnBook) closeTurn(session string) (msgRef, bool) {
+	if session == "" {
+		return msgRef{}, false
 	}
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.speakers[author]
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	turn, found := b.sessions[session]
+	if !found {
+		return msgRef{}, false
+	}
+	delete(b.sessions, session)
+	return turn.trigger, turn.quiet
 }
 
-func (t *turnState) silence() {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	t.quiet = true
-}
-
-func (t *turnState) silenced() bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.quiet
-}
-
-func (t *turnState) reset() {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	t.quiet = false
-	t.speakers = nil
+func (b *turnBook) entry(session string) *sessionTurn {
+	turn := b.sessions[session]
+	if turn == nil {
+		turn = &sessionTurn{}
+		b.sessions[session] = turn
+	}
+	return turn
 }

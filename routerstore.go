@@ -23,6 +23,8 @@ type bindStore struct {
 	Parents  map[string]string `json:"parents,omitempty"`
 	Openers  map[string]string `json:"openers,omitempty"`
 	Last     string            `json:"lastRepo,omitempty"`
+
+	people map[string]map[string]bool
 }
 
 func newBindStore(path string, log *slog.Logger) *bindStore {
@@ -226,11 +228,7 @@ func (s *bindStore) Children(parent string) []string {
 
 func (s *bindStore) Forget(channel string) error {
 	return s.persist(func() {
-		for slot := range s.Channels {
-			if convOfSlot(slot) == channel {
-				delete(s.Channels, slot)
-			}
-		}
+		s.dropSlotsLocked(func(slot string) bool { return convOfSlot(slot) == channel })
 		delete(s.Threads, channel)
 		delete(s.Levels, channel)
 		delete(s.Modes, channel)
@@ -240,17 +238,61 @@ func (s *bindStore) Forget(channel string) error {
 }
 
 func (s *bindStore) Unbind(channel string) error {
-	return s.persist(func() { delete(s.Channels, channel) })
+	return s.persist(func() {
+		s.dropSlotsLocked(func(slot string) bool { return slot == channel })
+	})
 }
 
 func (s *bindStore) UnbindAll(conv string) error {
 	return s.persist(func() {
-		for slot := range s.Channels {
-			if convOfSlot(slot) == conv {
-				delete(s.Channels, slot)
-			}
-		}
+		s.dropSlotsLocked(func(slot string) bool { return convOfSlot(slot) == conv })
 	})
+}
+
+func (s *bindStore) dropSlotsLocked(match func(slot string) bool) {
+	released := make(map[string]bool)
+	for slot, session := range s.Channels {
+		if match(slot) {
+			delete(s.Channels, slot)
+			released[session] = true
+		}
+	}
+	for session := range released {
+		if !s.isBoundLocked(session) {
+			delete(s.Openers, session)
+			delete(s.people, session)
+		}
+	}
+}
+
+func (s *bindStore) isBoundLocked(session string) bool {
+	for _, bound := range s.Channels {
+		if bound == session {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *bindStore) NoteParticipant(session, userID string) {
+	if session == "" || userID == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.people == nil {
+		s.people = make(map[string]map[string]bool)
+	}
+	if s.people[session] == nil {
+		s.people[session] = make(map[string]bool)
+	}
+	s.people[session][userID] = true
+}
+
+func (s *bindStore) Participant(session, userID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.people[session][userID]
 }
 
 func (s *bindStore) VoicedIn(channel string) []string {

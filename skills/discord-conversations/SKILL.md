@@ -80,8 +80,8 @@ take `--emoji <emoji>`.
 Threads and pins sit beside them. `discord thread list --id <channel id>` lists
 the active threads of a channel, one per line as `<thread id> <name>`.
 `discord thread archive` and `discord thread unarchive` take `--id <thread id>`.
-`discord pins --id <channel id>` reads the pinned messages the way a read does, and `discord pin` and `discord unpin` take `--id`
-with `--msg`. Pinning changes what every member sees at the top of the channel,
+`discord pins --id <channel id>` reads the pinned messages the way a read does,
+and `discord pin` and `discord unpin` take `--id` with `--msg`. Pinning changes what every member sees at the top of the channel,
 so do it only when the operator asked for that message to be pinned.
 
 Posting is visible to everyone in the channel. `edit` only works on messages
@@ -100,7 +100,7 @@ way a channel post is split. The gateway, not only you, limits who you may
 write to. You may write to:
 
 - the person who opened this session, or
-- a person who is speaking to this session in the current turn.
+- a person whose message was routed to this session.
 
 Any other recipient is refused, and the refusal does not name them. The
 operator driving the local CLI may write to anyone.
@@ -119,8 +119,9 @@ discord turn quiet
 This ends the current turn silently: your final reply of the turn is not posted
 in the thread, and the triggering message gets a ✅ instead. Use it when the
 answer belongs in a direct message, or nowhere. Errors and approval requests are
-still posted. The flag clears when the turn ends, so call it again on a later
-turn if you still want silence.
+still posted. The flag applies to your session only and clears once your final
+reply of that turn is handled, so call it again on a later turn if you still want
+silence.
 
 ## Session hand-offs
 

@@ -8,17 +8,26 @@ import (
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
-func silentSink(f *fakeRender) *sink {
-	return newSink(testRun(), f, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+func testSessionNames(incarnation string) string {
+	return map[string]string{"inc1": "s1", "inc2": "s2"}[incarnation]
+}
+
+func quietSink(f *fakeRender) *sink {
+	s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+	s.nameOf = testSessionNames
+	return s
+}
+
+func sessionReply(incarnation, text string) contracts.Event {
+	return contracts.Event{T: "reply", Done: true, Text: text, SessionIncarnation: incarnation}
 }
 
 func TestQuietTurnPostsNoReply(t *testing.T) {
 	f := &fakeRender{}
-	s := silentSink(f)
-	ctx := context.Background()
-	s.noteUser(ctx, "c1", "m1", "u1")
-	s.turn.silence()
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "réponse secrète"})
+	s := quietSink(f)
+	s.noteUser(context.Background(), "c1", "m1", "u1")
+	s.turns.silence("s1")
+	s.handle(sessionReply("inc1", "réponse secrète"))
 
 	if len(f.posts) != 0 {
 		t.Fatalf("posts = %v, want the reply not posted in a quiet turn", f.posts)
@@ -27,11 +36,11 @@ func TestQuietTurnPostsNoReply(t *testing.T) {
 
 func TestQuietTurnReactsOnTheTriggeringMessage(t *testing.T) {
 	f := &fakeRender{}
-	s := silentSink(f)
+	s := quietSink(f)
 	ctx := context.Background()
 	s.noteUser(ctx, "c1", "m1", "u1")
-	s.turn.silence()
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "réponse"})
+	s.turns.silence("s1")
+	s.handle(sessionReply("inc1", "réponse"))
 
 	done := testMessages().head(headDone)
 	if len(f.reacted) != 1 || f.reacted[0] != done {
@@ -41,11 +50,11 @@ func TestQuietTurnReactsOnTheTriggeringMessage(t *testing.T) {
 
 func TestQuietTurnReplacesTheAckWithTheDoneReaction(t *testing.T) {
 	f := &fakeRender{}
-	s := silentSink(f)
+	s := quietSink(f)
 	ctx := context.Background()
 	s.ack(ctx, "c1", "m1", "u1")
-	s.turn.silence()
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "réponse"})
+	s.turns.silence("s1")
+	s.handle(sessionReply("inc1", "réponse"))
 
 	if len(f.unreacted) != 1 {
 		t.Fatalf("unreacted = %v, want the ack cleared", f.unreacted)
@@ -58,40 +67,52 @@ func TestQuietTurnReplacesTheAckWithTheDoneReaction(t *testing.T) {
 	}
 }
 
-func TestQuietFlagResetsAtTurnEnd(t *testing.T) {
+func TestQuietFlagEndsWithItsTurn(t *testing.T) {
 	f := &fakeRender{}
-	s := silentSink(f)
-	ctx := context.Background()
-	s.noteUser(ctx, "c1", "m1", "u1")
-	s.turn.silence()
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "silencieux"})
+	s := quietSink(f)
+	s.turns.silence("s1")
+	s.handle(sessionReply("inc1", "silencieux"))
+	s.handle(sessionReply("inc1", "audible"))
 
-	if s.turn.silenced() {
-		t.Fatal("the quiet flag survived the end of the turn")
-	}
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "audible"})
 	if len(f.posts) != 1 || f.posts[0] != "audible" {
-		t.Fatalf("posts = %v, want the next turn's reply posted", f.posts)
+		t.Fatalf("posts = %v, want only the next turn's reply posted", f.posts)
 	}
 }
 
-func TestQuietFlagResetsOnAbandonedTurn(t *testing.T) {
+func TestHumanEventOfAnotherSessionKeepsTheQuietFlag(t *testing.T) {
 	f := &fakeRender{}
-	s := silentSink(f)
-	s.turn.silence()
-	s.handle(contracts.Event{T: "abandoned"})
+	s := quietSink(f)
+	s.turns.silence("s1")
+	s.turns.markTrigger("s2", msgRef{ch: "c1", id: "m2", author: "u2"})
+	s.handle(contracts.Event{T: "human"})
+	s.handle(sessionReply("inc2", "autre"))
+	s.handle(sessionReply("inc1", "secret"))
 
-	if s.turn.silenced() {
-		t.Fatal("the quiet flag survived an abandoned turn")
+	if len(f.posts) != 1 || f.posts[0] != "autre" {
+		t.Fatalf("posts = %v, want the other session's reply only", f.posts)
+	}
+}
+
+func TestTurnStartKeepsTheQuietFlag(t *testing.T) {
+	f := &fakeRender{}
+	s := quietSink(f)
+	s.turns.silence("s1")
+	s.turns.markTrigger("s1", msgRef{ch: "c1", id: "m3", author: "u1"})
+	s.handle(sessionReply("inc1", "secret"))
+
+	if len(f.posts) != 0 {
+		t.Fatalf("posts = %v, want the quiet turn kept quiet after its start", f.posts)
 	}
 }
 
 func TestQuietTurnStillShowsErrors(t *testing.T) {
 	for _, outcome := range []contracts.TurnOutcome{contracts.TurnFailed, contracts.TurnInterrupted} {
 		f := &fakeRender{}
-		s := silentSink(f)
-		s.turn.silence()
-		s.handle(contracts.Event{T: "reply", Done: true, Outcome: outcome, Text: "boom"})
+		s := quietSink(f)
+		s.turns.silence("s1")
+		event := sessionReply("inc1", "boom")
+		event.Outcome = outcome
+		s.handle(event)
 
 		if len(f.posts) == 0 {
 			t.Fatalf("outcome %q: nothing posted, the error must always be shown", outcome)
@@ -107,8 +128,8 @@ func TestTurnQuietVerbSilencesTheSessionsTurn(t *testing.T) {
 	if _, err := g.silenceTurn(withPrincipal("session:s1"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
-	if !g.sinks.at("c1").turn.silenced() {
-		t.Fatal("the session's conversation is not quiet after turn quiet")
+	if _, quiet := g.sinks.turns.closeTurn("s1"); !quiet {
+		t.Fatal("the session's turn is not quiet after turn quiet")
 	}
 }
 
@@ -121,8 +142,31 @@ func TestTurnQuietRefusesWithoutASession(t *testing.T) {
 	if !errors.Is(err, contracts.ErrAccessRefused) {
 		t.Fatalf("err = %v, want a refusal for a caller that is not a session", err)
 	}
-	if g.sinks.at("c1").turn.silenced() {
-		t.Fatal("a refused call silenced the conversation")
+	if _, quiet := g.sinks.turns.closeTurn("s1"); quiet {
+		t.Fatal("a refused call silenced the session")
+	}
+}
+
+func TestQuietTurnThroughTheRouterIsSilencedForItsSessionOnly(t *testing.T) {
+	r, ctrl, _, f := newTestRouterRendering(t)
+	ctrl.live["ch-c1"] = true
+	ctrl.sessions = []contracts.SessionInfo{{Name: "ch-c1", Incarnation: "inc1", ChannelID: "c1"}}
+	if err := r.binds.Bind("c1", "ch-c1"); err != nil {
+		t.Fatal(err)
+	}
+	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
+	g.slash = &slash{binds: r.binds, ctrl: ctrl}
+	g.sinks = r.sinks
+	r.sinks.nameOf = g.sessionNameOf
+
+	r.onMessage(context.Background(), ownerPing("fais vite"))
+	if _, err := g.silenceTurn(withPrincipal("session:ch-c1"), contracts.Input{}); err != nil {
+		t.Fatalf("silenceTurn: %v", err)
+	}
+	r.sinks.at("c1").handle(sessionReply("inc1", "réponse muette"))
+
+	if len(f.posts) != 0 {
+		t.Fatalf("posts = %v, want the routed turn's reply kept quiet", f.posts)
 	}
 }
 

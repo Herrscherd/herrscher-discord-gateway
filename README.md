@@ -329,14 +329,28 @@ reverse verb, and a pin is removed by `unpin`.
 Discord user (the DM channel is opened once per user and cached in memory) and
 posts the text, split at 2000 characters like `channel post`. It is declared at
 the send level. A session may only write to the person who opened it, or to a
-person speaking to it in the current turn; any other recipient is refused with an
+person whose message was routed to it; any other recipient is refused with an
 access notice that does not name them. The operator's local CLI may write to
-anyone. The gateway records who opened a session in the bind store (`openers`).
+anyone, but must name a user (an empty `--user` is refused before any request).
+The gateway records who opened a session in the bind store (`openers`, persisted).
+The people who spoke to a session are kept per session name in memory and released
+when the session is unbound or closed, so after a restart only the people heard
+since then count. A session bound before this version has no recorded opener, so
+only the people heard since startup can receive a DM from it.
+
+A Discord refusal (the user accepts no DMs) is reported as an access notice
+without the user's name. A rate limit with a `Retry-After` of five seconds or less
+is retried once; a longer one is reported as an error. Requests time out after 15
+seconds.
 
 `discord turn quiet` makes the session's final reply of the current turn silent:
 it is not posted in the thread, and the triggering message gets a ✅ instead.
-The flag is kept per conversation and cleared when the turn ends, and errors and
-approval requests are still posted. It is declared at the write level.
+The flag belongs to the session that calls it (principal `session:<name>`), is
+kept until that session's next final reply, and is not reset by a new turn or by
+a message to another session in the same channel. Errors and approval requests
+are still posted. It is declared at the write level. A turn that is abandoned
+before its final reply keeps the flag until that session's next final reply, since
+the abandonment event does not yet carry the session.
 
 `discord message delete` is none of those things, and it is reachable from the
 same agent context that `discord channel read` fills with text other people wrote.

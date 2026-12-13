@@ -1458,5 +1458,20 @@
     "id": "discord.dm.refused",
     "description": "Texte de notice : une session ne peut écrire en privé qu'à la personne qui l'a ouverte ou qui lui parle dans ce tour",
     "other": "cette session ne peut écrire en privé qu'à la personne qui l'a ouverte ou qui lui parle dans ce tour"
+  },
+  {
+    "id": "discord.dm.closed",
+    "description": "Texte de notice : la personne a fermé les messages privés du bot, ou ne partage aucun serveur avec lui",
+    "other": "cette personne n'accepte pas de messages privés du bot"
+  },
+  {
+    "id": "discord.dm.rate_limited",
+    "description": "Texte d'erreur : Discord a limité le message privé et le réessai unique n'a pas suffi",
+    "other": "Discord limite les messages privés en ce moment, réessaie dans quelques secondes"
+  },
+  {
+    "id": "discord.dm.no_user",
+    "description": "Texte d'erreur : la CLI de l'opérateur a appelé user dm sans identifiant d'utilisateur",
+    "other": "indique la personne à écrire avec --user"
   }
 ]

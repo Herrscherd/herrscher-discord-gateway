@@ -56,6 +56,7 @@ func withSessions(g *Gateway, f *fakeRender, sessions ...contracts.SessionInfo) 
 	}
 	g.slash.ctrl = &fakeCtrl{sessions: sessions}
 	g.sinks = newSinks(testRun(), f, nil, "", false, testMessages(), testLog())
+	g.sinks.nameOf = g.sessionNameOf
 }
 
 func requireRefused(t *testing.T, err error) {
@@ -158,20 +159,120 @@ func TestUserDMAllowsTheOpenerOfTheSession(t *testing.T) {
 	}
 }
 
-func TestUserDMAllowsTheSpeakerOfTheCurrentTurnOnly(t *testing.T) {
+func TestUserDMAllowsThePeopleWhoSpokeToTheSession(t *testing.T) {
 	f := &fakeClient{}
 	g := dmGateway(f, &fakeDMOpener{})
 	withOpener(t, g, "opener1")
-	render := &fakeRender{}
-	withSessions(g, render, contracts.SessionInfo{Name: "s1", ChannelID: "c1"})
-	g.sinks.at("c1").turn.speak("speaker2")
+	g.slash.binds.NoteParticipant("s1", "speaker2")
 
 	if _, err := g.dmUser(withPrincipal("session:s1"), dmInput("speaker2", "salut")); err != nil {
-		t.Fatalf("dmUser to the speaker of the turn: %v", err)
+		t.Fatalf("dmUser to a person who spoke to the session: %v", err)
 	}
-	g.sinks.at("c1").turn.reset()
-	_, err := g.dmUser(withPrincipal("session:s1"), dmInput("speaker2", "encore"))
+	if len(f.sent) != 1 {
+		t.Fatalf("sent = %+v, want the message to the participant", f.sent)
+	}
+}
+
+func TestUserDMRefusesThePeopleOfAnotherSession(t *testing.T) {
+	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
+	withOpener(t, g, "opener1")
+	g.slash.binds.NoteParticipant("s2", "speaker2")
+
+	_, err := g.dmUser(withPrincipal("session:s1"), dmInput("speaker2", "salut"))
 	requireRefused(t, err)
+	if strings.Contains(err.Error(), "speaker2") {
+		t.Fatalf("refusal names the recipient: %v", err)
+	}
+}
+
+func TestUserDMRefusesOperatorWithoutUserBeforeAnyCall(t *testing.T) {
+	f := &fakeClient{}
+	opener := &fakeDMOpener{}
+	g := dmGateway(f, opener)
+
+	_, err := g.dmUser(withPrincipal(operatorPrincipal), dmInput("", "salut"))
+	if !errors.Is(err, errDMNoUser) {
+		t.Fatalf("err = %v, want the missing user reported", err)
+	}
+	if len(opener.opened) != 0 || len(f.sent) != 0 {
+		t.Fatalf("a call without user opened %v and sent %+v", opener.opened, f.sent)
+	}
+}
+
+func rateLimitedServer(t *testing.T, retryAfter string, limited int32, requests *atomic.Int32) *httptest.Server {
+	t.Helper()
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if requests.Add(1) <= limited {
+			w.Header().Set("Retry-After", retryAfter)
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := w.Write([]byte(`{"id":"dm-777"}`)); err != nil {
+			t.Errorf("write the DM channel: %v", err)
+		}
+	}))
+}
+
+func TestOpenDMRetriesOnceWhenRetryAfterIsShort(t *testing.T) {
+	var requests atomic.Int32
+	server := rateLimitedServer(t, "0", 1, &requests)
+	defer server.Close()
+
+	id, err := newDMChannels("tok", server.URL, server.Client()).OpenDM(context.Background(), "u9")
+	if err != nil || id != "dm-777" {
+		t.Fatalf("OpenDM = %q, %v, want dm-777 after one retry", id, err)
+	}
+	if n := requests.Load(); n != 2 {
+		t.Fatalf("requests = %d, want the call and one retry", n)
+	}
+}
+
+func TestOpenDMFailsWhenRetryAfterIsLong(t *testing.T) {
+	var requests atomic.Int32
+	server := rateLimitedServer(t, "30", 1, &requests)
+	defer server.Close()
+
+	_, err := newDMChannels("tok", server.URL, server.Client()).OpenDM(context.Background(), "u9")
+	if !errors.Is(err, errDMRateLimited) {
+		t.Fatalf("err = %v, want the rate limit reported", err)
+	}
+	if n := requests.Load(); n != 1 {
+		t.Fatalf("requests = %d, want no retry beyond the ceiling", n)
+	}
+}
+
+func TestOpenDMRetriesOnlyOnce(t *testing.T) {
+	var requests atomic.Int32
+	server := rateLimitedServer(t, "0", 2, &requests)
+	defer server.Close()
+
+	_, err := newDMChannels("tok", server.URL, server.Client()).OpenDM(context.Background(), "u9")
+	if !errors.Is(err, errDMRateLimited) {
+		t.Fatalf("err = %v, want the rate limit after the single retry", err)
+	}
+	if n := requests.Load(); n != 2 {
+		t.Fatalf("requests = %d, want exactly two", n)
+	}
+}
+
+func TestUserDMRefusesWhenTheUserClosedDMsWithoutName(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	defer server.Close()
+	f := &fakeClient{}
+	g := dmGateway(f, newDMChannels("tok", server.URL, server.Client()))
+	withOpener(t, g, "u9")
+
+	_, err := g.dmUser(withPrincipal("session:s1"), dmInput("u9", "salut"))
+	requireRefused(t, err)
+	if strings.Contains(err.Error(), "u9") || strings.Contains(err.Error(), "403") {
+		t.Fatalf("refusal leaks the recipient or the status: %v", err)
+	}
+	if len(f.sent) != 0 {
+		t.Fatalf("sent = %+v, want nothing sent", f.sent)
+	}
 }
 
 func dmChannelServer(t *testing.T, opens *atomic.Int32) *httptest.Server {
@@ -220,14 +321,14 @@ func TestUserDMOpensAChannelOnceAndCachesIt(t *testing.T) {
 	}
 }
 
-func TestUserDMReportsAFailedOpen(t *testing.T) {
+func TestUserDMReportsAFailedOpenWithoutLeakingTheToken(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusForbidden)
+		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer server.Close()
 
 	_, err := newDMChannels("tok", server.URL, server.Client()).OpenDM(context.Background(), "u9")
-	if err == nil || !strings.Contains(err.Error(), "403") {
+	if !errors.Is(err, errDMOpen) || !strings.Contains(err.Error(), "500") {
 		t.Fatalf("err = %v, want the HTTP status", err)
 	}
 	if strings.Contains(err.Error(), "tok") {

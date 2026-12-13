@@ -445,9 +445,9 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 	if err := ctrl.Send(ctx, session, inbound); err != nil {
 		return err
 	}
-	turn := r.sinks.at(conv)
-	turn.turn.speak(msg.Author.ID)
-	turn.noteUser(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
+	r.binds.NoteParticipant(session, msg.Author.ID)
+	r.sinks.turns.markTrigger(session, msgRef{ch: msg.ChannelID, id: msg.ID, author: msg.Author.ID})
+	r.sinks.at(conv).noteUser(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
 	return nil
 }
 

@@ -1457,5 +1457,20 @@
     "id": "discord.dm.refused",
     "description": "Notice text: a session may only write privately to the person who opened it or who speaks to it in this turn",
     "other": "this session may only write privately to the person who opened it or who is speaking to it in this turn"
+  },
+  {
+    "id": "discord.dm.closed",
+    "description": "Notice text: the person has closed direct messages from the bot, or shares no server with it",
+    "other": "this person accepts no direct messages from the bot"
+  },
+  {
+    "id": "discord.dm.rate_limited",
+    "description": "Error text: Discord rate-limited the direct message and the single retry did not clear it",
+    "other": "Discord is rate-limiting direct messages, try again in a few seconds"
+  },
+  {
+    "id": "discord.dm.no_user",
+    "description": "Error text: the operator's CLI called user dm without a user id",
+    "other": "name the person to write to with --user"
   }
 ]

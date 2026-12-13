@@ -7,9 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
@@ -19,18 +22,33 @@ const (
 	sessionPrincipal  = "session:"
 	operatorPrincipal = "local"
 	dmResponseMaxLen  = 64 << 10
+	dmRequestTimeout  = 15 * time.Second
+	dmMaxRetryAfter   = 5 * time.Second
+	dmRetryCeiling    = 3600.0
+	dmRetryUnknown    = time.Duration(math.MaxInt64)
 )
 
 var (
-	errDMOpen      = errors.New("discord open dm")
-	errDMNoChannel = errors.New("discord open dm: the channel has no id")
-	errDMNoOpener  = errors.New("discord user dm: no direct message opener is wired")
-	errDMNoConv    = errors.New("discord turn quiet: the session has no conversation")
+	errDMOpen        = errors.New("discord open dm")
+	errDMClosed      = errors.New("discord open dm: the user accepts no direct messages from the bot")
+	errDMRateLimited = errors.New("discord open dm: rate limited")
+	errDMNoChannel   = errors.New("discord open dm: the channel has no id")
+	errDMNoOpener    = errors.New("discord user dm: no direct message opener is wired")
+	errDMNoUser      = errors.New("discord user dm: no user id was given")
+	errQuietUnwired  = errors.New("discord turn quiet: no sink is wired")
 )
 
 type dmOpener interface {
 	OpenDM(ctx context.Context, userID string) (string, error)
 }
+
+type dmRateLimitError struct {
+	retryAfter time.Duration
+}
+
+func (e dmRateLimitError) Error() string { return errDMRateLimited.Error() }
+
+func (e dmRateLimitError) Unwrap() error { return errDMRateLimited }
 
 type dmChannels struct {
 	token   string
@@ -63,6 +81,18 @@ func (d *dmChannels) OpenDM(ctx context.Context, userID string) (string, error) 
 }
 
 func (d *dmChannels) open(ctx context.Context, userID string) (string, error) {
+	channelID, err := d.openOnce(ctx, userID)
+	limit, limited := errors.AsType[dmRateLimitError](err)
+	if !limited || limit.retryAfter > dmMaxRetryAfter {
+		return channelID, err
+	}
+	if waitErr := sleepContext(ctx, limit.retryAfter); waitErr != nil {
+		return "", fmt.Errorf("discord open dm: %w", waitErr)
+	}
+	return d.openOnce(ctx, userID)
+}
+
+func (d *dmChannels) openOnce(ctx context.Context, userID string) (string, error) {
 	body, err := json.Marshal(struct {
 		RecipientID string `json:"recipient_id"`
 	}{RecipientID: userID})
@@ -85,7 +115,12 @@ func (d *dmChannels) open(ctx context.Context, userID string) (string, error) {
 }
 
 func readDMChannel(resp *http.Response) (string, error) {
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+	switch {
+	case resp.StatusCode == http.StatusForbidden:
+		return "", errDMClosed
+	case resp.StatusCode == http.StatusTooManyRequests:
+		return "", dmRateLimitError{retryAfter: retryAfterOf(resp)}
+	case resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices:
 		return "", fmt.Errorf("%w: http %d", errDMOpen, resp.StatusCode)
 	}
 	var channel struct {
@@ -100,6 +135,25 @@ func readDMChannel(resp *http.Response) (string, error) {
 	return channel.ID, nil
 }
 
+func retryAfterOf(resp *http.Response) time.Duration {
+	seconds, err := strconv.ParseFloat(resp.Header.Get("Retry-After"), 64)
+	if err != nil || math.IsNaN(seconds) || seconds < 0 {
+		return dmRetryUnknown
+	}
+	return time.Duration(min(seconds, dmRetryCeiling) * float64(time.Second))
+}
+
+func sleepContext(ctx context.Context, wait time.Duration) error {
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
 func (g *Gateway) dmUser(ctx context.Context, input contracts.Input) (contracts.Result, error) {
 	userID := input.Args["user"]
 	if err := g.authorizeDM(ctx, userID); err != nil {
@@ -110,7 +164,7 @@ func (g *Gateway) dmUser(ctx context.Context, input contracts.Input) (contracts.
 	}
 	channelID, err := g.dms.OpenDM(ctx, userID)
 	if err != nil {
-		return contracts.Result{}, err
+		return contracts.Result{}, g.dmOpenFailure(err)
 	}
 	sent, err := g.Post(ctx, contracts.Conversation{ID: channelID}, input.Args["text"])
 	if err != nil {
@@ -119,55 +173,56 @@ func (g *Gateway) dmUser(ctx context.Context, input contracts.Input) (contracts.
 	return contracts.DataResult(g.msgs.say("discord.result.dm_sent", map[string]any{idArg: string(sent)})), nil
 }
 
+func (g *Gateway) dmOpenFailure(err error) error {
+	switch {
+	case errors.Is(err, errDMClosed):
+		return contracts.AccessRefused(g.msgs.say("discord.dm.closed", nil))
+	case errors.Is(err, errDMRateLimited):
+		return fmt.Errorf("%w: %s", errDMRateLimited, g.msgs.say("discord.dm.rate_limited", nil))
+	}
+	return err
+}
+
 func (g *Gateway) authorizeDM(ctx context.Context, userID string) error {
 	principal := contracts.PrincipalFrom(ctx)
 	if principal == operatorPrincipal {
+		if userID == "" {
+			return fmt.Errorf("%w: %s", errDMNoUser, g.msgs.say("discord.dm.no_user", nil))
+		}
 		return nil
 	}
 	session, isSession := strings.CutPrefix(principal, sessionPrincipal)
 	if !isSession || session == "" || userID == "" {
 		return g.refuseDM()
 	}
-	if g.openerOf(session) == userID {
+	if g.mayReceiveDM(session, userID) {
 		return nil
-	}
-	if conv, found := g.conversationOf(session); found {
-		if turn := g.turnOf(conv); turn != nil && turn.speaks(userID) {
-			return nil
-		}
 	}
 	return g.refuseDM()
 }
 
-func (g *Gateway) openerOf(session string) string {
+func (g *Gateway) mayReceiveDM(session, userID string) bool {
 	if g.slash == nil || g.slash.binds == nil {
-		return ""
+		return false
 	}
-	return g.slash.binds.Opener(session)
-}
-
-func (g *Gateway) turnOf(conv string) *turnState {
-	if g.sinks == nil {
-		return nil
-	}
-	return &g.sinks.at(conv).turn
+	return g.slash.binds.Opener(session) == userID || g.slash.binds.Participant(session, userID)
 }
 
 func (g *Gateway) refuseDM() error {
 	return contracts.AccessRefused(g.msgs.say("discord.dm.refused", nil))
 }
 
-func (g *Gateway) conversationOf(session string) (string, bool) {
-	if g.slash == nil || g.slash.ctrl == nil {
-		return "", false
+func (g *Gateway) sessionNameOf(incarnation string) string {
+	if incarnation == "" || g.slash == nil || g.slash.ctrl == nil {
+		return ""
 	}
 	sessions := g.slash.ctrl.Sessions()
 	for index := range sessions {
-		if sessions[index].Name == session && sessions[index].ChannelID != "" {
-			return sessions[index].ChannelID, true
+		if sessions[index].Incarnation == incarnation {
+			return sessions[index].Name
 		}
 	}
-	return "", false
+	return ""
 }
 
 func (g *Gateway) silenceTurn(ctx context.Context, _ contracts.Input) (contracts.Result, error) {
@@ -175,11 +230,9 @@ func (g *Gateway) silenceTurn(ctx context.Context, _ contracts.Input) (contracts
 	if !isSession || session == "" {
 		return contracts.Result{}, g.refuseDM()
 	}
-	conv, found := g.conversationOf(session)
-	turn := g.turnOf(conv)
-	if !found || turn == nil {
-		return contracts.Result{}, errDMNoConv
+	if g.sinks == nil {
+		return contracts.Result{}, errQuietUnwired
 	}
-	turn.silence()
+	g.sinks.turns.silence(session)
 	return contracts.DataResult(g.msgs.say("discord.result.turn_quiet", nil)), nil
 }
