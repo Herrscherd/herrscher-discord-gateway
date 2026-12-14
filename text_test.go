@@ -115,6 +115,7 @@ func declaredMessages() map[string][]string {
 		"discord.command.embed":                                {},
 		"discord.undelivered":                                  {},
 		"discord.project.none":                                 {},
+		"discord.project.unavailable":                          {},
 		"discord.project.ask":                                  {},
 		"discord.project.ask_capped":                           {"Count", "Question", "Shown"},
 		"discord.project.menu_failed":                          {},

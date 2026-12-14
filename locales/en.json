@@ -540,7 +540,7 @@
   {
     "id": "discord.setting.agent",
     "description": "Help of the agent setting",
-    "other": "persona each session opened by this gateway runs under, which sets its tools (required by /mode ambient)"
+    "other": "persona each session opened by this gateway runs under, which sets its tools (required by the ambient mode)"
   },
   {
     "id": "discord.setting.verbosity",
@@ -1312,6 +1312,11 @@
     "description": "Fallback pause notice, for a budget reason the gateway does not know",
     "other": "the session is paused: a budget cap is reached, raise it to resume",
     "id": "discord.pause.unknown"
+  },
+  {
+    "id": "discord.project.unavailable",
+    "description": "The host could not list its projects",
+    "other": "I cannot reach the host to list its projects, try again in a moment"
   },
   {
     "id": "discord.project.none",

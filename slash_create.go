@@ -104,8 +104,12 @@ func (s *slash) autoProjects(ctx context.Context, typed string) []dctl.Autocompl
 }
 
 func listProjects(ctx context.Context, ctrl contracts.SessionControl, log *slog.Logger) []contracts.ProjectInfo {
-	projects, _ := listJSON[[]contracts.ProjectInfo](ctx, ctrl, log, []string{projectCommand, listVerb, jsonFlag})
+	projects, _ := tryListProjects(ctx, ctrl, log)
 	return projects
+}
+
+func tryListProjects(ctx context.Context, ctrl contracts.SessionControl, log *slog.Logger) ([]contracts.ProjectInfo, bool) {
+	return listJSON[[]contracts.ProjectInfo](ctx, ctrl, log, []string{projectCommand, listVerb, jsonFlag})
 }
 
 func listJSON[T any](ctx context.Context, ctrl contracts.SessionControl, log *slog.Logger, args []string) (T, bool) {

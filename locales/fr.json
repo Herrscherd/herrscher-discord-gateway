@@ -541,7 +541,7 @@
   {
     "id": "discord.setting.agent",
     "description": "Help of the agent setting",
-    "other": "persona sous laquelle tourne chaque session ouverte par cette passerelle, ce qui fixe ses outils (requis par /mode ambient)"
+    "other": "persona sous laquelle tourne chaque session ouverte par cette passerelle, ce qui fixe ses outils (requis par le mode ambient)"
   },
   {
     "id": "discord.setting.verbosity",
@@ -1313,6 +1313,11 @@
     "description": "Notice de pause de repli, pour un motif de budget que la passerelle ne connaît pas",
     "other": "la session est en pause : un plafond de budget est atteint, relevez-le pour reprendre",
     "id": "discord.pause.unknown"
+  },
+  {
+    "id": "discord.project.unavailable",
+    "description": "L'hôte n'a pas pu lister ses projets",
+    "other": "je n'arrive pas à joindre l'hôte pour lister ses projets, réessayez dans un instant"
   },
   {
     "id": "discord.project.none",

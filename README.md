@@ -123,7 +123,8 @@ and a message that clears all three becomes a turn.
 
 **1. The mode of the room.** Each channel is in one of four modes, stored in
 `discord-router.json`. `/mode` is retired: no host verb replaces it, so a mode is set
-by editing that file, never from Discord:
+by editing that file while the daemon is stopped (the daemon rewrites it on every
+change), never from Discord:
 
 | Mode | What the room does |
 |------|--------------------|

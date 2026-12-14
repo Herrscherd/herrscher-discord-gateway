@@ -221,7 +221,12 @@ func (r *router) ask(ctx context.Context, ctrl contracts.SessionControl, msg mes
 }
 
 func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, place func() job) {
-	projects := listProjects(ctx, ctrl, r.log)
+	projects, listed := tryListProjects(ctx, ctrl, r.log)
+	if !listed {
+		r.log.Warn("project lookup failed", "channel", msg.ChannelID)
+		r.post(ctx, msg.ChannelID, r.textsIn(msg.ChannelID).say("discord.project.unavailable", nil))
+		return
+	}
 	if len(projects) == 0 {
 		r.post(ctx, msg.ChannelID, r.textsIn(msg.ChannelID).say("discord.project.none", nil))
 		return

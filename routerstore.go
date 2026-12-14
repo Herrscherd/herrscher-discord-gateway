@@ -254,12 +254,6 @@ func (s *bindStore) Unbind(channel string) error {
 	})
 }
 
-func (s *bindStore) UnbindAll(conv string) error {
-	return s.persist(func() {
-		s.dropSlotsLocked(func(slot string) bool { return convOfSlot(slot) == conv })
-	})
-}
-
 type salonLink struct {
 	session string
 	conv    string

@@ -241,7 +241,7 @@ func TestAPendingChannelsAgentDoesNotHoldTheHouseFromAMentionInItsChannel(t *tes
 
 	r.onMessage(context.Background(), guildPing("u1", "<@app1> what changed", true))
 
-	if len(ctrl.created) != 1 || ctrl.created[0].Agent != "" {
+	if len(ctrl.created) != 1 || ctrl.created[0].Agent != "persona" {
 		t.Fatalf("created = %+v, want the house to answer its own mention in c1 while bob resolves", ctrl.created)
 	}
 }
@@ -255,7 +255,7 @@ func TestAPendingNeverAgentDoesNotHoldTheHouseBack(t *testing.T) {
 
 	r.onMessage(context.Background(), guildPing("u1", "@bob hi", false))
 
-	if len(ctrl.created) != 1 || ctrl.created[0].Agent != "" {
+	if len(ctrl.created) != 1 || ctrl.created[0].Agent != "persona" {
 		t.Fatalf("created = %+v, want the house to answer in ambient mode: a never agent that resolves keeps no silence on the house", ctrl.created)
 	}
 }
