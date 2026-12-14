@@ -217,11 +217,11 @@ func (r *router) hydrate(ctx context.Context, msg messageCreate, conv string) me
 }
 
 func (r *router) ask(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate) {
-	r.askPlaced(ctx, ctrl, msg, func() job { return r.place(ctx, msg) })
+	r.askPlaced(ctx, ctrl, msg, r.repoParentOf(msg.ChannelID), func() job { return r.place(ctx, msg) })
 }
 
-func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, place func() job) {
-	if known := r.binds.Repo(r.repoParentOf(msg.ChannelID)); known != "" {
+func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, repoParent string, place func() job) {
+	if known := r.binds.Repo(repoParent); known != "" {
 		task := place()
 		r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
 		r.bindOrFail(ctx, ctrl, task, known, msg)
