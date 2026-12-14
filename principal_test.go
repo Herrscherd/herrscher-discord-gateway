@@ -58,6 +58,7 @@ func TestAMessageNamesItsAuthorToTheCoreWhenItOpensASession(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
 	r.acl.users = idSet{"u7": true}
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	m := ownerPing("le bug d'auth de herrscher, tu vois ?")
 	m.Author = dctl.Author{ID: "u7", Username: "leo"}
 

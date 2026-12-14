@@ -227,6 +227,7 @@ func TestAckResolvesToAFailureWhenTheSessionCannotBeCreated(t *testing.T) {
 	r, ctrl, _, f := newTestRouterRendering(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
 	ctrl.createErr = errors.New("no home set")
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 
 	r.onMessage(context.Background(), ownerPing("répare le login sur herrscher"))
 
@@ -365,24 +366,17 @@ func TestChoicePickResolvesTheChannelToItsSession(t *testing.T) {
 	}
 }
 
-func TestNamedRepoSkipsTheMenu(t *testing.T) {
+func TestNamedRepoDoesNotSkipTheMenu(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}, {Name: "Herrscherd/dctl"}}
 
 	r.onMessage(context.Background(), ownerPing("le bug d'auth de herrscher, tu vois ?"))
 
-	if len(c.menus) != 0 {
-		t.Fatalf("menus = %+v, want none, the ping already said which repo", c.menus)
+	if len(c.menus) != 1 {
+		t.Fatalf("menus = %+v, want the project menu: a message no longer picks its project by name", c.menus)
 	}
-	if len(ctrl.created) != 1 || ctrl.created[0].Project != "herrscher" {
-		t.Fatalf("created = %+v, want a session on herrscher", ctrl.created)
-	}
-	got := ctrl.submitted[ctrl.created[0].Name]
-	if len(got) != 1 || !strings.Contains(got[0].Text, "le bug d'auth") {
-		t.Fatalf("submitted = %+v, want the ping run straight away", got)
-	}
-	if r.binds.Session("c1") != ctrl.created[0].Name {
-		t.Fatal("the channel was not bound to the session it created")
+	if len(ctrl.created) != 0 {
+		t.Fatalf("created = %+v, want no session before a project is picked", ctrl.created)
 	}
 }
 

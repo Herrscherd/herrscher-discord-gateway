@@ -281,6 +281,7 @@ func TestASupportChannelOpensAThreadPerPing(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
 	r.onMessage(context.Background(), supportPing("m2", "et herrscher plante au boot"))
 
@@ -300,18 +301,19 @@ func TestASupportChannelOpensAThreadPerPing(t *testing.T) {
 	}
 }
 
-func TestTheSupportRepoIsAskedOnceForTheRoom(t *testing.T) {
+func TestTheSupportRoomUsesItsBoundProject(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
 	if err := r.binds.SetMode("c1", supportMode); err != nil {
 		t.Fatal(err)
 	}
 
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
 	r.onMessage(context.Background(), supportPing("m2", "ça plante au boot"))
 
 	if len(c.menus) != 0 {
-		t.Fatalf("menus = %+v, want the named repo to answer for the room", c.menus)
+		t.Fatalf("menus = %+v, want the bound project to answer for the room", c.menus)
 	}
 	if len(ctrl.created) != 2 || ctrl.created[1].Project != "herrscher" {
 		t.Fatalf("created = %+v, want the second ticket on the repo the first one settled", ctrl.created)
@@ -370,6 +372,7 @@ func TestASupportThreadInheritsTheChannelRenderLevel(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
 
 	if got := r.binds.Level(ctrl.created[0].ChannelID); got != levelSilent {
