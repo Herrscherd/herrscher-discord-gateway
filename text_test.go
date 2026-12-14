@@ -134,6 +134,7 @@ func declaredMessages() map[string][]string {
 		"discord.thread.public_denied":                         {},
 		"discord.thread.private_opened":                        {"Channel"},
 		"discord.thread.private_denied":                        {},
+		"discord.thread.untitled":                              {},
 		"discord.stop.none":                                    {},
 		"discord.stop.done":                                    {},
 		"discord.store.unavailable":                            {},

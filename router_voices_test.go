@@ -24,6 +24,7 @@ func newVoiceRouter(t *testing.T, voices []contracts.AgentVoice, bots *voiceBots
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	cfg := routerConfig{
 		appID:           "app1",
+		agent:           "persona",
 		voices:          bots,
 		contextMessages: 0,
 		access:          accessSettings{users: newIDSet("*")},

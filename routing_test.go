@@ -17,6 +17,7 @@ func newGuildRouter(t *testing.T, tune func(*routerConfig)) (*router, *fakeCtrl)
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	cfg := routerConfig{
 		appID:           "app1",
+		agent:           "persona",
 		contextMessages: 0,
 		access:          accessSettings{users: newIDSet("*")},
 		address:         defaultAddress("app1"),
