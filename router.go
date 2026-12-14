@@ -208,20 +208,17 @@ func (r *router) ask(ctx context.Context, ctrl contracts.SessionControl, msg mes
 }
 
 func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, place func() job) {
-	repos, err := ctrl.Repos(ctx)
-	if err != nil {
-		r.log.Warn("list repos failed", "err", err)
-	}
-	if len(repos) == 0 {
-		r.post(ctx, msg.ChannelID, r.textsIn(msg.ChannelID).say("discord.repo.none", nil))
+	projects := listProjects(ctx, ctrl, r.log)
+	if len(projects) == 0 {
+		r.post(ctx, msg.ChannelID, r.textsIn(msg.ChannelID).say("discord.project.none", nil))
 		return
 	}
 	task := place()
 	r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
-	if r.bindKnownRepo(ctx, ctrl, task, msg, repos) {
+	if r.bindKnownRepo(ctx, ctrl, task, msg) {
 		return
 	}
-	r.askRepo(ctx, task, msg, repos)
+	r.askProject(ctx, task, msg, projects)
 }
 
 func (r *router) noteSaveFailure(ctx context.Context, conv string, err error) {
@@ -270,9 +267,6 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		if err := r.binds.SetRepo(task.parent, value); err != nil {
 			r.noteSaveFailure(ctx, task.conv, err)
 		}
-	}
-	if err := r.binds.SetLastRepo(value); err != nil {
-		r.noteSaveFailure(ctx, task.conv, err)
 	}
 	if buffered {
 		asAuthor := messagePrincipal(ctx, msg)

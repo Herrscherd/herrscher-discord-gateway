@@ -87,15 +87,6 @@ func TestValStr(t *testing.T) {
 	}
 }
 
-func TestListUsers(t *testing.T) {
-	if got := listUsers(testMessages(), "allowlist", nil); got != "allowlist: empty (everyone is allowed)" {
-		t.Fatalf("empty list = %q", got)
-	}
-	if got := listUsers(testMessages(), "allowlist", []string{"a", "b"}); got != "allowlist: <@a>, <@b>" {
-		t.Fatalf("list = %q", got)
-	}
-}
-
 func testAllowStore(t *testing.T) *allowStore {
 	t.Helper()
 	return newAllowStore(filepath.Join(t.TempDir(), "allow.json"), testLog())
@@ -159,10 +150,7 @@ func TestUnknownComponentIsDropped(t *testing.T) {
 }
 
 func TestAllowGateReadsTheCallerInDMsToo(t *testing.T) {
-	allow := newAllowStore(filepath.Join(t.TempDir(), "allow.json"), testLog())
-	if err := allow.AddGlobal("owner1"); err != nil {
-		t.Fatal(err)
-	}
+	allow := &allowStore{Global: []string{"owner1"}}
 	s := &slash{log: testLog(), msgs: testMessages(), allow: allow}
 	if !s.gate(context.Background(), dctl.Interaction{User: dctl.Author{ID: "owner1"}}) {
 		t.Fatal("the owner was denied in a DM")
@@ -238,54 +226,6 @@ func TestReadIsSuppressedForPushDrivenChannels(t *testing.T) {
 	}
 }
 
-func TestSupportModeUnbindsTheChannel(t *testing.T) {
-	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
-	s := &slash{log: testLog(), msgs: testMessages(), binds: binds}
-	if err := binds.Bind("c1", "ch-c1"); err != nil {
-		t.Fatal(err)
-	}
-
-	if got := s.setMode(testMessages(), "c1", supportMode); !strings.Contains(got, "support") {
-		t.Fatalf("setMode = %q, want the mode confirmed", got)
-	}
-	if got := binds.Mode("c1"); got != supportMode {
-		t.Fatalf("mode(c1) = %q, want %q", got, supportMode)
-	}
-	if got := binds.Session("c1"); got != "" {
-		t.Fatalf("session(c1) = %q, want the old binding dropped", got)
-	}
-	if got := binds.Mode("c2"); got != "" {
-		t.Fatalf("mode(c2) = %q, one room's mode changed another", got)
-	}
-}
-
-func TestNormalModeTakesTheChannelBackOut(t *testing.T) {
-	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
-	s := &slash{log: testLog(), msgs: testMessages(), binds: binds}
-	if got := s.setMode(testMessages(), "c1", supportMode); got == "" {
-		t.Fatal("setMode said nothing")
-	}
-
-	if got := s.setMode(testMessages(), "c1", normalMode); !strings.Contains(got, "normal") {
-		t.Fatalf("setMode = %q, want the mode confirmed", got)
-	}
-	if got := binds.Mode("c1"); got != "" {
-		t.Fatalf("mode(c1) = %q, want nothing stored", got)
-	}
-}
-
-func TestAnUnknownModeIsRefused(t *testing.T) {
-	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
-	s := &slash{log: testLog(), msgs: testMessages(), binds: binds}
-
-	if got := s.setMode(testMessages(), "c1", "helpdesk"); !strings.Contains(got, "unknown") {
-		t.Fatalf("setMode = %q, want it refused", got)
-	}
-	if got := binds.Mode("c1"); got != "" {
-		t.Fatalf("mode(c1) = %q, want nothing stored", got)
-	}
-}
-
 func TestASyncThatIsRateLimitedIsRetried(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		backoff := []time.Duration{time.Minute, time.Minute, time.Minute}
@@ -357,10 +297,7 @@ func TestComponentClicksAreGatedByTheAllowList(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r, ctrl, _ := newTestRouter(t)
 			ctrl.live["ch-c1"] = true
-			allow := testAllowStore(t)
-			if err := allow.AddGlobal(tc.allowed); err != nil {
-				t.Fatal(err)
-			}
+			allow := &allowStore{Global: []string{tc.allowed}}
 			ack := &fakeAcker{}
 			s := &slash{log: testLog(), msgs: testMessages(), router: r, comp: ack, allow: allow}
 
@@ -417,6 +354,49 @@ func TestRunShowsWhatTheDispatchReturned(t *testing.T) {
 			ctrl.dispatched = tc.result
 			if got := s.run(context.Background(), testMessages(), []string{"x"}); got != tc.want {
 				t.Fatalf("run = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestArgsOfMapsEverySessionCreateSpelling(t *testing.T) {
+	project := dctl.InteractionOption{Name: "project", Type: 3, Value: "herrscher"}
+	cases := []struct {
+		name string
+		data dctl.InteractionData
+		want []string
+	}{
+		{
+			name: "new is the host's create",
+			data: dctl.InteractionData{Name: "session", Options: []dctl.InteractionOption{{
+				Name: "new", Type: 1, Options: []dctl.InteractionOption{project},
+			}}},
+			want: []string{"session", "create", "--project", "herrscher"},
+		},
+		{
+			name: "create is passed through",
+			data: dctl.InteractionData{Name: "session", Options: []dctl.InteractionOption{{
+				Name: "create", Type: 1, Options: []dctl.InteractionOption{project},
+			}}},
+			want: []string{"session", "create", "--project", "herrscher"},
+		},
+		{
+			name: "role map add keeps its group",
+			data: dctl.InteractionData{Name: "role", Options: []dctl.InteractionOption{{
+				Name: "map", Type: 2, Options: []dctl.InteractionOption{{
+					Name: "add", Type: 1, Options: []dctl.InteractionOption{
+						{Name: "group", Type: 3, Value: "g1"},
+						{Name: "role", Type: 3, Value: "admin"},
+					},
+				}},
+			}}},
+			want: []string{"role", "map", "add", "--group", "g1", "--role", "admin"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := argsOf(tc.data); !slices.Equal(got, tc.want) {
+				t.Fatalf("argsOf = %v, want %v", got, tc.want)
 			}
 		})
 	}

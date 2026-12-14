@@ -21,10 +21,8 @@ func slashCommandBuilders(lab labelSet) []*dctl.Command {
 		commandSet(lab),
 		commandSession(lab),
 		commandService(lab),
-		commandAllow(lab),
 		commandStop(lab),
 		commandVerbosity(lab),
-		commandMode(lab),
 	}
 }
 
@@ -247,14 +245,12 @@ func (tr *recordingTransport) replies() []string {
 
 func interactionSlash(t *testing.T, tr *recordingTransport) *slash {
 	t.Helper()
-	client := dctl.New("t", "chan",
+	client := dctl.New(
+		"t", "chan",
 		dctl.WithHTTPClient(&http.Client{Transport: tr}),
 		dctl.WithGlobalCommands(),
 	)
-	allow := newAllowStore(filepath.Join(t.TempDir(), "allow.json"), testLog())
-	if err := allow.AddGlobal("u1"); err != nil {
-		t.Fatal(err)
-	}
+	allow := &allowStore{Global: []string{"u1"}}
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	return newSlash(client.Interactions(), nil, noGatewaySocket, "t", allow, binds, testMessages(), testLog())
 }
@@ -285,16 +281,6 @@ func requireReplies(t *testing.T, tr *recordingTransport, want ...string) {
 	if got := tr.replies(); !slices.Equal(got, want) {
 		t.Fatalf("replies = %q, want %q", got, want)
 	}
-}
-
-func TestFrenchModeInteractionGetsAFrenchEphemeralReply(t *testing.T) {
-	tr := &recordingTransport{}
-	s := interactionSlash(t, tr)
-	ix := frenchInteraction(dctl.InteractionOption{Name: "mode", Type: 3, Value: "off"})
-	if _, err := s.handleMode(context.Background(), ix); err != nil {
-		t.Fatal(err)
-	}
-	requireReplies(t, tr, frenchReply(t, "discord.mode.off"))
 }
 
 func TestFrenchStopInteractionGetsAFrenchEphemeralReply(t *testing.T) {

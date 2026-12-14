@@ -77,13 +77,13 @@ func TestEphemeralRepliesInASessionChannelFollowTheInteractionLocale(t *testing.
 	r, ctrl, _ := boundRouter(t)
 	sessionLanguageOf(ctrl, "c1", i18n.English)
 	s.router, s.ctrl = r, ctrl
-	ix := frenchInteraction(dctl.InteractionOption{Name: "mode", Type: 3, Value: "off"})
+	ix := frenchInteraction()
 	ix.ChannelID = "c1"
 
-	if _, err := s.handleMode(context.Background(), ix); err != nil {
+	if _, err := s.handleStop(context.Background(), ix); err != nil {
 		t.Fatal(err)
 	}
-	requireReplies(t, tr, frenchReply(t, "discord.mode.off"))
+	requireReplies(t, tr, frenchReply(t, "discord.stop.none"))
 }
 
 func TestNotifyRendersInTheSessionLanguage(t *testing.T) {

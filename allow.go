@@ -14,17 +14,14 @@ import (
 var errStoreLocked = errors.New("the state file cannot be read, so it is kept untouched and changes are refused")
 
 type allowStore struct {
-	mu      sync.Mutex
-	writeMu sync.Mutex
-	path    string
-	locked  error
-	write   func(path string, data []byte) error
+	mu     sync.Mutex
+	locked error
 
 	Global []string `json:"global"`
 }
 
 func newAllowStore(path string, log *slog.Logger) *allowStore {
-	store := &allowStore{path: path, write: writeAtomic}
+	store := &allowStore{}
 	if err := loadStoreFile(path, store); err != nil {
 		store.Global = nil
 		store.locked = fmt.Errorf("%w: %w", errStoreLocked, err)
@@ -42,23 +39,6 @@ func loadStoreFile(path string, dst any) error {
 		return err
 	}
 	return json.Unmarshal(data, dst)
-}
-
-func (s *allowStore) persist(mutate func()) error {
-	s.writeMu.Lock()
-	defer s.writeMu.Unlock()
-	s.mu.Lock()
-	if s.locked != nil {
-		s.mu.Unlock()
-		return s.locked
-	}
-	mutate()
-	data, err := json.MarshalIndent(s, "", "  ")
-	s.mu.Unlock()
-	if err != nil {
-		return err
-	}
-	return s.write(s.path, data)
 }
 
 func writeAtomic(path string, data []byte) error {
@@ -106,26 +86,6 @@ func (s *allowStore) Allowed(user string) bool {
 	return contains(s.Global, user)
 }
 
-func (s *allowStore) AddGlobal(user string) error {
-	return s.persist(func() {
-		if !contains(s.Global, user) {
-			s.Global = append(s.Global, user)
-		}
-	})
-}
-
-func (s *allowStore) RemoveGlobal(user string) error {
-	return s.persist(func() {
-		s.Global = remove(s.Global, user)
-	})
-}
-
-func (s *allowStore) ListGlobal() []string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return append([]string(nil), s.Global...)
-}
-
 func contains(xs []string, item string) bool {
 	for _, v := range xs {
 		if v == item {
@@ -133,14 +93,4 @@ func contains(xs []string, item string) bool {
 		}
 	}
 	return false
-}
-
-func remove(items []string, item string) []string {
-	out := items[:0:0]
-	for _, value := range items {
-		if value != item {
-			out = append(out, value)
-		}
-	}
-	return out
 }

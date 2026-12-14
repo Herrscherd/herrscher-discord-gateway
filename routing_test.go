@@ -43,7 +43,6 @@ func guildPing(author, text string, mention bool) messageCreate {
 
 func TestTwoPeopleInAChannelGetTwoSessions(t *testing.T) {
 	r, ctrl := newGuildRouter(t, nil)
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 
 	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
 	r.onMessage(context.Background(), guildPing("u2", "and the signup one", true))
@@ -63,7 +62,6 @@ func TestTwoPeopleInAChannelGetTwoSessions(t *testing.T) {
 
 func TestOnePersonKeepsOneSessionAcrossTurns(t *testing.T) {
 	r, ctrl := newGuildRouter(t, nil)
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 
 	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
 	r.onMessage(context.Background(), guildPing("u1", "now the tests", true))
@@ -78,7 +76,6 @@ func TestOnePersonKeepsOneSessionAcrossTurns(t *testing.T) {
 
 func TestASharedChannelPutsEveryoneInOneSession(t *testing.T) {
 	r, ctrl := newGuildRouter(t, func(c *routerConfig) { c.scope.groupPerUser = false })
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 
 	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
 	r.onMessage(context.Background(), guildPing("u2", "and the signup one", true))
@@ -102,7 +99,6 @@ func TestASharedChannelPutsEveryoneInOneSession(t *testing.T) {
 
 func TestAmbientModeAnswersWithoutBeingMentioned(t *testing.T) {
 	r, ctrl := newGuildRouter(t, nil)
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 	requireNoError(t, r.binds.SetMode("c1", ambientMode))
 
 	r.onMessage(context.Background(), guildPing("u1", "quelqu'un sait pourquoi le build casse ?", false))
@@ -114,7 +110,6 @@ func TestAmbientModeAnswersWithoutBeingMentioned(t *testing.T) {
 
 func TestANormalChannelIgnoresWhatIsNotAddressedToIt(t *testing.T) {
 	r, ctrl := newGuildRouter(t, nil)
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 
 	r.onMessage(context.Background(), guildPing("u1", "quelqu'un sait pourquoi le build casse ?", false))
 
@@ -125,7 +120,6 @@ func TestANormalChannelIgnoresWhatIsNotAddressedToIt(t *testing.T) {
 
 func TestOffModeIgnoresEvenAMention(t *testing.T) {
 	r, ctrl := newGuildRouter(t, nil)
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 	requireNoError(t, r.binds.SetMode("c1", offMode))
 
 	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
@@ -137,7 +131,6 @@ func TestOffModeIgnoresEvenAMention(t *testing.T) {
 
 func TestAnUnauthorizedMentionIsIgnored(t *testing.T) {
 	r, ctrl := newGuildRouter(t, func(c *routerConfig) { c.access.users = newIDSet("u9") })
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 
 	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
 
@@ -148,7 +141,6 @@ func TestAnUnauthorizedMentionIsIgnored(t *testing.T) {
 
 func TestTheConfiguredPersonaRunsEverySessionItOpens(t *testing.T) {
 	r, ctrl := newGuildRouter(t, func(c *routerConfig) { c.agent = "greeter" })
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 
 	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
 
@@ -159,7 +151,6 @@ func TestTheConfiguredPersonaRunsEverySessionItOpens(t *testing.T) {
 
 func TestDeletingAChannelClosesEveryonesSession(t *testing.T) {
 	r, ctrl := newGuildRouter(t, nil)
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
 	r.onMessage(context.Background(), guildPing("u2", "and the signup one", true))
 
@@ -175,7 +166,6 @@ func TestDeletingAChannelClosesEveryonesSession(t *testing.T) {
 
 func TestChoicePickGoesToTheSessionOfWhoeverClicked(t *testing.T) {
 	r, ctrl := newGuildRouter(t, nil)
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
 	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
 	r.onMessage(context.Background(), guildPing("u2", "and the signup one", true))
 	for _, si := range ctrl.Sessions() {
@@ -209,23 +199,6 @@ func TestRepoMenuOnlyAnswersTheOneWhoAsked(t *testing.T) {
 	}
 	if len(ctrl.created) != 1 {
 		t.Fatalf("created = %+v, want the asker's click to open the session", ctrl.created)
-	}
-}
-
-func TestSwitchingModeUnbindsEveryoneInTheRoom(t *testing.T) {
-	r, ctrl := newGuildRouter(t, nil)
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
-	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
-	r.onMessage(context.Background(), guildPing("u2", "and the signup one", true))
-	if got := r.binds.SessionsIn("c1"); len(got) != 2 {
-		t.Fatalf("SessionsIn = %v, want one per participant", got)
-	}
-
-	s := &slash{log: testLog(), msgs: testMessages(), binds: r.binds, router: r, ctrl: ctrl}
-	s.setMode(testMessages(), "c1", supportMode)
-
-	if got := r.binds.SessionsIn("c1"); len(got) != 0 {
-		t.Fatalf("SessionsIn = %v, want the room unbound so the new mode routes fresh", got)
 	}
 }
 

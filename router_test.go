@@ -2,6 +2,7 @@ package discord
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -43,6 +44,9 @@ func newFakeCtrl() *fakeCtrl {
 }
 
 func (f *fakeCtrl) Dispatch(ctx context.Context, args []string) (contracts.Result, error) {
+	if isProjectList(args) {
+		return contracts.DataResult(f.projectsJSON()), nil
+	}
 	if pick, isPick := pickOperands(args); isPick {
 		f.principals = append(f.principals, contracts.PrincipalFrom(ctx))
 		if !f.Pick(pick.session, pick.value) {
@@ -53,6 +57,19 @@ func (f *fakeCtrl) Dispatch(ctx context.Context, args []string) (contracts.Resul
 }
 
 var errNoPendingPick = errors.New("no choice is pending in this session")
+
+func isProjectList(args []string) bool {
+	return len(args) == 3 && args[0] == projectCommand && args[1] == listVerb && args[2] == jsonFlag
+}
+
+func (f *fakeCtrl) projectsJSON() string {
+	projects := make([]contracts.ProjectInfo, 0, len(f.repos))
+	for _, repo := range f.repos {
+		projects = append(projects, contracts.ProjectInfo{Name: repo.Name})
+	}
+	raw, _ := json.Marshal(projects)
+	return string(raw)
+}
 
 type dispatchedPick struct {
 	session string

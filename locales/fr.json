@@ -96,31 +96,6 @@
     "other": "je n'ai pas pu transmettre votre message à la session, renvoyez-le"
   },
   {
-    "id": "discord.repo.none",
-    "description": "Aucun repo connu sur lequel travailler",
-    "other": "je ne trouve aucun repo sur lequel travailler, vérifiez le workspace ou l'auth de la forge"
-  },
-  {
-    "id": "discord.repo.reused",
-    "description": "Le dernier repo auquel le salon était rattaché est repris",
-    "other": "je repars sur **{{.Repo}}**, le dernier repo sur lequel vous m'avez mis, `/session close` ici pour repartir d'ailleurs"
-  },
-  {
-    "id": "discord.repo.ask",
-    "description": "Question demandant sur quel repo travailler",
-    "other": "sur quel repo je travaille ? (je ne poserai la question qu'une fois)"
-  },
-  {
-    "id": "discord.repo.ask_capped",
-    "description": "Question sur le repo quand il y a plus de repos que le menu n'en montre",
-    "other": "{{.Question}} ({{.Count}} repos, les {{.Shown}} premiers affichés)"
-  },
-  {
-    "id": "discord.repo.menu_failed",
-    "description": "Le menu des repos n'a pas pu être posté",
-    "other": "je n'ai pas pu poster le menu des repos ici, reformulez en nommant le repo, ou vérifiez mes permissions dans ce salon"
-  },
-  {
     "id": "discord.repo.started",
     "description": "Une session a démarré sur le repo choisi",
     "other": "c'est parti sur {{.Repo}}"
@@ -216,36 +191,6 @@
     "other": "verbosité de ce salon : {{.Level}}"
   },
   {
-    "id": "discord.mode.unknown",
-    "description": "Un mode de salon que la passerelle ne connaît pas",
-    "other": "mode inconnu : {{.Mode}}"
-  },
-  {
-    "id": "discord.mode.ambient_refused",
-    "description": "Le mode ambient est refusé sans persona",
-    "other": "mode ambient refusé : il fait répondre le bot à tout le monde sans qu'on l'appelle, et rien ne borne ce qu'il peut faire tant qu'aucune persona n'est configurée. Renseignez DISCORD_AGENT puis réessayez."
-  },
-  {
-    "id": "discord.mode.support",
-    "description": "Le mode support a été posé sur un salon",
-    "other": "mode support : chaque ping ouvre son propre fil ici. Les sessions déjà liées à ce salon tournent toujours, `/session close` si vous n'en voulez plus."
-  },
-  {
-    "id": "discord.mode.ambient",
-    "description": "Le mode ambient a été posé sur un salon",
-    "other": "mode ambient : je réponds ici sans qu'on m'appelle, à qui a le droit de me faire agir. Les sessions déjà liées à ce salon tournent toujours, `/session close` si vous n'en voulez plus."
-  },
-  {
-    "id": "discord.mode.off",
-    "description": "Le mode off a été posé sur un salon",
-    "other": "mode off : je ne réponds plus rien ici, même appelé. Les sessions déjà liées à ce salon tournent toujours, `/session close` si vous n'en voulez plus."
-  },
-  {
-    "id": "discord.mode.normal",
-    "description": "Le mode normal a été posé sur un salon",
-    "other": "mode normal : il faut m'appeler ici, et chacun repart sur sa propre session"
-  },
-  {
     "id": "discord.gate.denied",
     "description": "Une personne non autorisée lance une commande slash",
     "other": "vous n'êtes pas autorisé à utiliser le bot ici"
@@ -264,31 +209,6 @@
     "id": "discord.save.unreadable",
     "description": "Un réglage a changé mais le fichier du store est illisible",
     "other": "(attention : non sauvegardé, le fichier est illisible, aucun changement ne sera retenu tant qu'il n'est pas réparé)"
-  },
-  {
-    "id": "discord.allow.global_added",
-    "description": "Une personne a été ajoutée à la liste d'autorisation globale",
-    "other": "{{.Mention}} est autorisé à utiliser le bot"
-  },
-  {
-    "id": "discord.allow.global_removed",
-    "description": "Une personne a été retirée de la liste d'autorisation globale",
-    "other": "{{.Mention}} retiré de la liste"
-  },
-  {
-    "id": "discord.allow.label_global",
-    "description": "Nomme la liste d'autorisation globale",
-    "other": "liste d'autorisation globale"
-  },
-  {
-    "id": "discord.allow.empty",
-    "description": "Une liste d'autorisation vide, donc tout le monde est autorisé",
-    "other": "{{.Label}} : vide (tout le monde est autorisé)"
-  },
-  {
-    "id": "discord.allow.list",
-    "description": "Une liste d'autorisation avec ses personnes",
-    "other": "{{.Label}} : {{.Mentions}}"
   },
   {
     "id": "discord.progress.running",
@@ -505,66 +425,6 @@
     "id": "discord.slash.verbosity.level.full",
     "description": "Texte de commande slash, base française",
     "other": "complet : aussi le texte de l'assistant"
-  },
-  {
-    "id": "discord.slash.mode",
-    "description": "Texte de commande slash, base française",
-    "other": "régler comment ce salon traite les mentions"
-  },
-  {
-    "id": "discord.slash.mode.mode",
-    "description": "Texte de commande slash, base française",
-    "other": "comment les mentions sont traitées ici"
-  },
-  {
-    "id": "discord.slash.mode.mode.normal",
-    "description": "Texte de commande slash, base française",
-    "other": "normal : le bot répond quand il est mentionné"
-  },
-  {
-    "id": "discord.slash.mode.mode.support",
-    "description": "Texte de commande slash, base française",
-    "other": "support : chaque mention ouvre son propre fil"
-  },
-  {
-    "id": "discord.slash.mode.mode.ambient",
-    "description": "Texte de commande slash, base française",
-    "other": "ambiant : le bot répond ici sans être mentionné"
-  },
-  {
-    "id": "discord.slash.mode.mode.off",
-    "description": "Texte de commande slash, base française",
-    "other": "désactivé : le bot ignore entièrement ce salon"
-  },
-  {
-    "id": "discord.slash.allow",
-    "description": "Texte de commande slash, base française",
-    "other": "gérer qui peut utiliser le bot"
-  },
-  {
-    "id": "discord.slash.allow.add",
-    "description": "Texte de commande slash, base française",
-    "other": "autoriser un utilisateur à utiliser le bot"
-  },
-  {
-    "id": "discord.slash.allow.add.user",
-    "description": "Texte de commande slash, base française",
-    "other": "utilisateur à autoriser"
-  },
-  {
-    "id": "discord.slash.allow.remove",
-    "description": "Texte de commande slash, base française",
-    "other": "retirer un utilisateur de la liste d'autorisation"
-  },
-  {
-    "id": "discord.slash.allow.remove.user",
-    "description": "Texte de commande slash, base française",
-    "other": "utilisateur à retirer"
-  },
-  {
-    "id": "discord.slash.allow.list",
-    "description": "Texte de commande slash, base française",
-    "other": "lister les utilisateurs autorisés à utiliser le bot"
   },
   {
     "id": "discord.result.posted",
@@ -1453,5 +1313,195 @@
     "description": "Notice de pause de repli, pour un motif de budget que la passerelle ne connaît pas",
     "other": "la session est en pause : un plafond de budget est atteint, relevez-le pour reprendre",
     "id": "discord.pause.unknown"
+  },
+  {
+    "id": "discord.project.none",
+    "description": "Aucun projet connu sur lequel travailler",
+    "other": "je ne trouve aucun projet sur lequel travailler, vérifiez les projets de l'hôte"
+  },
+  {
+    "id": "discord.project.ask",
+    "description": "Question demandant sur quel projet travailler",
+    "other": "sur quel projet je travaille ? (je ne poserai la question qu'une fois)"
+  },
+  {
+    "id": "discord.project.ask_capped",
+    "description": "Question sur le projet quand il y a plus de projets que le menu n'en montre",
+    "other": "{{.Question}} ({{.Count}} projets, les {{.Shown}} premiers affichés)"
+  },
+  {
+    "id": "discord.project.menu_failed",
+    "description": "Le menu des projets n'a pas pu être posté",
+    "other": "je n'ai pas pu poster le menu des projets ici, vérifiez mes permissions dans ce salon"
+  },
+  {
+    "id": "discord.slash.session.new",
+    "description": "Texte de commande slash, base française",
+    "other": "créer une session sur un projet, un hôte et un modèle"
+  },
+  {
+    "id": "discord.slash.session.switch",
+    "description": "Texte de commande slash, base française",
+    "other": "changer le moteur d'une session vers un autre vendor ou une autre commande"
+  },
+  {
+    "id": "discord.slash.session.switch.name",
+    "description": "Texte de commande slash, base française",
+    "other": "nom de la session"
+  },
+  {
+    "id": "discord.slash.session.switch.vendor",
+    "description": "Texte de commande slash, base française",
+    "other": "vendor vers lequel la session bascule"
+  },
+  {
+    "id": "discord.slash.session.switch.cmd",
+    "description": "Texte de commande slash, base française",
+    "other": "commande qui lance le nouveau moteur"
+  },
+  {
+    "id": "discord.slash.session.switch.model",
+    "description": "Texte de commande slash, base française",
+    "other": "modèle du nouveau moteur"
+  },
+  {
+    "id": "discord.slash.session.switch.handoff",
+    "description": "Texte de commande slash, base française",
+    "other": "ce que le nouveau moteur reçoit de la conversation"
+  },
+  {
+    "id": "discord.slash.session.move",
+    "description": "Texte de commande slash, base française",
+    "other": "déplacer une session vers un autre hôte"
+  },
+  {
+    "id": "discord.slash.session.move.name",
+    "description": "Texte de commande slash, base française",
+    "other": "session à déplacer"
+  },
+  {
+    "id": "discord.slash.session.move.host",
+    "description": "Texte de commande slash, base française",
+    "other": "hôte de destination"
+  },
+  {
+    "id": "discord.slash.session.move.wait",
+    "description": "Texte de commande slash, base française",
+    "other": "attendre la fin du tour en cours"
+  },
+  {
+    "id": "discord.slash.session.interrupt",
+    "description": "Texte de commande slash, base française",
+    "other": "interrompre le tour en cours d'une session"
+  },
+  {
+    "id": "discord.slash.session.interrupt.name",
+    "description": "Texte de commande slash, base française",
+    "other": "session à interrompre"
+  },
+  {
+    "id": "discord.slash.project",
+    "description": "Texte de commande slash, base française",
+    "other": "consulter les projets de l'hôte"
+  },
+  {
+    "id": "discord.slash.project.list",
+    "description": "Texte de commande slash, base française",
+    "other": "lister les projets"
+  },
+  {
+    "id": "discord.slash.project.show",
+    "description": "Texte de commande slash, base française",
+    "other": "afficher un projet et ses dépôts"
+  },
+  {
+    "id": "discord.slash.project.show.name",
+    "description": "Texte de commande slash, base française",
+    "other": "nom du projet"
+  },
+  {
+    "id": "discord.slash.role",
+    "description": "Texte de commande slash, base française",
+    "other": "consulter et modifier qui détient quel rôle"
+  },
+  {
+    "id": "discord.slash.role.list",
+    "description": "Texte de commande slash, base française",
+    "other": "lister les rôles attribuables"
+  },
+  {
+    "id": "discord.slash.role.show",
+    "description": "Texte de commande slash, base française",
+    "other": "afficher le rôle d'un principal"
+  },
+  {
+    "id": "discord.slash.role.show.principal",
+    "description": "Texte de commande slash, base française",
+    "other": "principal à consulter"
+  },
+  {
+    "id": "discord.slash.role.grant",
+    "description": "Texte de commande slash, base française",
+    "other": "accorder un rôle à un principal"
+  },
+  {
+    "id": "discord.slash.role.grant.principal",
+    "description": "Texte de commande slash, base française",
+    "other": "principal qui reçoit le rôle"
+  },
+  {
+    "id": "discord.slash.role.grant.role",
+    "description": "Texte de commande slash, base française",
+    "other": "rôle à accorder"
+  },
+  {
+    "id": "discord.slash.role.grant.label",
+    "description": "Texte de commande slash, base française",
+    "other": "libellé à noter pour cette attribution"
+  },
+  {
+    "id": "discord.slash.role.revoke",
+    "description": "Texte de commande slash, base française",
+    "other": "retirer le rôle d'un principal"
+  },
+  {
+    "id": "discord.slash.role.revoke.principal",
+    "description": "Texte de commande slash, base française",
+    "other": "principal dont le rôle est retiré"
+  },
+  {
+    "id": "discord.slash.role.map",
+    "description": "Texte de commande slash, base française",
+    "other": "associer les groupes de l'hôte à des rôles"
+  },
+  {
+    "id": "discord.slash.role.map.add",
+    "description": "Texte de commande slash, base française",
+    "other": "associer un groupe à un rôle"
+  },
+  {
+    "id": "discord.slash.role.map.add.group",
+    "description": "Texte de commande slash, base française",
+    "other": "groupe à associer"
+  },
+  {
+    "id": "discord.slash.role.map.add.role",
+    "description": "Texte de commande slash, base française",
+    "other": "rôle que reçoit le groupe"
+  },
+  {
+    "id": "discord.slash.role.map.remove",
+    "description": "Texte de commande slash, base française",
+    "other": "retirer l'association d'un groupe"
+  },
+  {
+    "id": "discord.slash.role.map.remove.group",
+    "description": "Texte de commande slash, base française",
+    "other": "groupe à dissocier"
+  },
+  {
+    "id": "discord.slash.role.map.list",
+    "description": "Texte de commande slash, base française",
+    "other": "lister les associations de groupes"
   }
 ]

@@ -23,7 +23,6 @@ type bindStore struct {
 	Parents            map[string]string `json:"parents,omitempty"`
 	Openers            map[string]string `json:"openers,omitempty"`
 	OpenerIncarnations map[string]string `json:"openerIncarnations,omitempty"`
-	Last               string            `json:"lastRepo,omitempty"`
 
 	people map[string]map[string]map[string]bool
 }
@@ -44,7 +43,6 @@ func (s *bindStore) resetMaps() {
 	s.Modes, s.Repos, s.Parents = make(map[string]string), make(map[string]string), make(map[string]string)
 	s.Openers = make(map[string]string)
 	s.OpenerIncarnations = make(map[string]string)
-	s.Last = ""
 }
 
 func (s *bindStore) ensureMaps() {
@@ -183,16 +181,6 @@ func (s *bindStore) SetOpener(session, incarnation, userID string) error {
 		s.Openers[session] = userID
 		s.OpenerIncarnations[session] = incarnation
 	})
-}
-
-func (s *bindStore) LastRepo() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.Last
-}
-
-func (s *bindStore) SetLastRepo(value string) error {
-	return s.persist(func() { s.Last = value })
 }
 
 func (s *bindStore) IsThread(channel string) bool {
