@@ -64,7 +64,7 @@ The ⏳ is a state, never a destination. Every path that marks a ping as taken
 ends either in a turn, which clears it, or in a ❌ on the same message plus one
 line saying why, in the channel the ping was written in. A failed turn swaps the
 ⏳ for a ❌ and a stopped turn swaps it for a ⏹️, so the reaction always says how
-the turn ended. A repo menu that could
+the turn ended. A project menu that could
 not be posted, a session the daemon refused to create: those used to reach only
 the daemon's stderr, leaving an hourglass that nothing would ever come back to.
 
@@ -109,7 +109,7 @@ When a session opens, the host posts a banner into its channel. `DISCORD_BANNER`
 | `full` | also the repo path, the worktree path, the branch, the command, the model and the requested base |
 | `off` | no banner and no report about the requested base |
 
-The details are not lost under `short` or `off`. A `/session create` typed in
+The details are not lost under `short` or `off`. A `/session new` typed in
 Discord answers the person who typed it, ephemerally, with the full description of
 the session, so under `short` the channel stays readable and the paths, branch,
 command and model go only to the requester. An unknown value logs a warning in the
@@ -121,23 +121,27 @@ The gateway identifies with `GUILDS`, `GUILD_MESSAGES` and `DIRECT_MESSAGES`, al
 three non-privileged. Every message it sees passes three gates, in this order,
 and a message that clears all three becomes a turn.
 
-**1. The mode of the room.** `/mode` puts one channel in one of four:
+**1. The mode of the room.** Each channel is in one of four modes, stored in
+`discord-router.json`. `/mode` is retired: no host verb replaces it, so a mode is set
+by editing that file while the daemon is stopped (the daemon rewrites it on every
+change), never from Discord:
 
 | Mode | What the room does |
 |------|--------------------|
 | `normal` (default) | one session per room, pings answered under the ordinary rule |
 | `support` | every ping opens its own private thread, so the channel stays a queue |
-| `ambient` | the bot answers without being addressed at all |
+| `ambient` | the bot answers without being addressed at all, and only when a persona (`agent`) is configured; without one the room answers nothing and the daemon logs a warning at start |
 | `off` | the bot answers nothing here, even when @mentioned |
 
 A thread the gateway opened inherits the mode of the channel it hangs off. The
 mode survives a restart, in `discord-router.json` with everything else the room
 is remembered by.
 
-`ambient` is refused unless `agent` / `DISCORD_AGENT` names a persona. A bot that
-answers everyone in a room without being called is bounded by exactly one thing:
-the persona its sessions run as, which is what carries the tool allowlist, the
-MCP servers and the approval hook. Without one, ambient is a bot with no guard.
+`ambient` answers everyone in a room without being called, and the gateway no longer
+checks for a persona before it is set, since only the file sets it. Keep an `agent` /
+`DISCORD_AGENT` persona configured whenever a room is ambient: the persona its sessions
+run as carries the tool allowlist, the MCP servers and the approval hook, and without
+one an ambient room is a bot with no guard.
 
 **2. Was it meant for the bot.** An @mention or a reply to one of its own
 messages always counts. A DM always counts. A thread the gateway opened counts
@@ -166,8 +170,9 @@ Two things these lists do not cover. `allowed_channels` and `ignored_channels`
 match a thread through the parent the gateway itself recorded, so a thread
 somebody else created under an ignored channel is not seen as belonging to it:
 Discord does not carry a parent on the message event. List such a thread by its
-own id if it matters. And `/allow` is a second entry filter at the same level, for
-the slash commands; it grants no right either.
+own id if it matters. And the allow store (`discord-allow.json`) is a second entry
+filter at the same level, for the slash commands; it grants no right either. Nothing
+in Discord edits it: `/allow` is gone, and the store is read from its file.
 
 ## One session per person, or one per room
 
@@ -196,12 +201,11 @@ agent sees the whole conversation.
 The first ping in an unknown channel is acked with ⏳ right away, since it may be
 answered by a question rather than by a turn. That ping decides two things.
 
-**Which repo.** Name it in the message ("le bug d'auth de *herrscher*", by bare
-name or as `owner/repo`) and the work starts immediately. Name none or two, and a
-select menu asks, once, and only the first time ever. After that the last repo you
-picked carries over to the next room, named out loud when it does, so a wrong
-carry-over is visible immediately (`/session close` starts over). A repo that has
-since disappeared brings the menu back rather than binding blind.
+**Which project.** A room that already has a project keeps it. A room without one
+gets a select menu listing the projects the host knows (`project list`), asked once
+per room. The message is not matched against project names, and nothing carries over
+from the last project picked elsewhere, so a new room always asks. `/session close`
+starts a room over.
 
 **Where.** Ask for a thread ("dans un fil", "ouvre un thread", "en privé") and the
 job gets a **private** thread: `invitable: false`, with you added as its only
@@ -412,14 +416,18 @@ rather than guesses when it cannot read the message back.
 
 ## The slash surface
 
-`/set`, `/session`, `/service`, `/allow`, `/stop`, `/mode` and `/verbosity` are registered
+`/set`, `/session`, `/service`, `/project`, `/role`, `/stop` and `/verbosity` are registered
 **globally**, on the application rather than on a server, so the bot carries its
 commands into every server it is invited to and no server has to be named in
 config. Discord takes up to an hour to propagate a change to a global command.
 
 Commands the core owns become neutral argv through `SessionControl.Dispatch`.
-`/allow` mutates a plugin-local store the core never sees (`discord-allow.json`,
-mode 0600, under `DCTL_STATE_DIR`). `/session allow` is gone: who may write in a
+`/project` and `/role` map to the host's `project` and `role` verbs, which decide what
+the caller may do. `project create`, `repo add` and `repo remove` are not exposed: projects and
+their repos are managed from herrscher. `/session new`, `switch`, `move` and `interrupt` map to the host's
+`session create`, `switch`, `move` and `interrupt`. The allow store (`discord-allow.json`,
+mode 0600, under `DCTL_STATE_DIR`) is a plugin-local file the core never sees: it is
+read when the gateway starts, and no command writes it. `/session allow` is gone: who may write in a
 session is decided by the host, from the persons, roles and connection shares it
 knows (see [Who is asking](#who-is-asking)).
 
@@ -439,10 +447,10 @@ conversation, so the next message picks up where it left off. Without it the onl
 way out of a turn gone wrong is `/session close`, which also throws away the
 worktree and everything in it.
 
-### `/session create` options
+### `/session new` options
 
-`/session create` takes a name and, optionally, a backend, a project and a clone
-target. Four more options choose where and how the session runs. An option left
+`/session new` takes a name and, optionally, a backend,
+a project and a clone target. Four more options choose where and how the session runs. An option left
 out adds nothing, so the host picks its default, as it does for a session
 started from the terminal.
 
@@ -455,8 +463,20 @@ started from the terminal.
   field is free text and the daemon refuses a level the model does not offer.
 
 The gateway passes them on as `--host`, `--model`, `--account` and `--effort`,
-the flags `session create` takes in the terminal. The repo menu that binds a
+the flags `session create` takes in the terminal. The project menu that binds a
 channel starts its session with none of them.
+
+`/session switch` changes the backend of a session (vendor and command), `/session move`
+sends it to another host, and `/session interrupt` stops its running turn and keeps the
+conversation, as `/stop` does. Their session and host choices come from the daemon.
+
+### `/project` and `/role`
+
+`/project list` and `/project show` read the projects the host knows. `/role` lists and
+shows the roles of a principal, grants and revokes them, and maintains the role mappings
+of a group with `/role map add`, `/role map remove` and `/role map list`. Every change is
+the host's decision: a caller without the right gets the host's refusal, spelled out in
+the reply.
 
 ## Who is asking
 
@@ -466,14 +486,14 @@ the only side that knows, and the daemon decides what that name may run.
 
 A message sent into a bound session is checked the same way: the daemon sees the
 author as the principal of the send and may refuse it, also when the message
-waited for a repo menu and is replayed after the pick. A refusal is said in the
+waited for the project menu and is replayed after the pick. A refusal is said in the
 channel with the daemon's reason, the binding stays, and the message is not
 noted as delivered. A failure the daemon does not explain is logged and the
 channel only reads that the message did not pass. A refusal of a bot's message
 is logged and never posted, so two bots cannot answer each other's refusals; the
 daemon checks a bot let in by the access settings like any other author. A
 session whose name the daemon no longer knows is the only case that forgets the
-binding and asks for the repo again.
+binding: the next message starts a new session on the room's project, without asking again.
 
 The two answers stay separate on purpose. The access lists and the allow store say
 who may talk to this gateway at all, and grant nothing. The role says what the
@@ -502,7 +522,7 @@ name the others before they find out.
 herrscher role grant discord:1234 operator --label leo
 ```
 
-The id is Discord's own, the same one `/allow add` takes. A refusal spells the
+The id is Discord's own, the same one `/role grant` takes. A refusal spells the
 principal out, so you can copy it back rather than look it up.
 
 The session's own rights come from the host, not from this gateway: the gateway
@@ -514,7 +534,7 @@ decides what that person may do.
 The gateway writes its own texts in the language of the conversation they concern:
 `Notify` renders a notice in the language of the session bound to its channel when
 that session has one, and otherwise in the language the host passes with it. Texts
-that no notice carries (the repo menus, the prompts of a ping) use the operator's language, read from `HERRSCHER_LANG` when the gateway starts: `fr` for
+that no notice carries (the project menus, the prompts of a ping) use the operator's language, read from `HERRSCHER_LANG` when the gateway starts: `fr` for
 French, `en` for English. When `HERRSCHER_LANG` is absent the texts are in English.
 A value the gateway does not support, such as `de`, is logged once as a warning and
 the texts stay in English. Nothing is repaired silently.
@@ -529,7 +549,7 @@ session's language.
 In a channel bound to a session, the texts the gateway writes there, such as the
 notices about repos and threads, the message that could not be delivered and the
 progress lines, use the session's language when the session has one, and the
-operator's language otherwise. The menu replies (the repo and choice menus) are
+operator's language otherwise. The menu replies (the project and choice menus) are
 public and shared by everyone in the channel, so they stay in the operator's
 language even there.
 
@@ -660,7 +680,7 @@ An agent with its own bot is a separate websocket on the same runtime as the
 house bot, and it answers when its bot is @mentioned, when someone replies to one
 of its messages, when someone writes to it in a DM, and, under the `channels`
 rule, in the channels it lists. Its messages appear under its own name. It
-registers no slash commands and handles no interactions: `/mode`, `/session` and
+registers no slash commands and handles no interactions: `/session`, `/role` and
 the rest stay with the house bot.
 
 An agent without a bot of its own answers through the house bot. Its replies

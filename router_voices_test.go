@@ -24,6 +24,7 @@ func newVoiceRouter(t *testing.T, voices []contracts.AgentVoice, bots *voiceBots
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	cfg := routerConfig{
 		appID:           "app1",
+		agent:           "persona",
 		voices:          bots,
 		contextMessages: 0,
 		access:          accessSettings{users: newIDSet("*")},
@@ -33,7 +34,7 @@ func newVoiceRouter(t *testing.T, voices []contracts.AgentVoice, bots *voiceBots
 	ctrl := directoryCtrl{fakeCtrl: fake, voices: voices}
 	r := newRouter(func() contracts.SessionControl { return ctrl }, &fakeClient{}, binds,
 		newSinks(testRun(), &fakeRender{}, staticLevels("silent"), "", false, testMessages(), testLog()), testMessages(), testLog(), cfg)
-	requireNoError(t, r.binds.SetLastRepo("local:herrscher"))
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	return r, fake
 }
 
@@ -100,6 +101,7 @@ func TestAgentBotAnswersADirectMessageOnItsOwnSocket(t *testing.T) {
 	bots.register("bob", nil, "bot-app")
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
+	requireNoError(t, r.binds.SetRepo("dm1", "local:herrscher"))
 
 	dm := messageCreate{ID: "m1", ChannelID: "dm1", Content: "fix the login bug", Author: dctl.Author{ID: "u1", Username: "u1"}}
 	r.onAgentMessage(context.Background(), "bob", dm, true)
@@ -114,6 +116,7 @@ func TestAgentBotNamesTheAuthorToTheCore(t *testing.T) {
 	bots.register("bob", nil, "bot-app")
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
+	requireNoError(t, r.binds.SetRepo("dm1", "local:herrscher"))
 
 	dm := messageCreate{ID: "m1", ChannelID: "dm1", Content: "fix the login bug", Author: dctl.Author{ID: "u1", Username: "u1"}}
 	r.onAgentMessage(context.Background(), "bob", dm, true)

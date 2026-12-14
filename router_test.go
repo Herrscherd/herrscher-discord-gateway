@@ -1,8 +1,11 @@
 package discord
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"log/slog"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -43,6 +46,9 @@ func newFakeCtrl() *fakeCtrl {
 }
 
 func (f *fakeCtrl) Dispatch(ctx context.Context, args []string) (contracts.Result, error) {
+	if isProjectList(args) {
+		return contracts.DataResult(f.projectsJSON()), nil
+	}
 	if pick, isPick := pickOperands(args); isPick {
 		f.principals = append(f.principals, contracts.PrincipalFrom(ctx))
 		if !f.Pick(pick.session, pick.value) {
@@ -53,6 +59,22 @@ func (f *fakeCtrl) Dispatch(ctx context.Context, args []string) (contracts.Resul
 }
 
 var errNoPendingPick = errors.New("no choice is pending in this session")
+
+func isProjectList(args []string) bool {
+	return len(args) == 3 && args[0] == projectCommand && args[1] == listVerb && args[2] == jsonFlag
+}
+
+func (f *fakeCtrl) projectsJSON() string {
+	projects := make([]contracts.ProjectInfo, 0, len(f.repos))
+	for _, repo := range f.repos {
+		projects = append(projects, contracts.ProjectInfo{Name: repo.Name})
+	}
+	raw, err := json.Marshal(projects)
+	if err != nil {
+		return ""
+	}
+	return string(raw)
+}
 
 type dispatchedPick struct {
 	session string
@@ -192,7 +214,7 @@ func TestAckResolvesToAFailureWhenTheMenuCannotBePosted(t *testing.T) {
 	if len(f.unreacted) != 1 || f.unreacted[0] != englishHead(headAck) {
 		t.Fatalf("unreacted = %v, want the pending mark cleared", f.unreacted)
 	}
-	if len(f.posts) != 1 || !strings.Contains(f.posts[0], "repo menu") {
+	if len(f.posts) != 1 || !strings.Contains(f.posts[0], "project menu") {
 		t.Fatalf("posts = %v, want the reason said in the channel", f.posts)
 	}
 	r.mu.Lock()
@@ -207,6 +229,7 @@ func TestAckResolvesToAFailureWhenTheSessionCannotBeCreated(t *testing.T) {
 	r, ctrl, _, f := newTestRouterRendering(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
 	ctrl.createErr = errors.New("no home set")
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 
 	r.onMessage(context.Background(), ownerPing("répare le login sur herrscher"))
 
@@ -244,14 +267,72 @@ func TestPickCreatesBindsAndReplaysTheMessage(t *testing.T) {
 	}
 }
 
-func TestRemotePickClonesInsteadOfProject(t *testing.T) {
+func TestRemotePickIsRefused(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "Herrscherd/dctl"}}
 	r.onMessage(context.Background(), ownerPing("bug"))
-	r.onBindPick(context.Background(), "c1", "", "remote:Herrscherd/dctl")
 
-	if spec := ctrl.created[0]; spec.Clone != "Herrscherd/dctl" || spec.Project != "" {
-		t.Fatalf("spec = %+v, want a clone", spec)
+	if failure := r.onBindPick(context.Background(), "c1", "", "remote:Herrscherd/dctl"); failure == "" {
+		t.Fatal("a remote pick was accepted, want only the projects the menu offers")
+	}
+	if len(ctrl.created) != 0 {
+		t.Fatalf("created = %+v, want no session for a refused pick", ctrl.created)
+	}
+}
+
+func TestProjectChoiceIsRememberedForTheRoom(t *testing.T) {
+	r, ctrl, c := newTestRouter(t)
+	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}, {Name: "Herrscherd/dctl"}}
+	ctx := context.Background()
+
+	r.onMessage(ctx, ownerPing("fix the login bug"))
+	r.onBindPick(ctx, "c1", "owner1", "local:herrscher")
+	if got := r.binds.Repo("c1"); got != "local:herrscher" {
+		t.Fatalf("Repo(c1) = %q, want the pick remembered for the room", got)
+	}
+
+	delete(ctrl.live, ctrl.created[0].Name)
+	r.onMessage(ctx, ownerPing("now the tests"))
+
+	if len(c.menus) != 1 {
+		t.Fatalf("menus = %+v, want the project asked once per room", c.menus)
+	}
+	if len(ctrl.created) != 2 || ctrl.created[1].Project != "herrscher" {
+		t.Fatalf("created = %+v, want a new session on the remembered project", ctrl.created)
+	}
+}
+
+func TestAmbientRoomWithoutPersonaIsRefusedAndLogged(t *testing.T) {
+	var logs bytes.Buffer
+	log := slog.New(slog.NewTextHandler(&logs, nil))
+	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), log)
+	requireNoError(t, binds.SetMode("c1", ambientMode))
+	ctrl, c := newFakeCtrl(), &fakeClient{}
+	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, binds.SetRepo("c1", "local:herrscher"))
+	sinks := newSinks(testRun(), &fakeRender{}, staticLevels("silent"), "", false, testMessages(), log)
+	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds, sinks, testMessages(), log,
+		routerConfig{appID: "app1", access: accessSettings{users: newIDSet("*")}, address: defaultAddress("app1"), scope: defaultScope()})
+
+	r.onMessage(context.Background(), guildPing("u1", "bonjour à tous", false))
+
+	if len(ctrl.created) != 0 {
+		t.Fatalf("created = %+v, want an ambient room without a persona to answer nothing", ctrl.created)
+	}
+	if !strings.Contains(logs.String(), "ambient room refused") || !strings.Contains(logs.String(), "channel=c1") {
+		t.Fatalf("logs = %q, want a warning naming the ambient room", logs.String())
+	}
+}
+
+func TestAmbientRoomWithAPersonaAnswersWithoutBeingAddressed(t *testing.T) {
+	r, ctrl := newGuildRouter(t, func(c *routerConfig) { c.agent = "persona" })
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	requireNoError(t, r.binds.SetMode("c1", ambientMode))
+
+	r.onMessage(context.Background(), guildPing("u1", "bonjour à tous", false))
+
+	if len(ctrl.created) != 1 || ctrl.created[0].Agent != "persona" {
+		t.Fatalf("created = %+v, want the ambient room answered under its persona", ctrl.created)
 	}
 }
 
@@ -345,24 +426,17 @@ func TestChoicePickResolvesTheChannelToItsSession(t *testing.T) {
 	}
 }
 
-func TestNamedRepoSkipsTheMenu(t *testing.T) {
+func TestNamedRepoDoesNotSkipTheMenu(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}, {Name: "Herrscherd/dctl"}}
 
 	r.onMessage(context.Background(), ownerPing("le bug d'auth de herrscher, tu vois ?"))
 
-	if len(c.menus) != 0 {
-		t.Fatalf("menus = %+v, want none, the ping already said which repo", c.menus)
+	if len(c.menus) != 1 {
+		t.Fatalf("menus = %+v, want the project menu: a message no longer picks its project by name", c.menus)
 	}
-	if len(ctrl.created) != 1 || ctrl.created[0].Project != "herrscher" {
-		t.Fatalf("created = %+v, want a session on herrscher", ctrl.created)
-	}
-	got := ctrl.submitted[ctrl.created[0].Name]
-	if len(got) != 1 || !strings.Contains(got[0].Text, "le bug d'auth") {
-		t.Fatalf("submitted = %+v, want the ping run straight away", got)
-	}
-	if r.binds.Session("c1") != ctrl.created[0].Name {
-		t.Fatal("the channel was not bound to the session it created")
+	if len(ctrl.created) != 0 {
+		t.Fatalf("created = %+v, want no session before a project is picked", ctrl.created)
 	}
 }
 

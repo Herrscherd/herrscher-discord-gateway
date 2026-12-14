@@ -96,31 +96,6 @@
     "other": "I could not pass your message to the session, send it again"
   },
   {
-    "id": "discord.repo.none",
-    "description": "No repo is known to work on",
-    "other": "I cannot find any repo to work on, check the workspace or the forge authentication"
-  },
-  {
-    "id": "discord.repo.reused",
-    "description": "The last repo the channel was bound to is reused",
-    "other": "I am carrying on in **{{.Repo}}**, the last repo you set me on, `/session close` here to start elsewhere"
-  },
-  {
-    "id": "discord.repo.ask",
-    "description": "Question asking which repo to work on",
-    "other": "which repo should I work on? (I will only ask once)"
-  },
-  {
-    "id": "discord.repo.ask_capped",
-    "description": "Question asking which repo to work on when there are more repos than the menu shows",
-    "other": "{{.Question}} ({{.Count}} repos, showing the first {{.Shown}})"
-  },
-  {
-    "id": "discord.repo.menu_failed",
-    "description": "The repo menu could not be posted",
-    "other": "I could not post the repo menu here, name the repo in your message, or check my permissions in this channel"
-  },
-  {
     "id": "discord.repo.started",
     "description": "A session was started on the chosen repo",
     "other": "started on {{.Repo}}"
@@ -157,7 +132,7 @@
   },
   {
     "id": "discord.menu.denied",
-    "description": "A user who is not allowed answers a repo menu",
+    "description": "A user who is not allowed answers a project menu",
     "other": "you are not allowed to answer this menu"
   },
   {
@@ -184,6 +159,11 @@
     "id": "discord.thread.private_opened",
     "description": "A private thread was opened for the requester",
     "other": "I am carrying on privately in {{.Channel}}"
+  },
+  {
+    "id": "discord.thread.untitled",
+    "description": "Name of a thread opened for a ping that has no text to name it after",
+    "other": "session"
   },
   {
     "id": "discord.thread.private_denied",
@@ -216,36 +196,6 @@
     "other": "verbosity of this channel: {{.Level}}"
   },
   {
-    "id": "discord.mode.unknown",
-    "description": "A channel mode that the gateway does not know",
-    "other": "unknown mode: {{.Mode}}"
-  },
-  {
-    "id": "discord.mode.ambient_refused",
-    "description": "The ambient mode is refused without a persona",
-    "other": "ambient mode refused: it makes the bot answer everyone without being called, and nothing bounds what it can do as long as no persona is configured. Set DISCORD_AGENT, then try again."
-  },
-  {
-    "id": "discord.mode.support",
-    "description": "The support mode was set on a channel",
-    "other": "support mode: each ping opens its own thread here. Sessions already bound to this channel keep running, `/session close` if you no longer want them."
-  },
-  {
-    "id": "discord.mode.ambient",
-    "description": "The ambient mode was set on a channel",
-    "other": "ambient mode: I answer here without being called, to whoever is allowed to make me act. Sessions already bound to this channel keep running, `/session close` if you no longer want them."
-  },
-  {
-    "id": "discord.mode.off",
-    "description": "The off mode was set on a channel",
-    "other": "off mode: I no longer answer anything here, even when called. Sessions already bound to this channel keep running, `/session close` if you no longer want them."
-  },
-  {
-    "id": "discord.mode.normal",
-    "description": "The normal mode was set on a channel",
-    "other": "normal mode: you have to call me here, and everyone goes back to their own session"
-  },
-  {
     "id": "discord.gate.denied",
     "description": "A user who is not allowed runs a slash command",
     "other": "you are not allowed to use the bot here"
@@ -264,31 +214,6 @@
     "id": "discord.save.unreadable",
     "description": "A setting was changed but the store file is unreadable",
     "other": "(warning: not saved, the file is unreadable, no change will be kept until it is repaired)"
-  },
-  {
-    "id": "discord.allow.global_added",
-    "description": "A user was added to the global allow list",
-    "other": "{{.Mention}} is allowed to use the bot"
-  },
-  {
-    "id": "discord.allow.global_removed",
-    "description": "A user was removed from the global allow list",
-    "other": "{{.Mention}} removed from the list"
-  },
-  {
-    "id": "discord.allow.label_global",
-    "description": "Names the global allow list",
-    "other": "global allow list"
-  },
-  {
-    "id": "discord.allow.empty",
-    "description": "An allow list that is empty, so everyone is allowed",
-    "other": "{{.Label}}: empty (everyone is allowed)"
-  },
-  {
-    "id": "discord.allow.list",
-    "description": "An allow list with its users",
-    "other": "{{.Label}}: {{.Mentions}}"
   },
   {
     "id": "discord.progress.running",
@@ -365,11 +290,6 @@
     "id": "discord.slash.session",
     "description": "Slash command text, English base",
     "other": "manage sessions"
-  },
-  {
-    "id": "discord.slash.session.create",
-    "description": "Slash command text, English base",
-    "other": "create a session: a linked channel, an isolated worktree and a backend"
   },
   {
     "id": "discord.slash.session.create.name",
@@ -507,66 +427,6 @@
     "other": "full: also the assistant's text"
   },
   {
-    "id": "discord.slash.mode",
-    "description": "Slash command text, English base",
-    "other": "set how this channel handles mentions"
-  },
-  {
-    "id": "discord.slash.mode.mode",
-    "description": "Slash command text, English base",
-    "other": "how mentions are handled here"
-  },
-  {
-    "id": "discord.slash.mode.mode.normal",
-    "description": "Slash command text, English base",
-    "other": "normal: the bot replies when mentioned"
-  },
-  {
-    "id": "discord.slash.mode.mode.support",
-    "description": "Slash command text, English base",
-    "other": "support: each mention opens its own thread"
-  },
-  {
-    "id": "discord.slash.mode.mode.ambient",
-    "description": "Slash command text, English base",
-    "other": "ambient: the bot replies here without a mention"
-  },
-  {
-    "id": "discord.slash.mode.mode.off",
-    "description": "Slash command text, English base",
-    "other": "off: the bot ignores this channel entirely"
-  },
-  {
-    "id": "discord.slash.allow",
-    "description": "Slash command text, English base",
-    "other": "manage who can use the bot"
-  },
-  {
-    "id": "discord.slash.allow.add",
-    "description": "Slash command text, English base",
-    "other": "allow a user to use the bot"
-  },
-  {
-    "id": "discord.slash.allow.add.user",
-    "description": "Slash command text, English base",
-    "other": "user to allow"
-  },
-  {
-    "id": "discord.slash.allow.remove",
-    "description": "Slash command text, English base",
-    "other": "remove a user from the allow list"
-  },
-  {
-    "id": "discord.slash.allow.remove.user",
-    "description": "Slash command text, English base",
-    "other": "user to remove"
-  },
-  {
-    "id": "discord.slash.allow.list",
-    "description": "Slash command text, English base",
-    "other": "list the users allowed to use the bot"
-  },
-  {
     "id": "discord.result.posted",
     "description": "Result of channel post, the id of the message sent",
     "other": "posted {{.ID}}"
@@ -680,7 +540,7 @@
   {
     "id": "discord.setting.agent",
     "description": "Help of the agent setting",
-    "other": "persona each session opened by this gateway runs under, which sets its tools (required by /mode ambient)"
+    "other": "persona each session opened by this gateway runs under, which sets its tools (required by the ambient mode)"
   },
   {
     "id": "discord.setting.verbosity",
@@ -700,7 +560,7 @@
   {
     "id": "discord.setting.banner",
     "description": "Help of the banner setting",
-    "other": "what the session banner posted in the channel shows. short (default) shows only the session's name and its project. full also shows the paths, the branch, the command and the model. off posts no banner at all. A /session create run from Discord always gets the details in its reply."
+    "other": "what the session banner posted in the channel shows. short (default) shows only the session's name and its project. full also shows the paths, the branch, the command and the model. off posts no banner at all. A /session new run from Discord always gets the details in its reply."
   },
   {
     "id": "discord.setting.tidy_pings",
@@ -1452,5 +1312,200 @@
     "description": "Fallback pause notice, for a budget reason the gateway does not know",
     "other": "the session is paused: a budget cap is reached, raise it to resume",
     "id": "discord.pause.unknown"
+  },
+  {
+    "id": "discord.project.unavailable",
+    "description": "The host could not list its projects",
+    "other": "I cannot reach the host to list its projects, try again in a moment"
+  },
+  {
+    "id": "discord.project.none",
+    "description": "No project is known to work on",
+    "other": "I cannot find any project to work on, check the projects on the host"
+  },
+  {
+    "id": "discord.project.ask",
+    "description": "Question asking which project to work on",
+    "other": "which project should I work on? (I will only ask once)"
+  },
+  {
+    "id": "discord.project.ask_capped",
+    "description": "Question asking which project to work on when there are more projects than the menu shows",
+    "other": "{{.Question}} ({{.Count}} projects, showing the first {{.Shown}})"
+  },
+  {
+    "id": "discord.project.menu_failed",
+    "description": "The project menu could not be posted",
+    "other": "I could not post the project menu here, check my permissions in this channel"
+  },
+  {
+    "id": "discord.slash.session.new",
+    "description": "Slash command text, English base",
+    "other": "create a session on a project, a host and a model"
+  },
+  {
+    "id": "discord.slash.session.switch",
+    "description": "Slash command text, English base",
+    "other": "switch a session to another vendor or command"
+  },
+  {
+    "id": "discord.slash.session.switch.name",
+    "description": "Slash command text, English base",
+    "other": "session name"
+  },
+  {
+    "id": "discord.slash.session.switch.vendor",
+    "description": "Slash command text, English base",
+    "other": "vendor the session switches to"
+  },
+  {
+    "id": "discord.slash.session.switch.cmd",
+    "description": "Slash command text, English base",
+    "other": "command that runs the new backend"
+  },
+  {
+    "id": "discord.slash.session.switch.model",
+    "description": "Slash command text, English base",
+    "other": "model of the new backend"
+  },
+  {
+    "id": "discord.slash.session.switch.handoff",
+    "description": "Slash command text, English base",
+    "other": "what the new backend receives of the conversation"
+  },
+  {
+    "id": "discord.slash.session.move",
+    "description": "Slash command text, English base",
+    "other": "move a session to another host"
+  },
+  {
+    "id": "discord.slash.session.move.name",
+    "description": "Slash command text, English base",
+    "other": "session to move"
+  },
+  {
+    "id": "discord.slash.session.move.host",
+    "description": "Slash command text, English base",
+    "other": "destination host"
+  },
+  {
+    "id": "discord.slash.session.move.wait",
+    "description": "Slash command text, English base",
+    "other": "wait for the end of the turn in progress"
+  },
+  {
+    "id": "discord.slash.session.interrupt",
+    "description": "Slash command text, English base",
+    "other": "interrupt the turn in progress in a session"
+  },
+  {
+    "id": "discord.slash.session.interrupt.name",
+    "description": "Slash command text, English base",
+    "other": "session to interrupt"
+  },
+  {
+    "id": "discord.slash.project",
+    "description": "Slash command text, English base",
+    "other": "look at the projects of the host"
+  },
+  {
+    "id": "discord.slash.project.list",
+    "description": "Slash command text, English base",
+    "other": "list the projects"
+  },
+  {
+    "id": "discord.slash.project.show",
+    "description": "Slash command text, English base",
+    "other": "show a project and its repos"
+  },
+  {
+    "id": "discord.slash.project.show.name",
+    "description": "Slash command text, English base",
+    "other": "project name"
+  },
+  {
+    "id": "discord.slash.role",
+    "description": "Slash command text, English base",
+    "other": "look at and change who holds which role"
+  },
+  {
+    "id": "discord.slash.role.list",
+    "description": "Slash command text, English base",
+    "other": "list the roles that can be granted"
+  },
+  {
+    "id": "discord.slash.role.show",
+    "description": "Slash command text, English base",
+    "other": "show the role of a principal"
+  },
+  {
+    "id": "discord.slash.role.show.principal",
+    "description": "Slash command text, English base",
+    "other": "principal to look up"
+  },
+  {
+    "id": "discord.slash.role.grant",
+    "description": "Slash command text, English base",
+    "other": "grant a role to a principal"
+  },
+  {
+    "id": "discord.slash.role.grant.principal",
+    "description": "Slash command text, English base",
+    "other": "principal that receives the role"
+  },
+  {
+    "id": "discord.slash.role.grant.role",
+    "description": "Slash command text, English base",
+    "other": "role to grant"
+  },
+  {
+    "id": "discord.slash.role.grant.label",
+    "description": "Slash command text, English base",
+    "other": "label to note for this grant"
+  },
+  {
+    "id": "discord.slash.role.revoke",
+    "description": "Slash command text, English base",
+    "other": "revoke the role of a principal"
+  },
+  {
+    "id": "discord.slash.role.revoke.principal",
+    "description": "Slash command text, English base",
+    "other": "principal whose role is revoked"
+  },
+  {
+    "id": "discord.slash.role.map",
+    "description": "Slash command text, English base",
+    "other": "map the groups of the host to roles"
+  },
+  {
+    "id": "discord.slash.role.map.add",
+    "description": "Slash command text, English base",
+    "other": "map a group to a role"
+  },
+  {
+    "id": "discord.slash.role.map.add.group",
+    "description": "Slash command text, English base",
+    "other": "group to map"
+  },
+  {
+    "id": "discord.slash.role.map.add.role",
+    "description": "Slash command text, English base",
+    "other": "role the group gets"
+  },
+  {
+    "id": "discord.slash.role.map.remove",
+    "description": "Slash command text, English base",
+    "other": "remove the mapping of a group"
+  },
+  {
+    "id": "discord.slash.role.map.remove.group",
+    "description": "Slash command text, English base",
+    "other": "group to unmap"
+  },
+  {
+    "id": "discord.slash.role.map.list",
+    "description": "Slash command text, English base",
+    "other": "list the group mappings"
   }
 ]

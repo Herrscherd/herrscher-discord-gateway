@@ -270,7 +270,7 @@ func (r *router) answerAs(ctx context.Context, ctrl contracts.SessionControl, ro
 		}
 	}
 	task := job{conv: conv, parent: bare, slot: slot, shared: shared, agent: route.agent}
-	r.askPlaced(ctx, ctrl, msg, func() job { return task })
+	r.askPlaced(ctx, ctrl, msg, bare, func() job { return task })
 }
 
 func (r *router) voiceCaptured(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, parent string) bool {

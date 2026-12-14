@@ -38,14 +38,15 @@ func newSlash(ix *dctl.Interactions, comp acker, gatewayURL, token string, allow
 	handler.socket = newWS(gatewayURL, token, log, handler.onInteraction, handler.onMessage, handler.onGone)
 	lab := newLabels(msgs)
 	handler.reg.
-		Add(commandSet(lab), handler.handleSet).
-		Add(commandSession(lab), handler.handleSession).
-		Add(commandService(lab), handler.handleService).
-		Add(commandAllow(lab), handler.handleAllow).
+		Add(commandSet(lab), handler.handleRouted).
+		Add(commandSession(lab), handler.handleRouted).
+		Add(commandService(lab), handler.handleRouted).
+		Add(commandProject(lab), handler.handleRouted).
+		Add(commandRole(lab), handler.handleRouted).
 		Add(commandStop(lab), handler.handleStop).
 		Add(commandVerbosity(lab), handler.handleVerbosity).
-		Add(commandMode(lab), handler.handleMode).
-		Autocomplete("session", handler.autoSession)
+		Autocomplete(sessionVerb, handler.autoSession).
+		Autocomplete("project", handler.autoProject)
 	return handler
 }
 
@@ -181,50 +182,25 @@ func (s *slash) routeAndDispatch(ctx context.Context, interaction dctl.Interacti
 	s.dispatch(ctx, interaction, argsOf(interaction.Data))
 }
 
+const sessionVerb = "session"
+
 func argsOf(data dctl.InteractionData) []string {
 	path, leaves := route(data)
-	return append(path, flagsFrom(leaves)...)
+	return append(hostPath(path), flagsFrom(leaves)...)
 }
 
-func (s *slash) handleSet(ctx context.Context, interaction dctl.Interaction) (dctl.Response, error) {
+func hostPath(path []string) []string {
+	if len(path) == 2 && path[0] == sessionVerb && path[1] == "new" {
+		return []string{sessionVerb, "create"}
+	}
+	return path
+}
+
+func (s *slash) handleRouted(ctx context.Context, interaction dctl.Interaction) (dctl.Response, error) {
 	if !s.gate(ctx, interaction) {
 		return dctl.Response{}, nil
 	}
 	s.routeAndDispatch(ctx, interaction)
-	return dctl.Response{}, nil
-}
-
-func (s *slash) handleService(ctx context.Context, interaction dctl.Interaction) (dctl.Response, error) {
-	if !s.gate(ctx, interaction) {
-		return dctl.Response{}, nil
-	}
-	s.routeAndDispatch(ctx, interaction)
-	return dctl.Response{}, nil
-}
-
-func (s *slash) handleSession(ctx context.Context, interaction dctl.Interaction) (dctl.Response, error) {
-	if !s.gate(ctx, interaction) {
-		return dctl.Response{}, nil
-	}
-	s.routeAndDispatch(ctx, interaction)
-	return dctl.Response{}, nil
-}
-
-func (s *slash) handleAllow(ctx context.Context, interaction dctl.Interaction) (dctl.Response, error) {
-	if !s.gate(ctx, interaction) {
-		return dctl.Response{}, nil
-	}
-	texts := s.texts(interaction)
-	path, _ := route(interaction.Data)
-	user, _ := interaction.Data.Opt("user")
-	switch lastOf(path) {
-	case "add":
-		s.respond(ctx, interaction, s.saveNote(texts, s.allow.AddGlobal(user), "allow store", texts.say("discord.allow.global_added", map[string]any{mentionArg: mention(user)})))
-	case "remove":
-		s.respond(ctx, interaction, s.saveNote(texts, s.allow.RemoveGlobal(user), "allow store", texts.say("discord.allow.global_removed", map[string]any{mentionArg: mention(user)})))
-	case "list":
-		s.respond(ctx, interaction, listUsers(texts, texts.say("discord.allow.label_global", nil), s.allow.ListGlobal()))
-	}
 	return dctl.Response{}, nil
 }
 
@@ -265,48 +241,6 @@ func (s *slash) setVerbosity(texts messages, channel, level string) string {
 	return s.saveNote(texts, s.binds.SetLevel(channel, level), "bind store", texts.say("discord.verbosity.set", map[string]any{"Level": neutralise(level)}))
 }
 
-func (s *slash) handleMode(ctx context.Context, interaction dctl.Interaction) (dctl.Response, error) {
-	if !s.gate(ctx, interaction) {
-		return dctl.Response{}, nil
-	}
-	mode, _ := interaction.Data.Opt("mode")
-	s.respond(ctx, interaction, s.setMode(s.texts(interaction), interaction.ChannelID, mode))
-	return dctl.Response{}, nil
-}
-
-func (s *slash) setMode(texts messages, channel, mode string) string {
-	if s.binds == nil {
-		return texts.say("discord.store.unavailable", nil)
-	}
-	if !knownMode(mode) {
-		return texts.say("discord.mode.unknown", map[string]any{"Mode": neutralise(mode)})
-	}
-	if mode == ambientMode && s.agent() == "" {
-		return texts.say("discord.mode.ambient_refused", nil)
-	}
-	if mode != normalMode {
-		if err := s.binds.UnbindAll(channel); err != nil {
-			s.log.Warn("bind store save failed", "err", err)
-		}
-	}
-	switch mode {
-	case supportMode:
-		return s.saveNote(texts, s.binds.SetMode(channel, supportMode), "bind store", texts.say("discord.mode.support", nil))
-	case ambientMode:
-		return s.saveNote(texts, s.binds.SetMode(channel, ambientMode), "bind store", texts.say("discord.mode.ambient", nil))
-	case offMode:
-		return s.saveNote(texts, s.binds.SetMode(channel, offMode), "bind store", texts.say("discord.mode.off", nil))
-	}
-	return s.saveNote(texts, s.binds.SetMode(channel, ""), "bind store", texts.say("discord.mode.normal", nil))
-}
-
-func (s *slash) agent() string {
-	if s.router == nil {
-		return ""
-	}
-	return s.router.cfg.agent
-}
-
 func (s *slash) autoSession(ctx context.Context, ix dctl.Interaction) ([]dctl.AutocompleteChoice, error) {
 	focused, typed, _ := ix.Data.Focused()
 	switch focused {
@@ -314,6 +248,8 @@ func (s *slash) autoSession(ctx context.Context, ix dctl.Interaction) ([]dctl.Au
 		return s.autoHosts(ctx, typed), nil
 	case modelOption:
 		return s.autoModels(ctx, typed), nil
+	case projectOption:
+		return s.autoProjects(ctx, typed), nil
 	}
 	var out []dctl.AutocompleteChoice
 	items := s.sessions()
@@ -475,24 +411,6 @@ func valStr(v any) string {
 	}
 }
 
-func listUsers(texts messages, label string, users []string) string {
-	if len(users) == 0 {
-		return texts.say("discord.allow.empty", map[string]any{"Label": label})
-	}
-	mentions := make([]string, 0, len(users))
-	for _, u := range users {
-		mentions = append(mentions, mention(u))
-	}
-	return texts.say("discord.allow.list", map[string]any{"Label": label, "Mentions": strings.Join(mentions, ", ")})
-}
-
 func mention(userID string) string {
 	return "<@" + userID + ">"
-}
-
-func lastOf(path []string) string {
-	if len(path) == 0 {
-		return ""
-	}
-	return path[len(path)-1]
 }

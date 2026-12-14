@@ -23,7 +23,6 @@ type bindStore struct {
 	Parents            map[string]string `json:"parents,omitempty"`
 	Openers            map[string]string `json:"openers,omitempty"`
 	OpenerIncarnations map[string]string `json:"openerIncarnations,omitempty"`
-	Last               string            `json:"lastRepo,omitempty"`
 
 	people map[string]map[string]map[string]bool
 }
@@ -44,7 +43,6 @@ func (s *bindStore) resetMaps() {
 	s.Modes, s.Repos, s.Parents = make(map[string]string), make(map[string]string), make(map[string]string)
 	s.Openers = make(map[string]string)
 	s.OpenerIncarnations = make(map[string]string)
-	s.Last = ""
 }
 
 func (s *bindStore) ensureMaps() {
@@ -138,6 +136,19 @@ func (s *bindStore) Mode(channel string) string {
 	return s.Modes[channel]
 }
 
+func (s *bindStore) channelsInMode(mode string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var channels []string
+	for channel, stored := range s.Modes {
+		if stored == mode {
+			channels = append(channels, channel)
+		}
+	}
+	sort.Strings(channels)
+	return channels
+}
+
 func (s *bindStore) SetMode(channel, mode string) error {
 	return s.persist(func() {
 		if mode == "" {
@@ -183,16 +194,6 @@ func (s *bindStore) SetOpener(session, incarnation, userID string) error {
 		s.Openers[session] = userID
 		s.OpenerIncarnations[session] = incarnation
 	})
-}
-
-func (s *bindStore) LastRepo() string {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.Last
-}
-
-func (s *bindStore) SetLastRepo(value string) error {
-	return s.persist(func() { s.Last = value })
 }
 
 func (s *bindStore) IsThread(channel string) bool {
@@ -250,12 +251,6 @@ func (s *bindStore) Forget(channel string) error {
 func (s *bindStore) Unbind(channel string) error {
 	return s.persist(func() {
 		s.dropSlotsLocked(func(slot string) bool { return slot == channel })
-	})
-}
-
-func (s *bindStore) UnbindAll(conv string) error {
-	return s.persist(func() {
-		s.dropSlotsLocked(func(slot string) bool { return convOfSlot(slot) == conv })
 	})
 }
 

@@ -68,6 +68,11 @@ func newRouter(ctrl func() contracts.SessionControl, api client, binds *bindStor
 	if cfg.address.appID == "" {
 		cfg.address.appID = cfg.appID
 	}
+	if cfg.agent == "" {
+		for _, channel := range binds.channelsInMode(ambientMode) {
+			log.Warn("ambient room refused: no persona agent is configured, so it answers nothing", "channel", channel)
+		}
+	}
 	return &router{
 		ctrl:  ctrl,
 		c:     api,
@@ -106,6 +111,14 @@ func (r *router) chatType(conv string, direct bool) string {
 }
 
 func (r *router) mode(conv, parent string) string {
+	mode := r.storedMode(conv, parent)
+	if mode == ambientMode && r.cfg.agent == "" {
+		return offMode
+	}
+	return mode
+}
+
+func (r *router) storedMode(conv, parent string) string {
 	if v := r.binds.Mode(addressOf(conv).channel); v != "" {
 		return v
 	}
@@ -204,24 +217,29 @@ func (r *router) hydrate(ctx context.Context, msg messageCreate, conv string) me
 }
 
 func (r *router) ask(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate) {
-	r.askPlaced(ctx, ctrl, msg, func() job { return r.place(ctx, msg) })
+	r.askPlaced(ctx, ctrl, msg, r.repoParentOf(msg.ChannelID), func() job { return r.place(ctx, msg) })
 }
 
-func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, place func() job) {
-	repos, err := ctrl.Repos(ctx)
-	if err != nil {
-		r.log.Warn("list repos failed", "err", err)
+func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, repoParent string, place func() job) {
+	if known := r.binds.Repo(repoParent); known != "" {
+		task := place()
+		r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
+		r.bindOrFail(ctx, ctrl, task, known, msg)
+		return
 	}
-	if len(repos) == 0 {
-		r.post(ctx, msg.ChannelID, r.textsIn(msg.ChannelID).say("discord.repo.none", nil))
+	projects, listed := tryListProjects(ctx, ctrl, r.log)
+	if !listed {
+		r.log.Warn("project lookup failed", "channel", msg.ChannelID)
+		r.post(ctx, msg.ChannelID, r.textsIn(msg.ChannelID).say("discord.project.unavailable", nil))
+		return
+	}
+	if len(projects) == 0 {
+		r.post(ctx, msg.ChannelID, r.textsIn(msg.ChannelID).say("discord.project.none", nil))
 		return
 	}
 	task := place()
 	r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
-	if r.bindKnownRepo(ctx, ctrl, task, msg, repos) {
-		return
-	}
-	r.askRepo(ctx, task, msg, repos)
+	r.askProject(ctx, task, msg, projects)
 }
 
 func (r *router) noteSaveFailure(ctx context.Context, conv string, err error) {
@@ -248,13 +266,11 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		Gateways:  []string{gatewayKind},
 		Agent:     agent,
 	}
-	if target, ok := strings.CutPrefix(value, "local:"); ok {
-		spec.Project = target
-	} else if target, ok := strings.CutPrefix(value, "remote:"); ok {
-		spec.Clone = target
-	} else {
+	target, ok := strings.CutPrefix(value, "local:")
+	if !ok {
 		return r.msgs.say("discord.bind.bad_choice", nil)
 	}
+	spec.Project = target
 	if _, err := ctrl.Create(ctx, spec); err != nil {
 		return r.explain(r.msgs, err, r.msgs.say("discord.bind.failed", nil))
 	}
@@ -266,12 +282,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		r.noteSaveFailure(ctx, task.conv, err)
 	}
 	r.noteOpener(ctx, task.conv, spec.Name, incarnationNamed(ctrl, spec.Name), msg.Author.ID)
-	if r.binds.Mode(task.parent) == supportMode {
-		if err := r.binds.SetRepo(task.parent, value); err != nil {
-			r.noteSaveFailure(ctx, task.conv, err)
-		}
-	}
-	if err := r.binds.SetLastRepo(value); err != nil {
+	if err := r.binds.SetRepo(task.parent, value); err != nil {
 		r.noteSaveFailure(ctx, task.conv, err)
 	}
 	if buffered {
@@ -342,7 +353,7 @@ func (r *router) onBindPick(ctx context.Context, channel, user, value string) st
 		r.sinks.at(task.conv).fail(ctx, "")
 		return failure
 	}
-	return r.msgs.say("discord.repo.started", map[string]any{"Repo": neutralise(strings.TrimPrefix(strings.TrimPrefix(value, "local:"), "remote:"))})
+	return r.msgs.say("discord.repo.started", map[string]any{"Repo": neutralise(strings.TrimPrefix(value, "local:"))})
 }
 
 func (r *router) replaceLostJob(channel, user string) job {
@@ -372,7 +383,7 @@ func (r *router) onChoicePick(ctx context.Context, conv, user string, direct boo
 		return r.msgs.say("discord.choice.gone", nil)
 	}
 	session := r.sessionOf(ctrl, conv, user, direct)
-	if _, err := ctrl.Dispatch(ctx, []string{"session", "pick", "--name=" + session, "--value=" + value}); err != nil {
+	if _, err := ctrl.Dispatch(ctx, []string{sessionVerb, "pick", "--name=" + session, "--value=" + value}); err != nil {
 		return err.Error()
 	}
 	return ""

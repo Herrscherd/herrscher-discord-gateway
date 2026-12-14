@@ -3,17 +3,21 @@ package discord
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/Herrscherd/dctl"
+	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
 const (
 	hostOption     = "host"
 	modelOption    = "model"
 	modelsCommand  = "models"
+	projectCommand = "project"
+	projectOption  = "project"
 	listVerb       = "list"
 	jsonFlag       = "--json"
 	lookupTimeout  = 2 * time.Second
@@ -34,7 +38,7 @@ type modelEntry struct {
 }
 
 func (s *slash) autoHosts(ctx context.Context, typed string) []dctl.AutocompleteChoice {
-	hosts, ok := listJSON[[]hostEntry](ctx, s, []string{hostOption, listVerb, jsonFlag})
+	hosts, ok := listJSON[[]hostEntry](ctx, s.ctrl, s.log, []string{hostOption, listVerb, jsonFlag})
 	if !ok {
 		return nil
 	}
@@ -51,7 +55,7 @@ func (s *slash) autoHosts(ctx context.Context, typed string) []dctl.Autocomplete
 }
 
 func (s *slash) autoModels(ctx context.Context, typed string) []dctl.AutocompleteChoice {
-	listing, ok := listJSON[modelsListing](ctx, s, []string{modelsCommand, listVerb, jsonFlag})
+	listing, ok := listJSON[modelsListing](ctx, s.ctrl, s.log, []string{modelsCommand, listVerb, jsonFlag})
 	if !ok {
 		return nil
 	}
@@ -81,16 +85,43 @@ func choiceFor(name, value string) (dctl.AutocompleteChoice, bool) {
 	return dctl.AutocompleteChoice{Name: truncateRunes(name, choiceCharsMax), Value: value}, true
 }
 
-func listJSON[T any](ctx context.Context, handler *slash, args []string) (T, bool) {
+func (s *slash) autoProject(ctx context.Context, ix dctl.Interaction) ([]dctl.AutocompleteChoice, error) {
+	_, typed, _ := ix.Data.Focused()
+	return s.autoProjects(ctx, typed), nil
+}
+
+func (s *slash) autoProjects(ctx context.Context, typed string) []dctl.AutocompleteChoice {
+	var out []dctl.AutocompleteChoice
+	for _, project := range listProjects(ctx, s.ctrl, s.log) {
+		if project.Name == "" || !matchesTyped(typed, project.Name) {
+			continue
+		}
+		if choice, ok := choiceFor(project.Name, project.Name); ok {
+			out = append(out, choice)
+		}
+	}
+	return out
+}
+
+func listProjects(ctx context.Context, ctrl contracts.SessionControl, log *slog.Logger) []contracts.ProjectInfo {
+	projects, _ := tryListProjects(ctx, ctrl, log)
+	return projects
+}
+
+func tryListProjects(ctx context.Context, ctrl contracts.SessionControl, log *slog.Logger) ([]contracts.ProjectInfo, bool) {
+	return listJSON[[]contracts.ProjectInfo](ctx, ctrl, log, []string{projectCommand, listVerb, jsonFlag})
+}
+
+func listJSON[T any](ctx context.Context, ctrl contracts.SessionControl, log *slog.Logger, args []string) (T, bool) {
 	var into T
-	if handler.ctrl == nil {
+	if ctrl == nil {
 		return into, false
 	}
 	lookupCtx, cancel := context.WithTimeout(ctx, lookupTimeout)
 	defer cancel()
-	result, err := handler.ctrl.Dispatch(lookupCtx, args)
+	result, err := ctrl.Dispatch(lookupCtx, args)
 	if err != nil {
-		handler.log.Debug("autocomplete lookup failed", "err", err)
+		log.Debug("autocomplete lookup failed", "err", err)
 		return into, false
 	}
 	raw, isText := result.Data().(string)
@@ -98,7 +129,7 @@ func listJSON[T any](ctx context.Context, handler *slash, args []string) (T, boo
 		return into, false
 	}
 	if err := json.Unmarshal([]byte(raw), &into); err != nil {
-		handler.log.Warn("autocomplete lookup unreadable", "err", err)
+		log.Warn("autocomplete lookup unreadable", "err", err)
 		return into, false
 	}
 	return into, true

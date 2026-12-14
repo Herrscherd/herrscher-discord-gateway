@@ -138,7 +138,8 @@ func TestHostAutocompleteFiltersByWhatIsTyped(t *testing.T) {
 
 func TestModelAutocompleteProposesWhatTheModelsListLists(t *testing.T) {
 	ctrl := &dispatchRecorder{result: contracts.DataResult(
-		`{"models":[{"id":"claude-opus-5-5","label":"Claude Opus 5.5"},{"id":"gpt-x","label":""}]}`)}
+		`{"models":[{"id":"claude-opus-5-5","label":"Claude Opus 5.5"},{"id":"gpt-x","label":""}]}`,
+	)}
 	choices := autocompleteOf(t, ctrl, createInteraction(focusedOption("model", "")))
 
 	if want := []string{"models", "list", "--json"}; len(ctrl.args) != 1 || !slices.Equal(ctrl.args[0], want) {
@@ -154,7 +155,8 @@ func TestModelAutocompleteProposesWhatTheModelsListLists(t *testing.T) {
 
 func TestModelAutocompleteMatchesTheIDOrTheLabel(t *testing.T) {
 	result := contracts.DataResult(
-		`{"models":[{"id":"claude-opus-5-5","label":"Claude Opus 5.5"},{"id":"claude-haiku-5-5","label":"Claude Haiku 5.5"}]}`)
+		`{"models":[{"id":"claude-opus-5-5","label":"Claude Opus 5.5"},{"id":"claude-haiku-5-5","label":"Claude Haiku 5.5"}]}`,
+	)
 	tests := []struct {
 		typed string
 		want  []string
@@ -249,7 +251,8 @@ func TestAutocompleteLookupGivesUpAfterTheTimeout(t *testing.T) {
 
 func TestAutocompleteKeepsChoicesWithinDiscordLimits(t *testing.T) {
 	hosts := &dispatchRecorder{result: contracts.DataResult(
-		`[{"name":"` + strings.Repeat("h", 101) + `"},{"name":"` + strings.Repeat("h", 100) + `"}]`)}
+		`[{"name":"` + strings.Repeat("h", 101) + `"},{"name":"` + strings.Repeat("h", 100) + `"}]`,
+	)}
 	got := autocompleteOf(t, hosts, createInteraction(focusedOption("host", "")))
 	if want := []string{strings.Repeat("h", 100)}; !slices.Equal(choiceValues(got), want) || !slices.Equal(choiceNames(got), want) {
 		t.Fatalf("host choices = %v, want %v", choiceValues(got), want)
@@ -259,7 +262,8 @@ func TestAutocompleteKeepsChoicesWithinDiscordLimits(t *testing.T) {
 		`{"models":[` +
 			`{"id":"` + strings.Repeat("m", 101) + `","label":"too long an id"},` +
 			`{"id":"` + strings.Repeat("m", 100) + `","label":""},` +
-			`{"id":"wide","label":"` + strings.Repeat("é", 150) + `"}]}`)}
+			`{"id":"wide","label":"` + strings.Repeat("é", 150) + `"}]}`,
+	)}
 	got = autocompleteOf(t, models, createInteraction(focusedOption("model", "")))
 	if len(got) != 2 {
 		t.Fatalf("model choices = %v, want two", choiceValues(got))
@@ -315,7 +319,7 @@ func autocompleteFrom(userID string, option ...dctl.InteractionOption) dctl.Inte
 func TestAutocompleteIsRefusedToAUserOutsideTheAllowList(t *testing.T) {
 	ctrl := &dispatchRecorder{result: contracts.DataResult(`[{"name":"build1"}]`)}
 	s, answers := autocompleteSlash(t, ctrl)
-	requireNoError(t, s.allow.AddGlobal("u1"))
+	s.allow.Global = []string{"u1"}
 
 	s.onInteraction(context.Background(), autocompleteFrom("u9", focusedOption("host", "")))
 
@@ -330,7 +334,7 @@ func TestAutocompleteIsRefusedToAUserOutsideTheAllowList(t *testing.T) {
 func TestAutocompleteOfAnAllowedUserRunsUnderHisPrincipal(t *testing.T) {
 	ctrl := &dispatchRecorder{result: contracts.DataResult(`[{"name":"build1"}]`)}
 	s, answers := autocompleteSlash(t, ctrl)
-	requireNoError(t, s.allow.AddGlobal("u1"))
+	s.allow.Global = []string{"u1"}
 
 	s.onInteraction(context.Background(), autocompleteFrom("u1", focusedOption("host", "")))
 
