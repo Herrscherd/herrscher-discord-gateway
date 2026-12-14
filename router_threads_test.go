@@ -15,6 +15,7 @@ import (
 func TestForkingIntoAThreadSaysWhereTheWorkWent(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	c.nextThreadID = "t1"
 
 	r.onMessage(context.Background(), ownerPing("ouvre un thread privé pour herrscher"))
@@ -33,6 +34,7 @@ func TestForkingIntoAThreadSaysWhereTheWorkWent(t *testing.T) {
 func TestThreadRequestOpensAPrivateThreadAndWorksThere(t *testing.T) {
 	r, ctrl, c, f := newTestRouterRendering(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	c.nextThreadID = "t1"
 
 	r.onMessage(context.Background(), ownerPing("ouvre un thread et corrige herrscher"))
@@ -64,6 +66,7 @@ func TestThreadRequestOpensAPrivateThreadAndWorksThere(t *testing.T) {
 func TestThreadInheritsTheChannelRenderLevel(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	c.nextThreadID = "t1"
 	if err := r.binds.SetLevel("c1", levelFull); err != nil {
 		t.Fatal(err)
@@ -113,6 +116,7 @@ func TestBlankedThreadMessageIsReadBack(t *testing.T) {
 func TestThreadFailureFallsBackToTheChannelOutLoud(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	c.threadErr = errors.New("missing permission")
 
 	r.onMessage(context.Background(), ownerPing("en privé stp, herrscher"))
@@ -128,6 +132,7 @@ func TestThreadFailureFallsBackToTheChannelOutLoud(t *testing.T) {
 func TestThreadWithoutItsMemberIsNotUsed(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	c.memberErr = errors.New("forbidden")
 
 	r.onMessage(context.Background(), ownerPing("dans un fil, herrscher"))
@@ -140,6 +145,7 @@ func TestThreadWithoutItsMemberIsNotUsed(t *testing.T) {
 func TestThreadWithoutItsMemberIsDeleted(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	c.memberErr = errors.New("forbidden")
 
 	r.onMessage(context.Background(), ownerPing("dans un fil, herrscher"))
@@ -154,6 +160,7 @@ func TestOrphanThreadSurvivesAFailedDelete(t *testing.T) {
 	var logs bytes.Buffer
 	r.log = bufferLog(&logs)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	c.memberErr = errors.New("forbidden")
 	c.deleteChanErr = errors.New("missing permission")
 
@@ -324,6 +331,7 @@ func TestTheSupportRoomUsesItsBoundProject(t *testing.T) {
 func TestASupportThreadThatCannotOpenAnswersInTheChannelOutLoud(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	c.publicErr = errors.New("403: Missing Permissions")
 	if err := r.binds.SetMode("c1", supportMode); err != nil {
 		t.Fatal(err)
