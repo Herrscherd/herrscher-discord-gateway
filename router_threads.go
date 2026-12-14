@@ -24,6 +24,9 @@ func (r *router) conversation(ctx context.Context, msg messageCreate) job {
 	here := job{conv: msg.ChannelID, parent: msg.ChannelID}
 	if r.binds.IsThread(msg.ChannelID) {
 		here.thread = true
+		if parent := r.binds.Parent(msg.ChannelID); parent != "" {
+			here.parent = parent
+		}
 		return here
 	}
 	if r.binds.Mode(msg.ChannelID) == supportMode {

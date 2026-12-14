@@ -100,6 +100,7 @@ func TestAgentBotAnswersADirectMessageOnItsOwnSocket(t *testing.T) {
 	bots.register("bob", nil, "bot-app")
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
+	requireNoError(t, r.binds.SetRepo("dm1", "local:herrscher"))
 
 	dm := messageCreate{ID: "m1", ChannelID: "dm1", Content: "fix the login bug", Author: dctl.Author{ID: "u1", Username: "u1"}}
 	r.onAgentMessage(context.Background(), "bob", dm, true)
@@ -114,6 +115,7 @@ func TestAgentBotNamesTheAuthorToTheCore(t *testing.T) {
 	bots.register("bob", nil, "bot-app")
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
+	requireNoError(t, r.binds.SetRepo("dm1", "local:herrscher"))
 
 	dm := messageCreate{ID: "m1", ChannelID: "dm1", Content: "fix the login bug", Author: dctl.Author{ID: "u1", Username: "u1"}}
 	r.onAgentMessage(context.Background(), "bob", dm, true)

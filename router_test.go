@@ -212,7 +212,7 @@ func TestAckResolvesToAFailureWhenTheMenuCannotBePosted(t *testing.T) {
 	if len(f.unreacted) != 1 || f.unreacted[0] != englishHead(headAck) {
 		t.Fatalf("unreacted = %v, want the pending mark cleared", f.unreacted)
 	}
-	if len(f.posts) != 1 || !strings.Contains(f.posts[0], "repo menu") {
+	if len(f.posts) != 1 || !strings.Contains(f.posts[0], "project menu") {
 		t.Fatalf("posts = %v, want the reason said in the channel", f.posts)
 	}
 	r.mu.Lock()
