@@ -8,13 +8,13 @@ import (
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
-func (r *router) bindKnownRepo(ctx context.Context, ctrl contracts.SessionControl, task job, msg messageCreate) bool {
-	value := r.binds.Repo(task.parent)
-	if value == "" {
-		return false
+func (r *router) repoParentOf(channel string) string {
+	if r.binds.IsThread(channel) {
+		if parent := r.binds.Parent(channel); parent != "" {
+			return parent
+		}
 	}
-	r.bindOrFail(ctx, ctrl, task, value, msg)
-	return true
+	return channel
 }
 
 func (r *router) bindOrFail(ctx context.Context, ctrl contracts.SessionControl, task job, value string, m messageCreate) {
@@ -55,7 +55,7 @@ func projectOptions(projects []contracts.ProjectInfo) []dctl.SelectOption {
 			break
 		}
 		opts = append(opts, dctl.SelectOption{
-			Label:       project.Name,
+			Label:       truncateRunes(project.Name, choiceCharsMax),
 			Value:       projectValue(project.Name),
 			Description: truncateRunes(strings.Join(project.Repos, ", "), choiceCharsMax),
 		})

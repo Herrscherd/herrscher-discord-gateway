@@ -221,6 +221,12 @@ func (r *router) ask(ctx context.Context, ctrl contracts.SessionControl, msg mes
 }
 
 func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, place func() job) {
+	if known := r.binds.Repo(r.repoParentOf(msg.ChannelID)); known != "" {
+		task := place()
+		r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
+		r.bindOrFail(ctx, ctrl, task, known, msg)
+		return
+	}
 	projects, listed := tryListProjects(ctx, ctrl, r.log)
 	if !listed {
 		r.log.Warn("project lookup failed", "channel", msg.ChannelID)
@@ -233,9 +239,6 @@ func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, m
 	}
 	task := place()
 	r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
-	if r.bindKnownRepo(ctx, ctrl, task, msg) {
-		return
-	}
 	r.askProject(ctx, task, msg, projects)
 }
 
