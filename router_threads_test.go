@@ -173,6 +173,7 @@ func TestOrphanThreadSurvivesAFailedDelete(t *testing.T) {
 func TestRebindingInsideAThreadStaysInIt(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	if err := r.binds.BindThread("t1", "t1", "c1", "ch-t1"); err != nil {
 		t.Fatal(err)
 	}
