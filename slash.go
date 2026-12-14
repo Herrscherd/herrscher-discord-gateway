@@ -45,7 +45,7 @@ func newSlash(ix *dctl.Interactions, comp acker, gatewayURL, token string, allow
 		Add(commandRole(lab), handler.handleRouted).
 		Add(commandStop(lab), handler.handleStop).
 		Add(commandVerbosity(lab), handler.handleVerbosity).
-		Autocomplete("session", handler.autoSession).
+		Autocomplete(sessionVerb, handler.autoSession).
 		Autocomplete("project", handler.autoProject)
 	return handler
 }
@@ -182,14 +182,16 @@ func (s *slash) routeAndDispatch(ctx context.Context, interaction dctl.Interacti
 	s.dispatch(ctx, interaction, argsOf(interaction.Data))
 }
 
+const sessionVerb = "session"
+
 func argsOf(data dctl.InteractionData) []string {
 	path, leaves := route(data)
 	return append(hostPath(path), flagsFrom(leaves)...)
 }
 
 func hostPath(path []string) []string {
-	if len(path) == 2 && path[0] == "session" && path[1] == "new" {
-		return []string{"session", "create"}
+	if len(path) == 2 && path[0] == sessionVerb && path[1] == "new" {
+		return []string{sessionVerb, "create"}
 	}
 	return path
 }

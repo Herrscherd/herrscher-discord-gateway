@@ -60,7 +60,7 @@ func threadName(text string) string {
 		name = strings.TrimSpace(string(r[:threadNameMax-1])) + "…"
 	}
 	if name == "" {
-		return "session"
+		return sessionVerb
 	}
 	return name
 }

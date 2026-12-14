@@ -148,8 +148,8 @@ func (lab labelSet) str(name, key string, required bool) dctl.Option {
 	return lab.option(dctl.String(name, lab.english(key), required), name, key)
 }
 
-func (lab labelSet) boolean(name, key string, required bool) dctl.Option {
-	return lab.option(dctl.Bool(name, lab.english(key), required), name, key)
+func (lab labelSet) boolean(name, key string) dctl.Option {
+	return lab.option(dctl.Bool(name, lab.english(key), false), name, key)
 }
 
 func (lab labelSet) channel(name, key string, required bool) dctl.Option {
@@ -171,7 +171,7 @@ func sessionCreateOptions(lab labelSet) []dctl.Option {
 	return []dctl.Option{
 		lab.str("name", "discord.slash.session.create.name", true),
 		lab.str("cmd", "discord.slash.session.create.cmd", false),
-		lab.boolean("shared", "discord.slash.session.create.shared", false),
+		lab.boolean("shared", "discord.slash.session.create.shared"),
 		lab.str("backend", "discord.slash.session.create.backend", false).
 			Choices(dctl.NewChoice("stream", "stream"), dctl.NewChoice("oneshot", "oneshot")),
 		lab.str("project", "discord.slash.session.create.project", false).Autocomplete(),
@@ -184,7 +184,7 @@ func sessionCreateOptions(lab labelSet) []dctl.Option {
 }
 
 func commandSession(lab labelSet) *dctl.Command {
-	return lab.command("session", "discord.slash.session").
+	return lab.command(sessionVerb, "discord.slash.session").
 		Perms(dctl.PermManageGuild).
 		With(
 			lab.sub("new", "discord.slash.session.new", sessionCreateOptions(lab)...),
@@ -192,7 +192,7 @@ func commandSession(lab labelSet) *dctl.Command {
 			lab.sub(
 				"close", "discord.slash.session.close",
 				lab.str("name", "discord.slash.session.close.name", true).Autocomplete(),
-				lab.boolean("force", "discord.slash.session.close.force", false),
+				lab.boolean("force", "discord.slash.session.close.force"),
 			),
 			lab.sub("list", "discord.slash.session.list"),
 			lab.sub("who", "discord.slash.session.who",
@@ -210,7 +210,7 @@ func commandSession(lab labelSet) *dctl.Command {
 				"move", "discord.slash.session.move",
 				lab.str("name", "discord.slash.session.move.name", true).Autocomplete(),
 				lab.str("host", "discord.slash.session.move.host", true).Autocomplete(),
-				lab.boolean("wait", "discord.slash.session.move.wait", false),
+				lab.boolean("wait", "discord.slash.session.move.wait"),
 			),
 			lab.sub("interrupt", "discord.slash.session.interrupt",
 				lab.str("name", "discord.slash.session.interrupt.name", true).Autocomplete()),
@@ -262,7 +262,7 @@ func commandService(lab labelSet) *dctl.Command {
 		With(
 			lab.sub("restart", "discord.slash.service.restart"),
 			lab.sub("update", "discord.slash.service.update",
-				lab.boolean("no_pull", "discord.slash.service.update.no_pull", false)),
+				lab.boolean("no_pull", "discord.slash.service.update.no_pull")),
 		)
 }
 

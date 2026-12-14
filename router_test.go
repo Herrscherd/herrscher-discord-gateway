@@ -67,7 +67,10 @@ func (f *fakeCtrl) projectsJSON() string {
 	for _, repo := range f.repos {
 		projects = append(projects, contracts.ProjectInfo{Name: repo.Name})
 	}
-	raw, _ := json.Marshal(projects)
+	raw, err := json.Marshal(projects)
+	if err != nil {
+		return ""
+	}
 	return string(raw)
 }
 
