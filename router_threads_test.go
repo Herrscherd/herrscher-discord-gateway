@@ -185,15 +185,15 @@ func TestRebindingInsideAThreadStaysInIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.onMessage(context.Background(), messageCreate{
-		ID: "m2", ChannelID: "t1", Content: "reprends herrscher",
+		ID: "m2", ChannelID: "t1", Content: "reprends la suite",
 		Author: dctl.Author{ID: "owner1", Username: "leo"},
 	})
 
 	if len(c.threads) != 0 {
 		t.Fatalf("threads = %+v, want no thread opened inside a thread", c.threads)
 	}
-	if spec := ctrl.created[0]; spec.ChannelID != "t1" {
-		t.Fatalf("spec = %+v, want the job to stay in the thread", spec)
+	if len(ctrl.submitted["ch-t1"]) != 1 {
+		t.Fatalf("submitted to ch-t1 = %d, want the message to stay in the thread session", len(ctrl.submitted["ch-t1"]))
 	}
 	if !r.binds.IsThread("t1") {
 		t.Fatal("the thread lost its no-@mention rule when its session died")
