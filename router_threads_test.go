@@ -339,6 +339,7 @@ func TestASupportThreadThatCannotOpenAnswersInTheChannelOutLoud(t *testing.T) {
 func TestAPingInsideASupportThreadStaysThere(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	if err := r.binds.SetMode("c1", supportMode); err != nil {
 		t.Fatal(err)
 	}
