@@ -109,7 +109,7 @@ When a session opens, the host posts a banner into its channel. `DISCORD_BANNER`
 | `full` | also the repo path, the worktree path, the branch, the command, the model and the requested base |
 | `off` | no banner and no report about the requested base |
 
-The details are not lost under `short` or `off`. A `/session new` (or `/session create`) typed in
+The details are not lost under `short` or `off`. A `/session new` typed in
 Discord answers the person who typed it, ephemerally, with the full description of
 the session, so under `short` the channel stays readable and the paths, branch,
 command and model go only to the requester. An unknown value logs a warning in the
@@ -129,7 +129,7 @@ by editing that file, never from Discord:
 |------|--------------------|
 | `normal` (default) | one session per room, pings answered under the ordinary rule |
 | `support` | every ping opens its own private thread, so the channel stays a queue |
-| `ambient` | the bot answers without being addressed at all |
+| `ambient` | the bot answers without being addressed at all, and only when a persona (`agent`) is configured; without one the room answers nothing and the daemon logs a warning at start |
 | `off` | the bot answers nothing here, even when @mentioned |
 
 A thread the gateway opened inherits the mode of the channel it hangs off. The
@@ -422,7 +422,8 @@ config. Discord takes up to an hour to propagate a change to a global command.
 
 Commands the core owns become neutral argv through `SessionControl.Dispatch`.
 `/project` and `/role` map to the host's `project` and `role` verbs, which decide what
-the caller may do. `/session new`, `switch`, `move` and `interrupt` map to the host's
+the caller may do. `project create`, `repo add` and `repo remove` are not exposed: projects and
+their repos are managed from herrscher. `/session new`, `switch`, `move` and `interrupt` map to the host's
 `session create`, `switch`, `move` and `interrupt`. The allow store (`discord-allow.json`,
 mode 0600, under `DCTL_STATE_DIR`) is a plugin-local file the core never sees: it is
 read when the gateway starts, and no command writes it. `/session allow` is gone: who may write in a
@@ -447,7 +448,7 @@ worktree and everything in it.
 
 ### `/session new` options
 
-`/session new` (also spelled `/session create`) takes a name and, optionally, a backend,
+`/session new` takes a name and, optionally, a backend,
 a project and a clone target. Four more options choose where and how the session runs. An option left
 out adds nothing, so the host picks its default, as it does for a session
 started from the terminal.
@@ -484,14 +485,14 @@ the only side that knows, and the daemon decides what that name may run.
 
 A message sent into a bound session is checked the same way: the daemon sees the
 author as the principal of the send and may refuse it, also when the message
-waited for a repo menu and is replayed after the pick. A refusal is said in the
+waited for the project menu and is replayed after the pick. A refusal is said in the
 channel with the daemon's reason, the binding stays, and the message is not
 noted as delivered. A failure the daemon does not explain is logged and the
 channel only reads that the message did not pass. A refusal of a bot's message
 is logged and never posted, so two bots cannot answer each other's refusals; the
 daemon checks a bot let in by the access settings like any other author. A
 session whose name the daemon no longer knows is the only case that forgets the
-binding and asks for the repo again.
+binding: the next message starts a new session on the room's project, without asking again.
 
 The two answers stay separate on purpose. The access lists and the allow store say
 who may talk to this gateway at all, and grant nothing. The role says what the
@@ -532,7 +533,7 @@ decides what that person may do.
 The gateway writes its own texts in the language of the conversation they concern:
 `Notify` renders a notice in the language of the session bound to its channel when
 that session has one, and otherwise in the language the host passes with it. Texts
-that no notice carries (the repo menus, the prompts of a ping) use the operator's language, read from `HERRSCHER_LANG` when the gateway starts: `fr` for
+that no notice carries (the project menus, the prompts of a ping) use the operator's language, read from `HERRSCHER_LANG` when the gateway starts: `fr` for
 French, `en` for English. When `HERRSCHER_LANG` is absent the texts are in English.
 A value the gateway does not support, such as `de`, is logged once as a warning and
 the texts stay in English. Nothing is repaired silently.
@@ -547,7 +548,7 @@ session's language.
 In a channel bound to a session, the texts the gateway writes there, such as the
 notices about repos and threads, the message that could not be delivered and the
 progress lines, use the session's language when the session has one, and the
-operator's language otherwise. The menu replies (the repo and choice menus) are
+operator's language otherwise. The menu replies (the project and choice menus) are
 public and shared by everyone in the channel, so they stay in the operator's
 language even there.
 
