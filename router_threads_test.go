@@ -12,6 +12,24 @@ import (
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
+func TestThreadWithoutLiveSessionTakesTheParentProject(t *testing.T) {
+	r, ctrl, c := newTestRouter(t)
+	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	requireNoError(t, r.binds.MarkThread("t1", "c1"))
+
+	msg := ownerPing("corrige le webhook")
+	msg.ChannelID = "t1"
+	r.onMessage(context.Background(), msg)
+
+	if len(c.menus) != 0 {
+		t.Fatalf("menus = %+v, want the thread to take the project of its channel without asking", c.menus)
+	}
+	if len(ctrl.created) != 1 || ctrl.created[0].Project != "herrscher" || ctrl.created[0].ChannelID != "t1" {
+		t.Fatalf("created = %+v, want one session in t1 on the project of c1", ctrl.created)
+	}
+}
+
 func TestForkingIntoAThreadSaysWhereTheWorkWent(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}

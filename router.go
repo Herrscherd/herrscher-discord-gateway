@@ -68,6 +68,11 @@ func newRouter(ctrl func() contracts.SessionControl, api client, binds *bindStor
 	if cfg.address.appID == "" {
 		cfg.address.appID = cfg.appID
 	}
+	if cfg.agent == "" {
+		for _, channel := range binds.channelsInMode(ambientMode) {
+			log.Warn("ambient room refused: no persona agent is configured, so it answers nothing", "channel", channel)
+		}
+	}
 	return &router{
 		ctrl:  ctrl,
 		c:     api,
@@ -106,6 +111,14 @@ func (r *router) chatType(conv string, direct bool) string {
 }
 
 func (r *router) mode(conv, parent string) string {
+	mode := r.storedMode(conv, parent)
+	if mode == ambientMode && r.cfg.agent == "" {
+		return offMode
+	}
+	return mode
+}
+
+func (r *router) storedMode(conv, parent string) string {
 	if v := r.binds.Mode(addressOf(conv).channel); v != "" {
 		return v
 	}
@@ -245,13 +258,11 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		Gateways:  []string{gatewayKind},
 		Agent:     agent,
 	}
-	if target, ok := strings.CutPrefix(value, "local:"); ok {
-		spec.Project = target
-	} else if target, ok := strings.CutPrefix(value, "remote:"); ok {
-		spec.Clone = target
-	} else {
+	target, ok := strings.CutPrefix(value, "local:")
+	if !ok {
 		return r.msgs.say("discord.bind.bad_choice", nil)
 	}
+	spec.Project = target
 	if _, err := ctrl.Create(ctx, spec); err != nil {
 		return r.explain(r.msgs, err, r.msgs.say("discord.bind.failed", nil))
 	}
@@ -263,10 +274,8 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		r.noteSaveFailure(ctx, task.conv, err)
 	}
 	r.noteOpener(ctx, task.conv, spec.Name, incarnationNamed(ctrl, spec.Name), msg.Author.ID)
-	if r.binds.Mode(task.parent) == supportMode {
-		if err := r.binds.SetRepo(task.parent, value); err != nil {
-			r.noteSaveFailure(ctx, task.conv, err)
-		}
+	if err := r.binds.SetRepo(task.parent, value); err != nil {
+		r.noteSaveFailure(ctx, task.conv, err)
 	}
 	if buffered {
 		asAuthor := messagePrincipal(ctx, msg)
@@ -336,7 +345,7 @@ func (r *router) onBindPick(ctx context.Context, channel, user, value string) st
 		r.sinks.at(task.conv).fail(ctx, "")
 		return failure
 	}
-	return r.msgs.say("discord.repo.started", map[string]any{"Repo": neutralise(strings.TrimPrefix(strings.TrimPrefix(value, "local:"), "remote:"))})
+	return r.msgs.say("discord.repo.started", map[string]any{"Repo": neutralise(strings.TrimPrefix(value, "local:"))})
 }
 
 func (r *router) replaceLostJob(channel, user string) job {

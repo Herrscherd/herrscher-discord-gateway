@@ -30,7 +30,7 @@ func (r *router) conversation(ctx context.Context, msg messageCreate) job {
 		return here
 	}
 	if r.binds.Mode(msg.ChannelID) == supportMode {
-		threadID, err := r.c.StartThread(ctx, msg.ChannelID, msg.ID, threadName(msg.Content))
+		threadID, err := r.c.StartThread(ctx, msg.ChannelID, msg.ID, threadName(r.textsIn(msg.ChannelID), msg.Content))
 		if err == nil && threadID != "" {
 			r.adoptThread(ctx, msg.ChannelID, threadID)
 			return job{conv: threadID, thread: true, parent: msg.ChannelID}
@@ -42,7 +42,7 @@ func (r *router) conversation(ctx context.Context, msg messageCreate) job {
 	if !wantsThread(msg.Content) {
 		return here
 	}
-	threadID, err := r.c.CreatePrivateThread(ctx, msg.ChannelID, threadName(msg.Content))
+	threadID, err := r.c.CreatePrivateThread(ctx, msg.ChannelID, threadName(r.textsIn(msg.ChannelID), msg.Content))
 	if err == nil && threadID != "" {
 		if err = r.c.AddThreadMember(ctx, threadID, msg.Author.ID); err == nil {
 			r.adoptThread(ctx, msg.ChannelID, threadID)

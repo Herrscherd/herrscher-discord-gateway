@@ -308,7 +308,6 @@ func declaredMessages() map[string][]string {
 		"discord.slash.role.map.remove.group":                  {},
 		"discord.slash.role.map.list":                          {},
 		"discord.slash.session":                                {},
-		"discord.slash.session.create":                         {},
 		"discord.slash.session.create.name":                    {},
 		"discord.slash.session.create.cmd":                     {},
 		"discord.slash.session.create.shared":                  {},

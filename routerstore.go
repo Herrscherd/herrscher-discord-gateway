@@ -136,6 +136,19 @@ func (s *bindStore) Mode(channel string) string {
 	return s.Modes[channel]
 }
 
+func (s *bindStore) channelsInMode(mode string) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var channels []string
+	for channel, stored := range s.Modes {
+		if stored == mode {
+			channels = append(channels, channel)
+		}
+	}
+	sort.Strings(channels)
+	return channels
+}
+
 func (s *bindStore) SetMode(channel, mode string) error {
 	return s.persist(func() {
 		if mode == "" {

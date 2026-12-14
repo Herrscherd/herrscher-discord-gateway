@@ -161,6 +161,11 @@
     "other": "je continue en privé dans {{.Channel}}"
   },
   {
+    "id": "discord.thread.untitled",
+    "description": "Nom d'un fil ouvert pour un message sans texte à partir duquel le nommer",
+    "other": "session"
+  },
+  {
     "id": "discord.thread.private_denied",
     "description": "Un fil privé n'a pas pu être ouvert",
     "other": "je n'ai pas pu ouvrir de fil privé ici, il me manque « Créer des fils privés » dans ce salon (une permission de salon prime sur celle du rôle). Je réponds ici."
@@ -285,11 +290,6 @@
     "id": "discord.slash.session",
     "description": "Texte de commande slash, base française",
     "other": "gérer les sessions"
-  },
-  {
-    "id": "discord.slash.session.create",
-    "description": "Texte de commande slash, base française",
-    "other": "créer une session : un salon relié, un worktree isolé et un backend"
   },
   {
     "id": "discord.slash.session.create.name",
@@ -561,7 +561,7 @@
   {
     "id": "discord.setting.banner",
     "description": "Help of the banner setting",
-    "other": "ce que montre la bannière de session publiée dans le salon. short (par défaut) n'affiche que le nom de la session et son projet. full affiche aussi les chemins, la branche, la commande et le modèle. off ne publie aucune bannière. Un /session create lancé depuis Discord reçoit toujours les détails dans sa réponse."
+    "other": "ce que montre la bannière de session publiée dans le salon. short (par défaut) n'affiche que le nom de la session et son projet. full affiche aussi les chemins, la branche, la commande et le modèle. off ne publie aucune bannière. Un /session new lancé depuis Discord reçoit toujours les détails dans sa réponse."
   },
   {
     "id": "discord.setting.tidy_pings",

@@ -54,13 +54,13 @@ func outsideAngles(text string) string {
 	return string(kept)
 }
 
-func threadName(text string) string {
+func threadName(texts messages, text string) string {
 	name := strings.Join(strings.Fields(outsideAngles(text)), " ")
 	if r := []rune(name); len(r) > threadNameMax {
 		name = strings.TrimSpace(string(r[:threadNameMax-1])) + "…"
 	}
 	if name == "" {
-		return sessionVerb
+		return texts.say("discord.thread.untitled", nil)
 	}
 	return name
 }

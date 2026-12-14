@@ -25,7 +25,6 @@ func slashTextsIn(msgs messages, lang i18n.Language) map[string]string {
 		"discord.slash.set.source.path":         msgs.sayIn(lang, "discord.slash.set.source.path", nil),
 		"discord.slash.session":                 msgs.sayIn(lang, "discord.slash.session", nil),
 		"discord.slash.session.new":             msgs.sayIn(lang, "discord.slash.session.new", nil),
-		"discord.slash.session.create":          msgs.sayIn(lang, "discord.slash.session.create", nil),
 		"discord.slash.session.create.name":     msgs.sayIn(lang, "discord.slash.session.create.name", nil),
 		"discord.slash.session.create.cmd":      msgs.sayIn(lang, "discord.slash.session.create.cmd", nil),
 		"discord.slash.session.create.shared":   msgs.sayIn(lang, "discord.slash.session.create.shared", nil),
@@ -188,7 +187,6 @@ func commandSession(lab labelSet) *dctl.Command {
 		Perms(dctl.PermManageGuild).
 		With(
 			lab.sub("new", "discord.slash.session.new", sessionCreateOptions(lab)...),
-			lab.sub("create", "discord.slash.session.create", sessionCreateOptions(lab)...),
 			lab.sub(
 				"close", "discord.slash.session.close",
 				lab.str("name", "discord.slash.session.close.name", true).Autocomplete(),

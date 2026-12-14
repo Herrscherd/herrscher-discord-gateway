@@ -32,14 +32,15 @@ func TestWantsThread(t *testing.T) {
 }
 
 func TestThreadName(t *testing.T) {
-	if got := threadName("<@123> répare le  webhook   stp"); got != "répare le webhook stp" {
+	texts := testMessages()
+	if got := threadName(texts, "<@123> répare le  webhook   stp"); got != "répare le webhook stp" {
 		t.Fatalf("threadName = %q, want the mention stripped and spaces collapsed", got)
 	}
-	if got := threadName("<@123>"); got != "session" {
-		t.Fatalf("threadName = %q, want a fallback rather than an empty name", got)
+	if got := threadName(texts, "<@123>"); got != "session" {
+		t.Fatalf("threadName = %q, want the catalogue fallback rather than an empty name", got)
 	}
 	long := strings.Repeat("é", 200)
-	got := []rune(threadName(long))
+	got := []rune(threadName(texts, long))
 	if len(got) > threadNameMax {
 		t.Fatalf("threadName length = %d runes, want <= %d (Discord rejects longer)", len(got), threadNameMax)
 	}

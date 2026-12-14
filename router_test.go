@@ -1,9 +1,11 @@
 package discord
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -265,14 +267,72 @@ func TestPickCreatesBindsAndReplaysTheMessage(t *testing.T) {
 	}
 }
 
-func TestRemotePickClonesInsteadOfProject(t *testing.T) {
+func TestRemotePickIsRefused(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "Herrscherd/dctl"}}
 	r.onMessage(context.Background(), ownerPing("bug"))
-	r.onBindPick(context.Background(), "c1", "", "remote:Herrscherd/dctl")
 
-	if spec := ctrl.created[0]; spec.Clone != "Herrscherd/dctl" || spec.Project != "" {
-		t.Fatalf("spec = %+v, want a clone", spec)
+	if failure := r.onBindPick(context.Background(), "c1", "", "remote:Herrscherd/dctl"); failure == "" {
+		t.Fatal("a remote pick was accepted, want only the projects the menu offers")
+	}
+	if len(ctrl.created) != 0 {
+		t.Fatalf("created = %+v, want no session for a refused pick", ctrl.created)
+	}
+}
+
+func TestProjectChoiceIsRememberedForTheRoom(t *testing.T) {
+	r, ctrl, c := newTestRouter(t)
+	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}, {Name: "Herrscherd/dctl"}}
+	ctx := context.Background()
+
+	r.onMessage(ctx, ownerPing("fix the login bug"))
+	r.onBindPick(ctx, "c1", "owner1", "local:herrscher")
+	if got := r.binds.Repo("c1"); got != "local:herrscher" {
+		t.Fatalf("Repo(c1) = %q, want the pick remembered for the room", got)
+	}
+
+	delete(ctrl.live, ctrl.created[0].Name)
+	r.onMessage(ctx, ownerPing("now the tests"))
+
+	if len(c.menus) != 1 {
+		t.Fatalf("menus = %+v, want the project asked once per room", c.menus)
+	}
+	if len(ctrl.created) != 2 || ctrl.created[1].Project != "herrscher" {
+		t.Fatalf("created = %+v, want a new session on the remembered project", ctrl.created)
+	}
+}
+
+func TestAmbientRoomWithoutPersonaIsRefusedAndLogged(t *testing.T) {
+	var logs bytes.Buffer
+	log := slog.New(slog.NewTextHandler(&logs, nil))
+	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), log)
+	requireNoError(t, binds.SetMode("c1", ambientMode))
+	ctrl, c := newFakeCtrl(), &fakeClient{}
+	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	requireNoError(t, binds.SetRepo("c1", "local:herrscher"))
+	sinks := newSinks(testRun(), &fakeRender{}, staticLevels("silent"), "", false, testMessages(), log)
+	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds, sinks, testMessages(), log,
+		routerConfig{appID: "app1", access: accessSettings{users: newIDSet("*")}, address: defaultAddress("app1"), scope: defaultScope()})
+
+	r.onMessage(context.Background(), guildPing("u1", "bonjour à tous", false))
+
+	if len(ctrl.created) != 0 {
+		t.Fatalf("created = %+v, want an ambient room without a persona to answer nothing", ctrl.created)
+	}
+	if !strings.Contains(logs.String(), "ambient room refused") || !strings.Contains(logs.String(), "channel=c1") {
+		t.Fatalf("logs = %q, want a warning naming the ambient room", logs.String())
+	}
+}
+
+func TestAmbientRoomWithAPersonaAnswersWithoutBeingAddressed(t *testing.T) {
+	r, ctrl := newGuildRouter(t, func(c *routerConfig) { c.agent = "persona" })
+	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	requireNoError(t, r.binds.SetMode("c1", ambientMode))
+
+	r.onMessage(context.Background(), guildPing("u1", "bonjour à tous", false))
+
+	if len(ctrl.created) != 1 || ctrl.created[0].Agent != "persona" {
+		t.Fatalf("created = %+v, want the ambient room answered under its persona", ctrl.created)
 	}
 }
 

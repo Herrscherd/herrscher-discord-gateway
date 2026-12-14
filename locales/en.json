@@ -132,7 +132,7 @@
   },
   {
     "id": "discord.menu.denied",
-    "description": "A user who is not allowed answers a repo menu",
+    "description": "A user who is not allowed answers a project menu",
     "other": "you are not allowed to answer this menu"
   },
   {
@@ -159,6 +159,11 @@
     "id": "discord.thread.private_opened",
     "description": "A private thread was opened for the requester",
     "other": "I am carrying on privately in {{.Channel}}"
+  },
+  {
+    "id": "discord.thread.untitled",
+    "description": "Name of a thread opened for a ping that has no text to name it after",
+    "other": "session"
   },
   {
     "id": "discord.thread.private_denied",
@@ -285,11 +290,6 @@
     "id": "discord.slash.session",
     "description": "Slash command text, English base",
     "other": "manage sessions"
-  },
-  {
-    "id": "discord.slash.session.create",
-    "description": "Slash command text, English base",
-    "other": "create a session: a linked channel, an isolated worktree and a backend"
   },
   {
     "id": "discord.slash.session.create.name",
@@ -560,7 +560,7 @@
   {
     "id": "discord.setting.banner",
     "description": "Help of the banner setting",
-    "other": "what the session banner posted in the channel shows. short (default) shows only the session's name and its project. full also shows the paths, the branch, the command and the model. off posts no banner at all. A /session create run from Discord always gets the details in its reply."
+    "other": "what the session banner posted in the channel shows. short (default) shows only the session's name and its project. full also shows the paths, the branch, the command and the model. off posts no banner at all. A /session new run from Discord always gets the details in its reply."
   },
   {
     "id": "discord.setting.tidy_pings",
