@@ -95,7 +95,7 @@ func (m messages) sayIn(lang i18n.Language, key string, params map[string]any) s
 }
 
 func (m messages) failed(lang i18n.Language, key string, err error) string {
-	m.log.Warn("message not rendered", "key", key, "type", fmt.Sprintf("%T", err))
+	m.log.Warn("message not rendered", "key", key, errorLog(err))
 	return m.catalogText(lang, failedKey)
 }
 
@@ -132,7 +132,7 @@ func (m messages) channelNotice(lang i18n.Language, notice contracts.Notice) (st
 func (m messages) explain(err error, fallback string) string {
 	noticed, ok := errors.AsType[contracts.NoticeError](err)
 	if !ok {
-		m.log.Warn("the core failed without a notice a channel may read", "type", fmt.Sprintf("%T", err))
+		m.log.Warn("the core failed without a notice a channel may read", errorLog(err))
 		return fallback
 	}
 	return m.explainNotice(noticed.Notice(), fallback)
@@ -147,7 +147,7 @@ func (m messages) explainNotice(notice contracts.Notice, fallback string) string
 }
 
 func (m messages) renderFailed(lang i18n.Language, notice contracts.Notice, err error) string {
-	m.log.Warn("notice not rendered", "code", notice.Code.Key(), "type", fmt.Sprintf("%T", err))
+	m.log.Warn("notice not rendered", "code", notice.Code.Key(), errorLog(err))
 	return m.catalogText(lang, renderFailedKey)
 }
 

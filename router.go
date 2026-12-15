@@ -297,7 +297,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 
 func (r *router) undelivered(ctx context.Context, conv, session string, fromBot bool, err error) {
 	if fromBot && !errors.Is(err, contracts.ErrNoSession) {
-		r.log.Warn("a buffered bot message was refused by the core", "conv", conv, "err", err)
+		r.log.Warn("a buffered bot message was refused by the core", "conv", conv, errorLog(err))
 		r.sinks.at(conv).fail(ctx, "")
 		return
 	}
@@ -430,7 +430,7 @@ func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl,
 	case errors.Is(err, contracts.ErrNoSession):
 		return false
 	case msg.Author.Bot:
-		r.log.Warn("a bot message was refused by the core", "conv", conv, "err", err)
+		r.log.Warn("a bot message was refused by the core", "conv", conv, errorLog(err))
 		return true
 	default:
 		r.post(ctx, conv, r.refusalText(conv, err))
