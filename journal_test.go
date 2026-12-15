@@ -45,7 +45,7 @@ func TestErrorLogWalksTheChainToTheNotice(t *testing.T) {
 }
 
 func TestErrorLogStopsAtTheDepthLimit(t *testing.T) {
-	var err error = errors.New("root")
+	err := errors.New("root")
 	for range maxErrorChainDepth + 4 {
 		err = fmt.Errorf("wrap: %w", err)
 	}
