@@ -11,6 +11,11 @@ import (
 
 const maxErrorChainDepth = 8
 
+type joinedError interface {
+	error
+	Unwrap() []error
+}
+
 type errorChain struct {
 	types []string
 	code  string
@@ -36,11 +41,12 @@ func (c *errorChain) visit(err error) {
 			c.code = noticed.Notice().Code.Key()
 		}
 	}
-	switch wrapped := err.(type) {
-	case interface{ Unwrap() error }:
-		c.visit(wrapped.Unwrap())
-	case interface{ Unwrap() []error }:
-		for _, child := range wrapped.Unwrap() {
+	if next := errors.Unwrap(err); next != nil {
+		c.visit(next)
+		return
+	}
+	if joined, ok := errors.AsType[joinedError](err); ok {
+		for _, child := range joined.Unwrap() {
 			c.visit(child)
 		}
 	}
