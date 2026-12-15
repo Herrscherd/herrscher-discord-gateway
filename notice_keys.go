@@ -234,6 +234,24 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.approval.request_not_waiting", params), true
 	case contracts.CodeChoiceRefused:
 		return m.sayIn(lang, "discord.notice.session.choice_refused", params), true
+	case contracts.CodeApprovalPickMalformed:
+		return m.sayIn(lang, "discord.notice.approval.pick_malformed", params), true
+	case contracts.CodeApprovalPickNotOwned:
+		return m.sayIn(lang, "discord.notice.approval.pick_not_owned", params), true
+	case contracts.CodeApproveAskUnauthenticated:
+		return m.sayIn(lang, "discord.notice.approve.ask_unauthenticated", params), true
+	case contracts.CodeMCPHeaderUnauthenticated:
+		return m.sayIn(lang, "discord.notice.mcp.header_unauthenticated", params), true
+	case contracts.CodeMCPHeaderNotYours:
+		return m.sayIn(lang, "discord.notice.mcp.header_not_yours", params), true
+	case contracts.CodeMCPHeaderUnavailable:
+		return m.sayIn(lang, "discord.notice.mcp.header_unavailable", params), true
+	case contracts.CodeMCPHeaderInsecure:
+		return m.sayIn(lang, "discord.notice.mcp.header_insecure", params), true
+	case contracts.CodeAccountTokenRefused:
+		return m.sayIn(lang, "discord.notice.account.token_refused", params), true
+	case contracts.CodeAccountTokenExhausted:
+		return m.sayIn(lang, "discord.notice.account.token_exhausted", params), true
 	case contracts.CodeSessionNotCheckpointable:
 		return m.sayIn(lang, "discord.notice.session.not_checkpointable", params), true
 	case contracts.CodeUnexpected:

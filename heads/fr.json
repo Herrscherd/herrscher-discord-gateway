@@ -130,13 +130,58 @@
     "other": "❌"
   },
   {
-    "id": "session.choice_refused",
-    "description": "Tête de la notice : une session n'a pas pris un choix",
+    "id": "approval.pick_malformed",
+    "description": "Tête de la notice : une session a envoyé une réponse mal formée",
+    "other": "❌"
+  },
+  {
+    "id": "approval.pick_not_owned",
+    "description": "Tête de la notice : une session tente de répondre à une demande d'une autre session",
+    "other": "❌"
+  },
+  {
+    "id": "approve.ask_unauthenticated",
+    "description": "Tête de la notice : l'appelant ne détient pas le jeton d'approbation de la session",
+    "other": "❌"
+  },
+  {
+    "id": "mcp.header_unauthenticated",
+    "description": "Tête de la notice : l'appelant ne détient pas le jeton de la session",
+    "other": "❌"
+  },
+  {
+    "id": "mcp.header_not_yours",
+    "description": "Tête de la notice : le serveur MCP n'est pas connecté pour cette session",
+    "other": "❌"
+  },
+  {
+    "id": "mcp.header_unavailable",
+    "description": "Tête de la notice : le fournisseur du serveur MCP n'a pas répondu à temps",
+    "other": "❌"
+  },
+  {
+    "id": "mcp.header_insecure",
+    "description": "Tête de la notice : serveur MCP joint en HTTP simple, aucun jeton donné",
+    "other": "❌"
+  },
+  {
+    "id": "account.token_refused",
+    "description": "Tête de la notice : le backend a refusé le jeton de la connexion",
+    "other": "❌"
+  },
+  {
+    "id": "account.token_exhausted",
+    "description": "Tête de la notice : le compte de la connexion n'a plus de quota",
     "other": "❌"
   },
   {
     "id": "session.not_checkpointable",
     "description": "Tête de la notice : une session n'a pas de points de contrôle",
+    "other": "❌"
+  },
+  {
+    "id": "session.choice_refused",
+    "description": "Tête de la notice : une session n'a pas pris un choix",
     "other": "❌"
   },
   {

@@ -614,14 +614,59 @@
     "id": "discord.notice.approval.request_not_waiting"
   },
   {
-    "description": "Un choix fait sur une session que la session n'a pas pris, Name nomme la session",
-    "other": "la session « {{.Name}} » n'a pas pris ce choix",
-    "id": "discord.notice.session.choice_refused"
+    "description": "Texte de notice for approval.pick_malformed",
+    "other": "la session « {{.Name}} » a envoyé une réponse mal formée à une demande d'outil",
+    "id": "discord.notice.approval.pick_malformed"
+  },
+  {
+    "description": "Texte de notice for approval.pick_not_owned",
+    "other": "la session « {{.Name}} » ne peut pas répondre à cette demande d'outil : elle appartient à une autre session",
+    "id": "discord.notice.approval.pick_not_owned"
+  },
+  {
+    "description": "Texte de notice for approve.ask_unauthenticated",
+    "other": "l'appelant ne détient pas le jeton d'approbation de la session « {{.Name}} », il ne peut donc pas demander une approbation pour elle",
+    "id": "discord.notice.approve.ask_unauthenticated"
+  },
+  {
+    "description": "Texte de notice for mcp.header_unauthenticated",
+    "other": "l'appelant ne détient pas le jeton de la session « {{.Name}} », il ne peut donc pas lire les en-têtes MCP pour elle",
+    "id": "discord.notice.mcp.header_unauthenticated"
+  },
+  {
+    "description": "Texte de notice for mcp.header_not_yours",
+    "other": "le serveur MCP « {{.Name}} » n'est pas connecté pour cette session, il n'a donc aucun en-tête à donner",
+    "id": "discord.notice.mcp.header_not_yours"
+  },
+  {
+    "description": "Texte de notice for mcp.header_unavailable",
+    "other": "aucun en-tête pour le serveur MCP « {{.Name}} » : son fournisseur n'a pas répondu à temps, réessayez plus tard",
+    "id": "discord.notice.mcp.header_unavailable"
+  },
+  {
+    "description": "Texte de notice for mcp.header_insecure",
+    "other": "le serveur MCP « {{.Name}} » est joint en HTTP simple, il recevrait le jeton : aucun jeton ne lui est donné, utilisez une adresse https",
+    "id": "discord.notice.mcp.header_insecure"
+  },
+  {
+    "description": "Texte de notice for account.token_refused",
+    "other": "la session n'a pas démarré : le backend a refusé le jeton de la connexion « {{.Name}} » (expiré ou révoqué). Recréez-le avec `{{.Command}}`, puis lancez `herrscher connection add {{.Name}} --token`",
+    "id": "discord.notice.account.token_refused"
+  },
+  {
+    "description": "Texte de notice for account.token_exhausted",
+    "other": "la session n'a pas démarré : le compte de la connexion « {{.Name}} » n'a plus de quota dans sa fenêtre en cours. Attendez la réinitialisation, ou faites d'une autre connexion la connexion par défaut avec `herrscher connection default <connexion>`.",
+    "id": "discord.notice.account.token_exhausted"
   },
   {
     "description": "Une session n'a pas de points de contrôle parce qu'elle ne tourne dans aucun worktree propre, est un scratch ou tourne sur un autre hôte, Name nomme la session",
     "other": "la session « {{.Name}} » n'a pas de points de contrôle : elle ne tourne dans aucun worktree propre, est un scratch ou tourne sur un autre hôte",
     "id": "discord.notice.session.not_checkpointable"
+  },
+  {
+    "description": "Un choix fait sur une session que la session n'a pas pris, Name nomme la session",
+    "other": "la session « {{.Name}} » n'a pas pris ce choix",
+    "id": "discord.notice.session.choice_refused"
   },
   {
     "description": "Une session vient d'être créée et est active",

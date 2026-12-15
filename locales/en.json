@@ -613,14 +613,59 @@
     "id": "discord.notice.approval.request_not_waiting"
   },
   {
-    "description": "A choice made on a session that the session did not take, Name names the session",
-    "other": "session {{.Name}} did not take this choice",
-    "id": "discord.notice.session.choice_refused"
+    "description": "Notice text for approval.pick_malformed",
+    "other": "session \"{{.Name}}\" sent a malformed answer to a tool request",
+    "id": "discord.notice.approval.pick_malformed"
+  },
+  {
+    "description": "Notice text for approval.pick_not_owned",
+    "other": "session \"{{.Name}}\" cannot answer this tool request: it belongs to another session",
+    "id": "discord.notice.approval.pick_not_owned"
+  },
+  {
+    "description": "Notice text for approve.ask_unauthenticated",
+    "other": "the caller does not hold the approval token of session \"{{.Name}}\", so it cannot ask for an approval on its behalf",
+    "id": "discord.notice.approve.ask_unauthenticated"
+  },
+  {
+    "description": "Notice text for mcp.header_unauthenticated",
+    "other": "the caller does not hold the token of session \"{{.Name}}\", so it cannot read the MCP headers on its behalf",
+    "id": "discord.notice.mcp.header_unauthenticated"
+  },
+  {
+    "description": "Notice text for mcp.header_not_yours",
+    "other": "the MCP server \"{{.Name}}\" is not signed in for this session, so it has no headers to give",
+    "id": "discord.notice.mcp.header_not_yours"
+  },
+  {
+    "description": "Notice text for mcp.header_unavailable",
+    "other": "no header for the MCP server \"{{.Name}}\", its provider did not answer in time, try again later",
+    "id": "discord.notice.mcp.header_unavailable"
+  },
+  {
+    "description": "Notice text for mcp.header_insecure",
+    "other": "the MCP server \"{{.Name}}\" is reached over plain HTTP, so no token is given to it, use an https address",
+    "id": "discord.notice.mcp.header_insecure"
+  },
+  {
+    "description": "Notice text for account.token_refused",
+    "other": "the backend refused the token of connection \"{{.Name}}\", which has expired or was revoked, so the session did not start: recreate it with `{{.Command}}`, then run `herrscher connection add {{.Name}} --token`",
+    "id": "discord.notice.account.token_refused"
+  },
+  {
+    "description": "Notice text for account.token_exhausted",
+    "other": "the account of connection \"{{.Name}}\" has no quota left in its current window, so the session did not start: wait for the window to reset, or make another connection the default with `herrscher connection default <connection>`",
+    "id": "discord.notice.account.token_exhausted"
   },
   {
     "description": "A session has no checkpoints because it runs in no worktree of its own, is a scratch session, or runs on another host, Name names the session",
     "other": "session {{.Name}} has no checkpoints: it runs in no worktree of its own, is a scratch session, or runs on another host",
     "id": "discord.notice.session.not_checkpointable"
+  },
+  {
+    "description": "A choice made on a session that the session did not take, Name names the session",
+    "other": "session {{.Name}} did not take this choice",
+    "id": "discord.notice.session.choice_refused"
   },
   {
     "description": "A session was created and is live",
