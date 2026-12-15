@@ -306,6 +306,8 @@ func (g *Gateway) Close(ctx context.Context) error {
 func (g *Gateway) Manifest() contracts.Manifest {
 	return contracts.Manifest{
 		Kind:            gatewayKind,
+		DisplayName:     "Discord",
+		Logo:            "discord",
 		Category:        contracts.CategoryGateway,
 		Capabilities:    contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},
 		AttachmentHosts: attachmentHostList(),

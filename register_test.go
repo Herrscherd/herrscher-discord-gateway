@@ -84,3 +84,16 @@ func TestPluginShipsItsSkill(t *testing.T) {
 		t.Fatalf("the skill must document the actual readCap (%d): %q", readCap, body)
 	}
 }
+
+func TestManifestDeclaresDisplayIdentity(t *testing.T) {
+	for _, p := range contracts.Default.Gateways() {
+		if p.Manifest.Kind != "discord" {
+			continue
+		}
+		if p.Manifest.DisplayName != "Discord" || p.Manifest.Logo != "discord" {
+			t.Fatalf("display identity = %q/%q, want Discord/discord", p.Manifest.DisplayName, p.Manifest.Logo)
+		}
+		return
+	}
+	t.Fatal("discord did not self-register into contracts.Default")
+}

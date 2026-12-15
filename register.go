@@ -37,6 +37,8 @@ func init() {
 	contracts.Register(contracts.Plugin{
 		Manifest: contracts.Manifest{
 			Kind:         gatewayKind,
+			DisplayName:  "Discord",
+			Logo:         "discord",
 			Category:     contracts.CategoryGateway,
 			Status:       contracts.StatusLive,
 			Capabilities: contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},
