@@ -211,6 +211,11 @@
     "other": "fait"
   },
   {
+    "id": "discord.run.failed",
+    "description": "Une commande n'a pas pu aboutir et la cause n'est pas une chose que le membre peut corriger",
+    "other": "la commande n'a pas pu aboutir, réessayez"
+  },
+  {
     "id": "discord.save.lost",
     "description": "Un réglage a changé mais le store n'a pas pu le sauvegarder",
     "other": "(attention : non sauvegardé, perdu au prochain lancement)"
@@ -260,6 +265,11 @@
     "id": "discord.notice.render_failed",
     "description": "Replaces the text of a notice that the gateway could not render, the technical detail goes to the logs",
     "other": "le message n'a pas pu être mis en forme, le détail technique est dans les journaux de l'opérateur"
+  },
+  {
+    "id": "discord.notice.failed",
+    "description": "Remplace un échec inattendu dans un message de salon, le détail technique n'atteint jamais le salon",
+    "other": "une erreur interne s'est produite, l'opérateur peut consulter les journaux du cœur"
   },
   {
     "id": "discord.channel.unknown",
@@ -640,7 +650,7 @@
   },
   {
     "description": "Texte de notice for account.token_refused",
-    "other": "la session n'a pas démarré : le backend a refusé le jeton de la connexion « {{.Name}} » (expiré ou révoqué). Recréez-le avec `{{.Command}}`, puis lancez `herrscher connection add {{.Name}} --token`.",
+    "other": "la session n'a pas démarré : le backend a refusé le jeton de la connexion « {{.Name}} » (expiré ou révoqué). Recréez-le avec `{{.Command}}`, puis lancez `herrscher connection add {{.Name}} --token`",
     "id": "discord.notice.account.token_refused"
   },
   {
@@ -649,7 +659,7 @@
     "id": "discord.notice.account.token_exhausted"
   },
   {
-    "description": "Texte de notice for session.not_checkpointable",
+    "description": "Une session n'a pas de points de contrôle parce qu'elle ne tourne dans aucun worktree propre, est un scratch ou tourne sur un autre hôte, Name nomme la session",
     "other": "la session « {{.Name}} » n'a pas de points de contrôle : elle ne tourne dans aucun worktree propre, est un scratch ou tourne sur un autre hôte",
     "id": "discord.notice.session.not_checkpointable"
   },

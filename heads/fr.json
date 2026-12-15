@@ -176,7 +176,7 @@
   },
   {
     "id": "session.not_checkpointable",
-    "description": "Tête de la notice : la session n'a pas de points de contrôle",
+    "description": "Tête de la notice : une session n'a pas de points de contrôle",
     "other": "❌"
   },
   {

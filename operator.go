@@ -21,7 +21,7 @@ var _ contracts.OperatorPoster = (*Gateway)(nil)
 
 // PostNoticeForOperator posts notice in lang into conv for the operator alone, every part marked so it stays out of the channel context.
 func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
-	text, err := g.msgs.notice(g.msgs.resolve(g.langs.pick(conv.ID, lang)), notice)
+	text, err := g.msgs.channelNotice(g.msgs.resolve(g.langs.pick(conv.ID, lang)), notice)
 	if err != nil {
 		return "", err
 	}

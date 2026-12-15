@@ -130,3 +130,20 @@ func signInNotice(instance string) contracts.Notice {
 		contracts.Text("Link", secretLink),
 	}}
 }
+
+func TestAnOperatorPostOfAnUnexpectedNoticeShowsNoDetail(t *testing.T) {
+	const hostText = "core socket closed at /run/herrscher.sock"
+	f := &fakeClient{}
+	g := NewGateway(f, testRun(), testMessages(), testLog())
+	notice := contracts.Notice{Code: contracts.CodeUnexpected, Args: []contracts.Arg{contracts.Text("Detail", hostText)}}
+	if _, err := g.PostNoticeForOperator(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, i18n.English, notice); err != nil {
+		t.Fatalf("PostNoticeForOperator: %v", err)
+	}
+	if len(f.sent) != 1 {
+		t.Fatalf("sent = %+v, want one post", f.sent)
+	}
+	want := testMessages().catalogText(i18n.English, failedKey)
+	if !strings.Contains(f.sent[0].content, want) || strings.Contains(f.sent[0].content, hostText) {
+		t.Fatalf("posted = %q, want the generic line without the detail", f.sent[0].content)
+	}
+}

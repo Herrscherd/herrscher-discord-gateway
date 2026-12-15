@@ -211,6 +211,11 @@
     "other": "done"
   },
   {
+    "id": "discord.run.failed",
+    "description": "A command could not be carried out and the cause is not one the member can act on",
+    "other": "the command could not be carried out, try again"
+  },
+  {
     "id": "discord.save.lost",
     "description": "A setting was changed but the store could not save it",
     "other": "(warning: not saved, lost at the next restart)"
@@ -260,6 +265,11 @@
     "id": "discord.notice.render_failed",
     "description": "Replaces the text of a notice that the gateway could not render, the technical detail goes to the logs",
     "other": "the notice could not be rendered, its technical detail is in the operator's logs"
+  },
+  {
+    "id": "discord.notice.failed",
+    "description": "Replaces an unexpected failure in a channel message, the technical detail never reaches the channel",
+    "other": "something went wrong inside the gateway, the operator can read the core's logs"
   },
   {
     "id": "discord.channel.unknown",
@@ -648,8 +658,8 @@
     "id": "discord.notice.account.token_exhausted"
   },
   {
-    "description": "Notice text for session.not_checkpointable",
-    "other": "session \"{{.Name}}\" has no checkpoints: it runs in no worktree of its own, is a scratch session, or runs on another host",
+    "description": "A session has no checkpoints because it runs in no worktree of its own, is a scratch session, or runs on another host, Name names the session",
+    "other": "session {{.Name}} has no checkpoints: it runs in no worktree of its own, is a scratch session, or runs on another host",
     "id": "discord.notice.session.not_checkpointable"
   },
   {

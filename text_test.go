@@ -131,6 +131,8 @@ func declaredMessages() map[string][]string {
 		"discord.menu.denied":                                  {},
 		"discord.menu.not_allowed":                             {},
 		"discord.choice.gone":                                  {},
+		"discord.run.failed":                                   {},
+		"discord.notice.failed":                                {},
 		"discord.choice.refused":                               {},
 		"discord.choice.saved":                                 {"Value"},
 		"discord.thread.public_denied":                         {},
@@ -162,6 +164,16 @@ func declaredMessages() map[string][]string {
 		"discord.notice.health.interface_verb":                 {},
 		"discord.notice.approval.request_not_waiting":          {"Request"},
 		"discord.notice.session.choice_refused":                {"Name"},
+		"discord.notice.session.not_checkpointable":            {"Name"},
+		"discord.notice.approval.pick_malformed":               {"Name"},
+		"discord.notice.approval.pick_not_owned":               {"Name"},
+		"discord.notice.approve.ask_unauthenticated":           {"Name"},
+		"discord.notice.mcp.header_unauthenticated":            {"Name"},
+		"discord.notice.mcp.header_not_yours":                  {"Name"},
+		"discord.notice.mcp.header_unavailable":                {"Name"},
+		"discord.notice.mcp.header_insecure":                   {"Name"},
+		"discord.notice.account.token_refused":                 {"Name", "Command"},
+		"discord.notice.account.token_exhausted":               {"Name"},
 		"discord.notice.session.not_found":                     {"Name"},
 		"discord.notice.session.exists":                        {"Name"},
 		"discord.notice.agent.unknown":                         {"Name"},
@@ -976,9 +988,13 @@ func TestNewNoticeTextArgumentIsNeutralised(t *testing.T) {
 }
 
 func TestUndeclaredKeyIsNeverRenderedRaw(t *testing.T) {
-	got := testMessages().say("no.such.key", nil)
-	if got == "no.such.key" || !strings.HasPrefix(got, "something went wrong") || !strings.Contains(got, "```") {
-		t.Errorf("got %q, want the fallback block", got)
+	msgs := testMessages()
+	got := msgs.say("no.such.key", nil)
+	if want := msgs.catalogText(i18n.English, failedKey); got != want {
+		t.Errorf("got %q, want the generic line %q", got, want)
+	}
+	if strings.Contains(got, "no.such.key") {
+		t.Errorf("the undeclared key leaks into %q", got)
 	}
 }
 
@@ -1125,7 +1141,7 @@ func TestLocaleRootRejectsPathsOutsideTheLocales(t *testing.T) {
 	}
 }
 
-func TestRenderFailureShowsLocalizedTextAndLogsTheDetail(t *testing.T) {
+func TestRenderFailureShowsLocalizedTextAndJournalsTheError(t *testing.T) {
 	var logged bytes.Buffer
 	msgs := testMessages()
 	msgs.log = bufferLog(&logged)
@@ -1139,7 +1155,39 @@ func TestRenderFailureShowsLocalizedTextAndLogsTheDetail(t *testing.T) {
 			t.Errorf("%v: got %q, want the localized failure text %q", lang, got, want)
 		}
 	}
-	if !strings.Contains(logged.String(), "Missing") {
-		t.Errorf("the render error must be logged, got %q", logged.String())
+	journal := logged.String()
+	if !strings.Contains(journal, "err.types=") {
+		t.Errorf("the render error type must be journaled, got %q", journal)
+	}
+	if strings.Contains(journal, "Missing") || strings.Contains(journal, "template:") {
+		t.Errorf("the render error text must not be journaled, got %q", journal)
+	}
+}
+
+func TestARenderFailureOnTheNoticePathJournalsItsTypeNotItsText(t *testing.T) {
+	var logs bytes.Buffer
+	msgs := testMessages()
+	msgs.log = bufferLog(&logs)
+	msgs.noticeText(i18n.English, contracts.Notice{Code: contracts.CodeSessionNotFound})
+	journal := logs.String()
+	for _, want := range []string{"code=session.not_found", "err.types="} {
+		if !strings.Contains(journal, want) {
+			t.Fatalf("journal = %q, want %q", journal, want)
+		}
+	}
+	if strings.Contains(journal, "notice arguments do not match the code") {
+		t.Fatalf("journal = %q, want no renderer error text", journal)
+	}
+}
+
+func TestAMessageThatCannotRenderShowsTheGenericLineNotItsKey(t *testing.T) {
+	const key = "discord.does.not.exist"
+	msgs := testMessages()
+	got := msgs.sayIn(i18n.French, key, nil)
+	if want := msgs.catalogText(i18n.French, failedKey); got != want {
+		t.Fatalf("sayIn = %q, want the generic line %q", got, want)
+	}
+	if strings.Contains(got, key) {
+		t.Fatalf("sayIn = %q, want no key or error text", got)
 	}
 }
