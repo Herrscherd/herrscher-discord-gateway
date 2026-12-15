@@ -1143,21 +1143,28 @@ func TestRenderFailureShowsLocalizedTextAndJournalsTheError(t *testing.T) {
 			t.Errorf("%v: got %q, want the localized failure text %q", lang, got, want)
 		}
 	}
-	if !strings.Contains(logged.String(), "Missing") {
-		t.Errorf("the render error must be journaled, got %q", logged.String())
+	journal := logged.String()
+	if !strings.Contains(journal, "err.types=") {
+		t.Errorf("the render error type must be journaled, got %q", journal)
+	}
+	if strings.Contains(journal, "Missing") || strings.Contains(journal, "template:") {
+		t.Errorf("the render error text must not be journaled, got %q", journal)
 	}
 }
 
-func TestARenderFailureOnTheNoticePathJournalsTheRendererError(t *testing.T) {
+func TestARenderFailureOnTheNoticePathJournalsItsTypeNotItsText(t *testing.T) {
 	var logs bytes.Buffer
 	msgs := testMessages()
 	msgs.log = bufferLog(&logs)
 	msgs.noticeText(i18n.English, contracts.Notice{Code: contracts.CodeSessionNotFound})
 	journal := logs.String()
-	for _, want := range []string{"code=session.not_found", "err=", "notice arguments do not match the code"} {
+	for _, want := range []string{"code=session.not_found", "err.types="} {
 		if !strings.Contains(journal, want) {
 			t.Fatalf("journal = %q, want %q", journal, want)
 		}
+	}
+	if strings.Contains(journal, "notice arguments do not match the code") {
+		t.Fatalf("journal = %q, want no renderer error text", journal)
 	}
 }
 
