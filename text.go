@@ -122,11 +122,18 @@ func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) string
 }
 
 func (m messages) channelNotice(lang i18n.Language, notice contracts.Notice) (string, error) {
-	if notice.Code == contracts.CodeUnexpected {
-		m.log.Warn("the core returned an unexpected notice a channel may not show", "code", notice.Code.Key())
+	if m.hideUnexpected(notice) {
 		return m.catalogText(lang, failedKey), nil
 	}
 	return m.notice(lang, notice)
+}
+
+func (m messages) hideUnexpected(notice contracts.Notice) bool {
+	if notice.Code != contracts.CodeUnexpected {
+		return false
+	}
+	m.log.Warn("the core returned an unexpected notice a channel may not show", "code", notice.Code.Key())
+	return true
 }
 
 func (m messages) explain(err error, fallback string) string {
@@ -139,8 +146,7 @@ func (m messages) explain(err error, fallback string) string {
 }
 
 func (m messages) explainNotice(notice contracts.Notice, fallback string) string {
-	if notice.Code == contracts.CodeUnexpected {
-		m.log.Warn("the core returned an unexpected notice a channel may not show", "code", notice.Code.Key())
+	if m.hideUnexpected(notice) {
 		return fallback
 	}
 	return m.noticeText(m.lang, notice)
