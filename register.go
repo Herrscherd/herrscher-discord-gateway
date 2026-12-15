@@ -34,36 +34,33 @@ func embeddedSkills() (fs.FS, error) {
 }
 
 func init() {
+	manifest := gatewayManifest()
+	manifest.Status = contracts.StatusLive
+	manifest.Config = []contracts.Setting{
+		{Key: botSettingKey, Env: botSettingEnv, Help: "discord.setting.token", Required: true},
+		{Key: ownerSettingKey, Env: ownerSettingEnv, Help: "discord.setting.owner"},
+		{Key: "allowed_users", Env: "DISCORD_ALLOWED_USERS", Help: "discord.setting.allowed_users"},
+		{Key: "allowed_roles", Env: "DISCORD_ALLOWED_ROLES", Help: "discord.setting.allowed_roles"},
+		{Key: "allowed_channels", Env: "DISCORD_ALLOWED_CHANNELS", Help: "discord.setting.allowed_channels"},
+		{Key: "ignored_channels", Env: "DISCORD_IGNORED_CHANNELS", Help: "discord.setting.ignored_channels"},
+		{Key: "allow_all_users", Env: "DISCORD_ALLOW_ALL_USERS", Help: "discord.setting.allow_all_users"},
+		{Key: "allow_bots", Env: "DISCORD_ALLOW_BOTS", Help: "discord.setting.allow_bots"},
+		{Key: "require_mention", Env: "DISCORD_REQUIRE_MENTION", Help: "discord.setting.require_mention"},
+		{Key: "thread_require_mention", Env: "DISCORD_THREAD_REQUIRE_MENTION", Help: "discord.setting.thread_require_mention"},
+		{Key: "free_response_channels", Env: "DISCORD_FREE_RESPONSE_CHANNELS", Help: "discord.setting.free_response_channels"},
+		{Key: "sessions_per_user", Env: "DISCORD_SESSIONS_PER_USER", Help: "discord.setting.sessions_per_user"},
+		{Key: "thread_sessions_per_user", Env: "DISCORD_THREAD_SESSIONS_PER_USER", Help: "discord.setting.thread_sessions_per_user"},
+		{Key: "agent", Env: "DISCORD_AGENT", Help: "discord.setting.agent"},
+		{Key: "verbosity", Env: "DISCORD_VERBOSITY", Help: "discord.setting.verbosity"},
+		{Key: bannerSettingKey, Env: bannerSettingEnv, Help: "discord.setting.banner"},
+		{Key: "context_messages", Env: "DISCORD_CONTEXT_MESSAGES", Help: "discord.setting.context_messages"},
+		{Key: "playbook", Env: "DISCORD_PLAYBOOK", Help: "discord.setting.playbook"},
+		{Key: "tidy_pings", Env: "DISCORD_TIDY_PINGS", Help: "discord.setting.tidy_pings"},
+		{Key: headsSetting, Env: headsEnv, Help: "discord.setting.heads_file"},
+		{Key: "message_deletes", Env: "DISCORD_MESSAGE_DELETES", Help: "discord.setting.message_deletes"},
+	}
 	contracts.Register(contracts.Plugin{
-		Manifest: contracts.Manifest{
-			Kind:         gatewayKind,
-			Category:     contracts.CategoryGateway,
-			Status:       contracts.StatusLive,
-			Capabilities: contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},
-			Config: []contracts.Setting{
-				{Key: botSettingKey, Env: botSettingEnv, Help: "discord.setting.token", Required: true},
-				{Key: ownerSettingKey, Env: ownerSettingEnv, Help: "discord.setting.owner"},
-				{Key: "allowed_users", Env: "DISCORD_ALLOWED_USERS", Help: "discord.setting.allowed_users"},
-				{Key: "allowed_roles", Env: "DISCORD_ALLOWED_ROLES", Help: "discord.setting.allowed_roles"},
-				{Key: "allowed_channels", Env: "DISCORD_ALLOWED_CHANNELS", Help: "discord.setting.allowed_channels"},
-				{Key: "ignored_channels", Env: "DISCORD_IGNORED_CHANNELS", Help: "discord.setting.ignored_channels"},
-				{Key: "allow_all_users", Env: "DISCORD_ALLOW_ALL_USERS", Help: "discord.setting.allow_all_users"},
-				{Key: "allow_bots", Env: "DISCORD_ALLOW_BOTS", Help: "discord.setting.allow_bots"},
-				{Key: "require_mention", Env: "DISCORD_REQUIRE_MENTION", Help: "discord.setting.require_mention"},
-				{Key: "thread_require_mention", Env: "DISCORD_THREAD_REQUIRE_MENTION", Help: "discord.setting.thread_require_mention"},
-				{Key: "free_response_channels", Env: "DISCORD_FREE_RESPONSE_CHANNELS", Help: "discord.setting.free_response_channels"},
-				{Key: "sessions_per_user", Env: "DISCORD_SESSIONS_PER_USER", Help: "discord.setting.sessions_per_user"},
-				{Key: "thread_sessions_per_user", Env: "DISCORD_THREAD_SESSIONS_PER_USER", Help: "discord.setting.thread_sessions_per_user"},
-				{Key: "agent", Env: "DISCORD_AGENT", Help: "discord.setting.agent"},
-				{Key: "verbosity", Env: "DISCORD_VERBOSITY", Help: "discord.setting.verbosity"},
-				{Key: bannerSettingKey, Env: bannerSettingEnv, Help: "discord.setting.banner"},
-				{Key: "context_messages", Env: "DISCORD_CONTEXT_MESSAGES", Help: "discord.setting.context_messages"},
-				{Key: "playbook", Env: "DISCORD_PLAYBOOK", Help: "discord.setting.playbook"},
-				{Key: "tidy_pings", Env: "DISCORD_TIDY_PINGS", Help: "discord.setting.tidy_pings"},
-				{Key: headsSetting, Env: headsEnv, Help: "discord.setting.heads_file"},
-				{Key: "message_deletes", Env: "DISCORD_MESSAGE_DELETES", Help: "discord.setting.message_deletes"},
-			},
-		},
+		Manifest: manifest,
 		Gateway: func(ctx context.Context, cfg contracts.PluginConfig) (contracts.GatewaySet, error) {
 			return NewGatewaySet(ctx, cfg, slog.Default())
 		},

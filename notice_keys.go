@@ -216,6 +216,20 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.session.project_set", params), true
 	case contracts.CodeAccessRefused:
 		return m.sayIn(lang, "discord.notice.session.access_refused", params), true
+	case contracts.CodeAgentVendorDown:
+		return m.sayIn(lang, "discord.notice.agent.vendor_down", params), true
+	case contracts.CodeAgentFallbackDown:
+		return m.sayIn(lang, "discord.notice.agent.fallback_down", params), true
+	case contracts.CodeHealthInterfaceDeclaration:
+		return m.sayIn(lang, "discord.notice.health.interface_declaration", params), true
+	case contracts.CodeHealthInterfaceIcon:
+		return m.sayIn(lang, "discord.notice.health.interface_icon", params), true
+	case contracts.CodeHealthInterfaceText:
+		return m.sayIn(lang, "discord.notice.health.interface_text", params), true
+	case contracts.CodeHealthInterfaceCatalog:
+		return m.sayIn(lang, "discord.notice.health.interface_catalog", params), true
+	case contracts.CodeHealthInterfaceVerb:
+		return m.sayIn(lang, "discord.notice.health.interface_verb", params), true
 	case contracts.CodeUnexpected:
 		return "", false
 	}

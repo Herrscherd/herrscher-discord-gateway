@@ -65,6 +65,41 @@
     "other": "🔧"
   },
   {
+    "id": "agent.vendor_down",
+    "description": "Tête de la notice",
+    "other": "🔀"
+  },
+  {
+    "id": "agent.fallback_down",
+    "description": "Tête de la notice",
+    "other": "⚠️"
+  },
+  {
+    "id": "health.interface_declaration",
+    "description": "Tête de la notice",
+    "other": "❌"
+  },
+  {
+    "id": "health.interface_icon",
+    "description": "Tête de la notice",
+    "other": "❌"
+  },
+  {
+    "id": "health.interface_text",
+    "description": "Tête de la notice",
+    "other": "❌"
+  },
+  {
+    "id": "health.interface_catalog",
+    "description": "Tête de la notice",
+    "other": "❌"
+  },
+  {
+    "id": "health.interface_verb",
+    "description": "Tête de la notice",
+    "other": "❌"
+  },
+  {
     "id": "session.not_found",
     "description": "Tête de la notice : la session n'existe pas",
     "other": "❌"

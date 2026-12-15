@@ -1119,6 +1119,41 @@
     "other": "{{.Reason}}"
   },
   {
+    "id": "discord.notice.agent.vendor_down",
+    "description": "A provider is down: Vendor is its name, Model the fallback model of the agent",
+    "other": "the provider {{.Vendor}} is down: a new session of this agent starts on its fallback model {{.Model}}"
+  },
+  {
+    "id": "discord.notice.agent.fallback_down",
+    "description": "A provider and its fallback are down: Vendor and FallbackVendor are their names",
+    "other": "the providers {{.Vendor}} and {{.FallbackVendor}} are down: the new session keeps the model of its agent"
+  },
+  {
+    "id": "discord.notice.health.interface_declaration",
+    "description": "Plugin interface left out: its ui.json is not a valid declaration",
+    "other": "plugin interface left out: its ui.json is not a valid declaration"
+  },
+  {
+    "id": "discord.notice.health.interface_icon",
+    "description": "Plugin interface left out: one of its icons is not a checked icon of the plugin",
+    "other": "plugin interface left out: one of its icons is not a checked icon of the plugin"
+  },
+  {
+    "id": "discord.notice.health.interface_text",
+    "description": "Plugin interface left out: one of its texts is not a key of the plugin catalog",
+    "other": "plugin interface left out: one of its texts is not a key of the plugin catalog"
+  },
+  {
+    "id": "discord.notice.health.interface_catalog",
+    "description": "Plugin interface left out: the plugin catalog is unreadable or too large",
+    "other": "plugin interface left out: the plugin catalog is unreadable or too large"
+  },
+  {
+    "id": "discord.notice.health.interface_verb",
+    "description": "Plugin interface left out: it uses a verb that is not declared or not allowed for its plugin",
+    "other": "plugin interface left out: it runs or reads a verb that is not declared or that its plugin may not use"
+  },
+  {
     "id": "discord.setup.about",
     "description": "Description of a chat bot gateway module",
     "other": "Discord bot, DMs and channels"
