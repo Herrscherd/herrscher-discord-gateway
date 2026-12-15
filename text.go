@@ -122,11 +122,19 @@ func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) string
 
 func (m messages) explain(err error, fallback string) string {
 	noticed, ok := errors.AsType[contracts.NoticeError](err)
-	if !ok || noticed.Notice().Code == contracts.CodeUnexpected {
-		m.log.Warn("the core failed without a notice a channel may read", "err", err)
+	if !ok {
+		m.log.Warn("the core failed without a notice a channel may read", "type", fmt.Sprintf("%T", err))
 		return fallback
 	}
-	return m.noticeText(m.lang, noticed.Notice())
+	return m.explainNotice(noticed.Notice(), fallback)
+}
+
+func (m messages) explainNotice(notice contracts.Notice, fallback string) string {
+	if notice.Code == contracts.CodeUnexpected {
+		m.log.Warn("the core returned an unexpected notice a channel may not show", "code", notice.Code.Key())
+		return fallback
+	}
+	return m.noticeText(m.lang, notice)
 }
 
 func (m messages) renderFailed(lang i18n.Language, notice contracts.Notice, err error) string {
