@@ -372,7 +372,7 @@ func (r *router) replaceLostJob(channel, user string) job {
 func (r *router) onChoicePick(ctx context.Context, conv, user string, direct bool, value string) string {
 	ctrl := r.ctrl()
 	if ctrl == nil {
-		return r.msgs.say("discord.choice.gone", nil)
+		return r.textsIn(conv).say("discord.choice.gone", nil)
 	}
 	session := r.sessionOf(ctrl, conv, user, direct)
 	if _, err := ctrl.Dispatch(ctx, []string{sessionVerb, "pick", "--name=" + session, "--value=" + value}); err != nil {
