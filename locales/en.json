@@ -598,6 +598,16 @@
     "id": "discord.notice.agent.unknown"
   },
   {
+    "description": "An approval request is no longer waiting for an answer, because it was already answered or its deadline passed, Request names it",
+    "other": "no request \"{{.Request}}\" is waiting: it may have been answered, or timed out",
+    "id": "discord.notice.approval.request_not_waiting"
+  },
+  {
+    "description": "A choice made on a session that the session did not take, Name names the session",
+    "other": "session {{.Name}} did not take this choice",
+    "id": "discord.notice.session.choice_refused"
+  },
+  {
     "description": "A session was created and is live",
     "other": "session {{.Name}} created",
     "id": "discord.notice.session.created"
