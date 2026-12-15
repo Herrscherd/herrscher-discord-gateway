@@ -1136,8 +1136,8 @@
   },
   {
     "id": "discord.notice.health.interface_icon",
-    "description": "Interface de plugin écartée : une icône n'est pas déclarée par le plugin",
-    "other": "interface de plugin écartée : une de ses icônes n'est pas une icône déclarée par le plugin"
+    "description": "Interface de plugin écartée : une icône n'est pas une icône vérifiée du plugin",
+    "other": "interface de plugin écartée : une de ses icônes n'est pas une icône vérifiée du plugin"
   },
   {
     "id": "discord.notice.health.interface_text",

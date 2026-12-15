@@ -1135,8 +1135,8 @@
   },
   {
     "id": "discord.notice.health.interface_icon",
-    "description": "Plugin interface left out: one of its icons is not declared by the plugin",
-    "other": "plugin interface left out: one of its icons is not an icon declared by the plugin"
+    "description": "Plugin interface left out: one of its icons is not a checked icon of the plugin",
+    "other": "plugin interface left out: one of its icons is not a checked icon of the plugin"
   },
   {
     "id": "discord.notice.health.interface_text",

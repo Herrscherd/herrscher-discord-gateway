@@ -912,8 +912,8 @@ func TestNewNoticeCodesRenderInFrenchAndEnglish(t *testing.T) {
 			name:    "discord.notice.health.interface_icon",
 			notice:  contracts.Notice{Code: contracts.CodeHealthInterfaceIcon},
 			emoji:   englishHead(headFail),
-			french:  "interface de plugin écartée : une de ses icônes n'est pas une icône déclarée par le plugin",
-			english: "plugin interface left out: one of its icons is not an icon declared by the plugin",
+			french:  "interface de plugin écartée : une de ses icônes n'est pas une icône vérifiée du plugin",
+			english: "plugin interface left out: one of its icons is not a checked icon of the plugin",
 		},
 		{
 			name:    "discord.notice.health.interface_text",

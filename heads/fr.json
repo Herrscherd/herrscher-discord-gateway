@@ -67,12 +67,12 @@
   {
     "id": "agent.vendor_down",
     "description": "Tête de la notice",
-    "other": "❌"
+    "other": "🔀"
   },
   {
     "id": "agent.fallback_down",
     "description": "Tête de la notice",
-    "other": "❌"
+    "other": "⚠️"
   },
   {
     "id": "health.interface_declaration",
