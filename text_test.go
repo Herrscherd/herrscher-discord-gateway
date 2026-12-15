@@ -1139,8 +1139,11 @@ func TestRenderFailureShowsLocalizedTextAndLogsTheDetail(t *testing.T) {
 			t.Errorf("%v: got %q, want the localized failure text %q", lang, got, want)
 		}
 	}
-	if !strings.Contains(logged.String(), "Missing") {
-		t.Errorf("the render error must be logged, got %q", logged.String())
+	if strings.Contains(logged.String(), "Missing") {
+		t.Errorf("the render error text must not be journaled, got %q", logged.String())
+	}
+	if !strings.Contains(logged.String(), "type=*errors.errorString") {
+		t.Errorf("the render error type must be journaled, got %q", logged.String())
 	}
 }
 
