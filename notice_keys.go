@@ -230,6 +230,10 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.health.interface_catalog", params), true
 	case contracts.CodeHealthInterfaceVerb:
 		return m.sayIn(lang, "discord.notice.health.interface_verb", params), true
+	case contracts.CodeRequestNotWaiting:
+		return m.sayIn(lang, "discord.notice.approval.request_not_waiting", params), true
+	case contracts.CodeChoiceRefused:
+		return m.sayIn(lang, "discord.notice.session.choice_refused", params), true
 	case contracts.CodeUnexpected:
 		return "", false
 	}

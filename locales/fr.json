@@ -599,6 +599,16 @@
     "id": "discord.notice.agent.unknown"
   },
   {
+    "description": "Une demande d'approbation n'attend plus de réponse, parce qu'elle a déjà reçu une réponse ou que son délai est passé, Request la nomme",
+    "other": "aucune demande « {{.Request}} » n'attend de réponse : elle a peut-être déjà reçu une réponse, ou le délai est passé",
+    "id": "discord.notice.approval.request_not_waiting"
+  },
+  {
+    "description": "Un choix fait sur une session que la session n'a pas pris, Name nomme la session",
+    "other": "la session « {{.Name}} » n'a pas pris ce choix",
+    "id": "discord.notice.session.choice_refused"
+  },
+  {
     "description": "Une session vient d'être créée et est active",
     "other": "session « {{.Name}} » créée",
     "id": "discord.notice.session.created"

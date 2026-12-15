@@ -125,6 +125,16 @@
     "other": "⏹️"
   },
   {
+    "id": "approval.request_not_waiting",
+    "description": "Tête de la notice : aucune demande n'attend cette réponse",
+    "other": "❌"
+  },
+  {
+    "id": "session.choice_refused",
+    "description": "Tête de la notice : une session n'a pas pris un choix",
+    "other": "❌"
+  },
+  {
     "id": "internal.unexpected",
     "description": "Tête de la notice : erreur interne inattendue",
     "other": "❌"

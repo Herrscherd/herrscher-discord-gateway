@@ -18,6 +18,8 @@ func TestNoticeTextInEachLanguage(t *testing.T) {
 		{contracts.Notice{Code: contracts.CodeUnknownAgent, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "unknown agent: x", "agent inconnu : x"},
 		{contracts.Notice{Code: contracts.CodeSessionCreated, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "session x created", "session « x » créée"},
 		{contracts.Notice{Code: contracts.CodeSessionClosed, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "session x closed", "session « x » fermée"},
+		{contracts.Notice{Code: contracts.CodeRequestNotWaiting, Args: []contracts.Arg{contracts.Text("Request", "abc123")}}, `no request "abc123" is waiting: it may have been answered, or timed out`, "aucune demande « abc123 » n'attend de réponse : elle a peut-être déjà reçu une réponse, ou le délai est passé"},
+		{contracts.Notice{Code: contracts.CodeChoiceRefused, Args: []contracts.Arg{contracts.Text("Name", "revue")}}, "session revue did not take this choice", "la session « revue » n'a pas pris ce choix"},
 		{contracts.Notice{Code: contracts.CodeNodeMerged}, "this node is folded into an umbrella; restore it with force to detach it", "ce nœud est replié dans un regroupement ; pour le détacher, restaurez-le en forçant l'opération"},
 		{contracts.Notice{Code: contracts.CodeCompactNoThread}, "context compaction unavailable: no turn has run yet, so there is nothing to compact", "compaction du contexte indisponible : aucun tour n'a encore été joué, il n'y a rien à compacter"},
 		{contracts.Notice{Code: contracts.CodeCompactTimeoutInvalid}, "context compaction unavailable: the compaction timeout must be a positive duration", "compaction du contexte indisponible : le délai de compaction doit être une durée positive"},

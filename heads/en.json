@@ -125,6 +125,16 @@
     "other": "⏹️"
   },
   {
+    "id": "approval.request_not_waiting",
+    "description": "Head of the notice that no request is waiting for this answer",
+    "other": "❌"
+  },
+  {
+    "id": "session.choice_refused",
+    "description": "Head of the notice that a session did not take a choice",
+    "other": "❌"
+  },
+  {
     "id": "internal.unexpected",
     "description": "Head of the notice of an unexpected internal error",
     "other": "❌"
