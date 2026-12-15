@@ -138,7 +138,7 @@ func (m messages) explainNotice(notice contracts.Notice, fallback string) string
 }
 
 func (m messages) renderFailed(lang i18n.Language, notice contracts.Notice, err error) string {
-	m.log.Warn("notice not rendered", "code", notice.Code.Key(), "err", err)
+	m.log.Warn("notice not rendered", "code", notice.Code.Key(), "type", fmt.Sprintf("%T", err))
 	return m.catalogText(lang, renderFailedKey)
 }
 

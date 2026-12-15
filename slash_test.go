@@ -469,3 +469,24 @@ func TestArgsOfMapsEverySessionCreateSpelling(t *testing.T) {
 		})
 	}
 }
+
+func TestARunFailureWithAnUnexpectedNoticeErrorShowsTheLocalisedMessage(t *testing.T) {
+	const hostText = "session.refused: the host refused this command in english"
+	r, ctrl, _ := newTestRouter(t)
+	s := &slash{log: testLog(), msgs: testMessages(), router: r, ctrl: ctrl}
+	ctrl.dispatchErr = refusedSendError{notice: contracts.Notice{
+		Code: contracts.CodeUnexpected, Args: []contracts.Arg{contracts.Text("Detail", hostText)},
+	}}
+	for _, lang := range []i18n.Language{i18n.English, i18n.French} {
+		t.Run(lang.String(), func(t *testing.T) {
+			texts := testMessages().in(lang)
+			got := s.run(context.Background(), texts, []string{"x"})
+			if strings.Contains(got, hostText) {
+				t.Fatalf("run = %q, want no host text", got)
+			}
+			if want := texts.say("discord.run.failed", nil); got != want {
+				t.Fatalf("run = %q, want %q", got, want)
+			}
+		})
+	}
+}

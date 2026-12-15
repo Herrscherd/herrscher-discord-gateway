@@ -77,3 +77,20 @@ func TestAPickedValueThatLooksLikeAFlagReachesTheHostWhole(t *testing.T) {
 		t.Fatalf("picked = %v, want --force delivered whole", ctrl.picked)
 	}
 }
+
+func TestARefusedPickWithAnUnexpectedNoticeShowsTheGenericRefusal(t *testing.T) {
+	const hostText = "session.refused: the host refused this pick in english"
+	r, ctrl, _ := newTestRouter(t)
+	ctrl.live["ch-c1"] = true
+	ctrl.dispatchErr = refusedSendError{notice: contracts.Notice{
+		Code: contracts.CodeUnexpected, Args: []contracts.Arg{contracts.Text("Detail", hostText)},
+	}}
+	requireNoError(t, r.binds.Bind("c1", "ch-c1"))
+	msg := r.onChoicePick(context.Background(), "c1", "u7", true, "yes")
+	if strings.Contains(msg, hostText) {
+		t.Fatalf("refused pick = %q, want no host text", msg)
+	}
+	if want := testMessages().say("discord.choice.refused", nil); msg != want {
+		t.Fatalf("refused pick = %q, want %q", msg, want)
+	}
+}

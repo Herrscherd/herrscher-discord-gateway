@@ -253,6 +253,7 @@ func (r *router) noteSaveFailure(ctx context.Context, conv string, err error) {
 }
 
 func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task job, value string, msg messageCreate, buffered bool) string {
+	texts := r.textsIn(task.conv)
 	if task.slot == "" {
 		task.slot = task.conv
 	}
@@ -268,11 +269,11 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 	}
 	target, ok := strings.CutPrefix(value, "local:")
 	if !ok {
-		return r.msgs.say("discord.bind.bad_choice", nil)
+		return texts.say("discord.bind.bad_choice", nil)
 	}
 	spec.Project = target
 	if _, err := ctrl.Create(ctx, spec); err != nil {
-		return r.msgs.explain(err, r.msgs.say("discord.bind.failed", nil))
+		return texts.explain(err, texts.say("discord.bind.failed", nil))
 	}
 	save := func(slot, session string) error { return r.binds.Bind(slot, session) }
 	if task.thread {

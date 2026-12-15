@@ -1142,3 +1142,14 @@ func TestRenderFailureShowsLocalizedTextAndLogsTheDetail(t *testing.T) {
 		t.Errorf("the render error must be logged, got %q", logged.String())
 	}
 }
+
+func TestARenderFailureJournalsTheTypeNotTheError(t *testing.T) {
+	var logs bytes.Buffer
+	msgs := testMessages()
+	msgs.log = bufferLog(&logs)
+	msgs.noticeText(i18n.English, contracts.Notice{Code: contracts.CodeSessionNotFound})
+	journal := logs.String()
+	if strings.Contains(journal, "err=") || !strings.Contains(journal, "type=") {
+		t.Fatalf("journal = %q, want the error type and no error text", journal)
+	}
+}
