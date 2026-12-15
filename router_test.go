@@ -519,3 +519,21 @@ func TestABindFailureIsSaidInTheSessionLanguage(t *testing.T) {
 		t.Fatalf("bind failure = %q, want %q", got, want)
 	}
 }
+
+func TestChoiceGoneSpeaksTheConversationLanguage(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	sessionLanguageOf(ctrl, "c1", i18n.French)
+	r.ctrl = func() contracts.SessionControl { return nil }
+	got := r.onChoicePick(context.Background(), "c1", "u7", true, "yes")
+	want := testMessages().in(i18n.French).say("discord.choice.gone", nil)
+	english := testMessages().say("discord.choice.gone", nil)
+	if want == english {
+		t.Fatalf("the French and English texts are equal (%q), the test cannot tell them apart", want)
+	}
+	if got != want {
+		t.Fatalf("got %q, want the French %q", got, want)
+	}
+	if got == "discord.choice.gone" || strings.Contains(got, "discord.") {
+		t.Fatalf("got %q, want the localized text, not the raw key", got)
+	}
+}
