@@ -490,3 +490,20 @@ func TestARunFailureWithAnUnexpectedNoticeErrorShowsTheLocalisedMessage(t *testi
 		})
 	}
 }
+
+func TestAnUnknownCommandJournalsItsTypeNotItsText(t *testing.T) {
+	const name = "ghostcmdzeta"
+	var logs bytes.Buffer
+	s := &slash{log: bufferLog(&logs), reg: &dctl.Registry{}, msgs: testMessages(), allow: testAllowStore(t)}
+	s.onInteraction(context.Background(), dctl.Interaction{
+		Type: dctl.InteractionCommand,
+		Data: dctl.InteractionData{Name: name},
+	})
+	out := logs.String()
+	if !strings.Contains(out, "dispatch interaction failed") || !strings.Contains(out, "err.types=") {
+		t.Fatalf("journal = %q, want the failed dispatch with its error types", out)
+	}
+	if strings.Contains(out, name) {
+		t.Fatalf("journal = %q, want no command name or error text", out)
+	}
+}
