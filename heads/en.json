@@ -135,6 +135,11 @@
     "other": "❌"
   },
   {
+    "id": "session.not_checkpointable",
+    "description": "Head of the notice that a session has no checkpoints",
+    "other": "❌"
+  },
+  {
     "id": "internal.unexpected",
     "description": "Head of the notice of an unexpected internal error",
     "other": "❌"

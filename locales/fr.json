@@ -609,6 +609,11 @@
     "id": "discord.notice.session.choice_refused"
   },
   {
+    "description": "Une session n'a pas de points de contrôle parce qu'elle ne tourne dans aucun worktree propre, est un scratch ou tourne sur un autre hôte, Name nomme la session",
+    "other": "la session « {{.Name}} » n'a pas de points de contrôle : elle ne tourne dans aucun worktree propre, est un scratch ou tourne sur un autre hôte",
+    "id": "discord.notice.session.not_checkpointable"
+  },
+  {
     "description": "Une session vient d'être créée et est active",
     "other": "session « {{.Name}} » créée",
     "id": "discord.notice.session.created"

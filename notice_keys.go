@@ -234,6 +234,8 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.approval.request_not_waiting", params), true
 	case contracts.CodeChoiceRefused:
 		return m.sayIn(lang, "discord.notice.session.choice_refused", params), true
+	case contracts.CodeSessionNotCheckpointable:
+		return m.sayIn(lang, "discord.notice.session.not_checkpointable", params), true
 	case contracts.CodeUnexpected:
 		return "", false
 	}
