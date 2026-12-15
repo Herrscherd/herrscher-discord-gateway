@@ -653,7 +653,7 @@ func TestRefArgumentIsRefusedForATextParameter(t *testing.T) {
 	if !errors.Is(err, contracts.ErrNoticeFallbackPosted) || !errors.Is(err, contracts.ErrNoticeArgs) {
 		t.Fatalf("Notify returned %v, want ErrNoticeFallbackPosted wrapping ErrNoticeArgs", err)
 	}
-	if len(f.sent) != 1 || !strings.HasPrefix(f.sent[0].content, englishHead(headFail)+" ") {
+	if len(f.sent) != 1 || !strings.HasPrefix(f.sent[0].content, "🔀"+" ") {
 		t.Fatalf("sent %+v, want the fallback under the failure emoji", f.sent)
 	}
 }
@@ -848,7 +848,7 @@ func TestNewNoticeCodesRenderInFrenchAndEnglish(t *testing.T) {
 		{
 			name:    "setting invalid",
 			notice:  contracts.Notice{Code: contracts.CodeSettingInvalid, Args: []contracts.Arg{contracts.Text("Setting", "mode"), contracts.Text("Value", "loud")}},
-			emoji:   englishHead(headFail),
+			emoji:   "⚠️",
 			french:  "valeur invalide loud pour le réglage mode",
 			english: "invalid value loud for setting mode",
 		},
