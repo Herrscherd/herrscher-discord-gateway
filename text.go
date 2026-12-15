@@ -28,6 +28,7 @@ const (
 	unexpectedKey        = "discord.notice.unexpected"
 	noDetailKey          = "discord.notice.no_detail"
 	renderFailedKey      = "discord.notice.render_failed"
+	failedKey            = "discord.notice.failed"
 	unknownChannelKey    = "discord.channel.unknown"
 )
 
@@ -118,6 +119,14 @@ func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) string
 		return m.renderFailed(lang, notice, err)
 	}
 	return text
+}
+
+func (m messages) channelNotice(lang i18n.Language, notice contracts.Notice) (string, error) {
+	if notice.Code == contracts.CodeUnexpected {
+		m.log.Warn("the core returned an unexpected notice a channel may not show", "code", notice.Code.Key())
+		return m.catalogText(lang, failedKey), nil
+	}
+	return m.notice(lang, notice)
 }
 
 func (m messages) explain(err error, fallback string) string {
