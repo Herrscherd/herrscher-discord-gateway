@@ -146,6 +146,11 @@
     "other": "cette session n'est plus active"
   },
   {
+    "id": "discord.choice.refused",
+    "description": "Un choix a été refusé par la session sur laquelle il a été fait",
+    "other": "la session n'a pas pris ce choix"
+  },
+  {
     "id": "discord.choice.saved",
     "description": "Un choix a été enregistré",
     "other": "choix enregistré : {{.Value}}"

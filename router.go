@@ -375,7 +375,8 @@ func (r *router) onChoicePick(ctx context.Context, conv, user string, direct boo
 	}
 	session := r.sessionOf(ctrl, conv, user, direct)
 	if _, err := ctrl.Dispatch(ctx, []string{sessionVerb, "pick", "--name=" + session, "--value=" + value}); err != nil {
-		return err.Error()
+		texts := r.textsIn(conv)
+		return texts.explain(err, texts.say("discord.choice.refused", nil))
 	}
 	return ""
 }

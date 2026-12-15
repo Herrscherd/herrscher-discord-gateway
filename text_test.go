@@ -132,6 +132,7 @@ func declaredMessages() map[string][]string {
 		"discord.menu.not_allowed":                             {},
 		"discord.choice.gone":                                  {},
 		"discord.run.failed":                                   {},
+		"discord.choice.refused":                               {},
 		"discord.choice.saved":                                 {"Value"},
 		"discord.thread.public_denied":                         {},
 		"discord.thread.private_opened":                        {"Channel"},
