@@ -65,6 +65,41 @@
     "other": "🔧"
   },
   {
+    "id": "agent.vendor_down",
+    "description": "Head of the notice",
+    "other": "❌"
+  },
+  {
+    "id": "agent.fallback_down",
+    "description": "Head of the notice",
+    "other": "❌"
+  },
+  {
+    "id": "health.interface_declaration",
+    "description": "Head of the notice",
+    "other": "❌"
+  },
+  {
+    "id": "health.interface_icon",
+    "description": "Head of the notice",
+    "other": "❌"
+  },
+  {
+    "id": "health.interface_text",
+    "description": "Head of the notice",
+    "other": "❌"
+  },
+  {
+    "id": "health.interface_catalog",
+    "description": "Head of the notice",
+    "other": "❌"
+  },
+  {
+    "id": "health.interface_verb",
+    "description": "Head of the notice",
+    "other": "❌"
+  },
+  {
     "id": "session.not_found",
     "description": "Head of the notice that the session does not exist",
     "other": "❌"

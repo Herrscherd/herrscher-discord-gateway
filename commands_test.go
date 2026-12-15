@@ -13,9 +13,10 @@ import (
 func cmdNamed(t *testing.T, g *Gateway, path ...string) contracts.Cmd {
 	t.Helper()
 	want := strings.Join(path, " ")
-	for _, c := range g.Commands() {
-		if strings.Join(c.Path, " ") == want {
-			return c
+	commands := g.Commands()
+	for index := range commands {
+		if strings.Join(commands[index].Path, " ") == want {
+			return commands[index]
 		}
 	}
 	t.Fatalf("no command %q", want)
@@ -45,8 +46,9 @@ func deleting(f *fakeClient) *Gateway {
 
 func hasCmd(g *Gateway, path ...string) bool {
 	want := strings.Join(path, " ")
-	for _, c := range g.Commands() {
-		if strings.Join(c.Path, " ") == want {
+	commands := g.Commands()
+	for index := range commands {
+		if strings.Join(commands[index].Path, " ") == want {
 			return true
 		}
 	}

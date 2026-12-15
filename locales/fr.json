@@ -1120,6 +1120,41 @@
     "other": "{{.Reason}}"
   },
   {
+    "id": "discord.notice.agent.vendor_down",
+    "description": "Un fournisseur est indisponible : Vendor est son nom, Model le modèle de secours de l'agent",
+    "other": "le fournisseur {{.Vendor}} est indisponible : une nouvelle session de cet agent démarre sur son modèle de secours {{.Model}}"
+  },
+  {
+    "id": "discord.notice.agent.fallback_down",
+    "description": "Le fournisseur et son secours sont indisponibles : Vendor et FallbackVendor sont leurs noms",
+    "other": "les fournisseurs {{.Vendor}} et {{.FallbackVendor}} sont indisponibles : la nouvelle session garde le modèle de son agent"
+  },
+  {
+    "id": "discord.notice.health.interface_declaration",
+    "description": "Interface de plugin écartée : sa déclaration ui.json n'est pas valide",
+    "other": "interface de plugin écartée : sa déclaration ui.json n'est pas valide"
+  },
+  {
+    "id": "discord.notice.health.interface_icon",
+    "description": "Interface de plugin écartée : une icône n'est pas déclarée par le plugin",
+    "other": "interface de plugin écartée : une de ses icônes n'est pas une icône déclarée par le plugin"
+  },
+  {
+    "id": "discord.notice.health.interface_text",
+    "description": "Interface de plugin écartée : un texte n'est pas une clé du catalogue du plugin",
+    "other": "interface de plugin écartée : un de ses textes n'est pas une clé du catalogue du plugin"
+  },
+  {
+    "id": "discord.notice.health.interface_catalog",
+    "description": "Interface de plugin écartée : le catalogue du plugin est illisible ou trop volumineux",
+    "other": "interface de plugin écartée : le catalogue du plugin est illisible ou trop volumineux"
+  },
+  {
+    "id": "discord.notice.health.interface_verb",
+    "description": "Interface de plugin écartée : elle utilise un verbe non déclaré ou interdit à son plugin",
+    "other": "interface de plugin écartée : elle lance ou lit un verbe non déclaré, ou que son plugin n'a pas le droit d'utiliser"
+  },
+  {
     "id": "discord.setup.about",
     "description": "Description of a chat bot gateway module, Name is its platform",
     "other": "bot Discord, MP et salons"

@@ -304,13 +304,18 @@ func (g *Gateway) Close(ctx context.Context) error {
 // Manifest describes the gateway to the host: its kind, its category, the
 // capabilities Discord offers and the attachment hosts it accepts.
 func (g *Gateway) Manifest() contracts.Manifest {
+	manifest := gatewayManifest()
+	manifest.AttachmentHosts = attachmentHostList()
+	return manifest
+}
+
+func gatewayManifest() contracts.Manifest {
 	return contracts.Manifest{
-		Kind:            gatewayKind,
-		DisplayName:     "Discord",
-		Logo:            "discord",
-		Category:        contracts.CategoryGateway,
-		Capabilities:    contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},
-		AttachmentHosts: attachmentHostList(),
+		Kind:         gatewayKind,
+		DisplayName:  "Discord",
+		Logo:         "discord",
+		Category:     contracts.CategoryGateway,
+		Capabilities: contracts.Capabilities{Reactions: true, SelectMenus: true, Replies: true},
 	}
 }
 

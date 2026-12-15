@@ -87,13 +87,18 @@ func TestPluginShipsItsSkill(t *testing.T) {
 
 func TestManifestDeclaresDisplayIdentity(t *testing.T) {
 	for _, p := range contracts.Default.Gateways() {
-		if p.Manifest.Kind != "discord" {
-			continue
+		if p.Manifest.Kind == "discord" {
+			assertDisplayIdentity(t, p.Manifest)
+			assertDisplayIdentity(t, (&Gateway{}).Manifest())
+			return
 		}
-		if p.Manifest.DisplayName != "Discord" || p.Manifest.Logo != "discord" {
-			t.Fatalf("display identity = %q/%q, want Discord/discord", p.Manifest.DisplayName, p.Manifest.Logo)
-		}
-		return
 	}
-	t.Fatal("discord did not self-register into contracts.Default")
+	t.Fatal("discord gateway did not self-register into contracts.Default")
+}
+
+func assertDisplayIdentity(t *testing.T, manifest contracts.Manifest) {
+	t.Helper()
+	if manifest.DisplayName != "Discord" || manifest.Logo != "discord" {
+		t.Fatalf("display identity = %q/%q, want Discord/discord", manifest.DisplayName, manifest.Logo)
+	}
 }
