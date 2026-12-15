@@ -206,6 +206,11 @@
     "other": "done"
   },
   {
+    "id": "discord.run.failed",
+    "description": "A command could not be carried out and the cause is not one the member can act on",
+    "other": "the command could not be carried out, try again"
+  },
+  {
     "id": "discord.save.lost",
     "description": "A setting was changed but the store could not save it",
     "other": "(warning: not saved, lost at the next restart)"

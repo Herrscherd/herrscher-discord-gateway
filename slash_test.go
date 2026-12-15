@@ -14,6 +14,7 @@ import (
 
 	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 func TestRouteSubcommand(t *testing.T) {
@@ -356,6 +357,34 @@ func TestRunShowsWhatTheDispatchReturned(t *testing.T) {
 				t.Fatalf("run = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestARunFailureWithoutANoticeShowsALocalisedMessageNotTheHostText(t *testing.T) {
+	const hostText = "session.refused: the host refused this command in english"
+	r, ctrl, _ := newTestRouter(t)
+	s := &slash{log: testLog(), msgs: testMessages(), router: r, ctrl: ctrl}
+	ctrl.dispatchErr = errors.New(hostText)
+	for _, lang := range []i18n.Language{i18n.English, i18n.French} {
+		t.Run(lang.String(), func(t *testing.T) {
+			texts := testMessages().in(lang)
+			got := s.run(context.Background(), texts, []string{"x"})
+			if strings.Contains(got, hostText) || strings.Contains(got, "refused") {
+				t.Fatalf("run = %q, want no host text", got)
+			}
+			if want := texts.say("discord.run.failed", nil); got != want {
+				t.Fatalf("run = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestARunFailureWithANoticeKeepsItsReason(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	s := &slash{log: testLog(), msgs: testMessages(), router: r, ctrl: ctrl}
+	ctrl.dispatchErr = contracts.AccessRefused("probe reason")
+	if got := s.run(context.Background(), testMessages(), []string{"x"}); !strings.Contains(got, "probe reason") {
+		t.Fatalf("run = %q, want the typed reason", got)
 	}
 }
 

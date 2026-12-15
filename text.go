@@ -120,6 +120,15 @@ func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) string
 	return text
 }
 
+func (m messages) explain(err error, fallback string) string {
+	noticed, ok := errors.AsType[contracts.NoticeError](err)
+	if !ok || noticed.Notice().Code == contracts.CodeUnexpected {
+		m.log.Warn("the core failed without a notice a channel may read", "err", err)
+		return fallback
+	}
+	return m.noticeText(m.lang, noticed.Notice())
+}
+
 func (m messages) renderFailed(lang i18n.Language, notice contracts.Notice, err error) string {
 	m.log.Warn("notice not rendered", "code", notice.Code.Key(), "err", err)
 	return m.catalogText(lang, renderFailedKey)

@@ -272,7 +272,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 	}
 	spec.Project = target
 	if _, err := ctrl.Create(ctx, spec); err != nil {
-		return r.explain(r.msgs, err, r.msgs.say("discord.bind.failed", nil))
+		return r.msgs.explain(err, r.msgs.say("discord.bind.failed", nil))
 	}
 	save := func(slot, session string) error { return r.binds.Bind(slot, session) }
 	if task.thread {
@@ -310,16 +310,7 @@ func (r *router) undelivered(ctx context.Context, conv, session string, fromBot 
 
 func (r *router) refusalText(conv string, err error) string {
 	texts := r.textsIn(conv)
-	return r.explain(texts, err, texts.say("discord.undelivered", nil))
-}
-
-func (r *router) explain(texts messages, err error, fallback string) string {
-	noticed, ok := errors.AsType[contracts.NoticeError](err)
-	if !ok || noticed.Notice().Code == contracts.CodeUnexpected {
-		r.log.Warn("the core failed without a notice a channel may read", "err", err)
-		return fallback
-	}
-	return texts.noticeText(texts.lang, noticed.Notice())
+	return texts.explain(err, texts.say("discord.undelivered", nil))
 }
 
 func (r *router) onBindPick(ctx context.Context, channel, user, value string) string {
