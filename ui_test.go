@@ -7,7 +7,7 @@ import (
 )
 
 func TestUIFolderDeclaresTheBrand(t *testing.T) {
-	plugin := &contracts.Plugin{Manifest: contracts.Manifest{Kind: gatewayKind}, Catalog: localeRoot{}, UI: uiFolder()}
+	plugin := &contracts.Plugin{Manifest: contracts.Manifest{Kind: gatewayKind}, Catalog: localeRoot{}, UI: uiFolder{}}
 	if err := contracts.ValidateUI(plugin); err != nil {
 		t.Fatalf("ValidateUI = %v, want nil", err)
 	}
