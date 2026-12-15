@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 func TestTheGatewayDeclaresItsOwnerAsADiscordIdentity(t *testing.T) {
@@ -29,14 +30,28 @@ func TestAChoicePickReachesTheHostAsTheMemberWhoClicked(t *testing.T) {
 	}
 }
 
-func TestARefusedPickShowsTheHostReason(t *testing.T) {
+func TestARefusedPickShowsALocalisedRefusalNotTheHostText(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
 	requireNoError(t, r.binds.Bind("c1", "ch-c1"))
-	if msg := r.onChoicePick(context.Background(), "c1", "u7", true, "yes"); msg != errNoPendingPick.Error() {
-		t.Fatalf("pick on a session with nothing pending = %q, want the host reason", msg)
+	msg := r.onChoicePick(context.Background(), "c1", "u7", true, "yes")
+	if want := testMessages().say("discord.choice.refused", nil); msg != want {
+		t.Fatalf("pick on a session with nothing pending = %q, want %q", msg, want)
 	}
 	if len(ctrl.picked) != 0 {
 		t.Fatalf("picked = %v, want nothing", ctrl.picked)
+	}
+}
+
+func TestARefusedPickIsWordedInTheSessionLanguage(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	ctrl.sessions = []contracts.SessionInfo{{Name: "demo", ChannelID: "c1", Language: i18n.French}}
+	requireNoError(t, r.binds.Bind("c1", "ch-c1"))
+	msg := r.onChoicePick(context.Background(), "c1", "u7", true, "yes")
+	if want := testMessages().in(i18n.French).say("discord.choice.refused", nil); msg != want {
+		t.Fatalf("refused pick in French = %q, want %q", msg, want)
+	}
+	if msg == errNoPendingPick.Error() {
+		t.Fatalf("refused pick = %q, want no host English text", msg)
 	}
 }
 
