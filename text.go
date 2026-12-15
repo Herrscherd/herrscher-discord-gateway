@@ -95,8 +95,8 @@ func (m messages) sayIn(lang i18n.Language, key string, params map[string]any) s
 }
 
 func (m messages) failed(lang i18n.Language, key string, err error) string {
-	m.log.Warn("message not rendered", "key", key, "err", err)
-	return m.unexpectedDetail(lang, fmt.Sprintf("%s: %v", key, err))
+	m.log.Warn("message not rendered", "key", key, "type", fmt.Sprintf("%T", err))
+	return m.catalogText(lang, failedKey)
 }
 
 func (m messages) notice(lang i18n.Language, notice contracts.Notice) (string, error) {

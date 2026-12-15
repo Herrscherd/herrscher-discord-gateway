@@ -1154,3 +1154,15 @@ func TestARenderFailureJournalsTheTypeNotTheError(t *testing.T) {
 		t.Fatalf("journal = %q, want the error type and no error text", journal)
 	}
 }
+
+func TestAMessageThatCannotRenderShowsTheGenericLineNotItsKey(t *testing.T) {
+	const key = "discord.does.not.exist"
+	msgs := testMessages()
+	got := msgs.sayIn(i18n.French, key, nil)
+	if want := msgs.catalogText(i18n.French, failedKey); got != want {
+		t.Fatalf("sayIn = %q, want the generic line %q", got, want)
+	}
+	if strings.Contains(got, key) {
+		t.Fatalf("sayIn = %q, want no key or error text", got)
+	}
+}
