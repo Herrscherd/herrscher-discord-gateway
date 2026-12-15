@@ -8,10 +8,10 @@ import (
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
-func errorLog(err error) slog.Attr {
-	fields := []any{"type", fmt.Sprintf("%T", err)}
+func errorLog(err error) slog.Value {
+	fields := []slog.Attr{slog.String("type", fmt.Sprintf("%T", err))}
 	if noticed, ok := errors.AsType[contracts.NoticeError](err); ok {
-		fields = append(fields, "code", noticed.Notice().Code.Key())
+		fields = append(fields, slog.String("code", noticed.Notice().Code.Key()))
 	}
-	return slog.Group("err", fields...)
+	return slog.GroupValue(fields...)
 }
