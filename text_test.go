@@ -653,7 +653,7 @@ func TestRefArgumentIsRefusedForATextParameter(t *testing.T) {
 	if !errors.Is(err, contracts.ErrNoticeFallbackPosted) || !errors.Is(err, contracts.ErrNoticeArgs) {
 		t.Fatalf("Notify returned %v, want ErrNoticeFallbackPosted wrapping ErrNoticeArgs", err)
 	}
-	if len(f.sent) != 1 || !strings.HasPrefix(f.sent[0].content, "🔀"+" ") {
+	if len(f.sent) != 1 || !strings.HasPrefix(f.sent[0].content, englishHead(headFail)+" ") {
 		t.Fatalf("sent %+v, want the fallback under the failure emoji", f.sent)
 	}
 }
@@ -848,7 +848,7 @@ func TestNewNoticeCodesRenderInFrenchAndEnglish(t *testing.T) {
 		{
 			name:    "setting invalid",
 			notice:  contracts.Notice{Code: contracts.CodeSettingInvalid, Args: []contracts.Arg{contracts.Text("Setting", "mode"), contracts.Text("Value", "loud")}},
-			emoji:   "⚠️",
+			emoji:   englishHead(headFail),
 			french:  "valeur invalide loud pour le réglage mode",
 			english: "invalid value loud for setting mode",
 		},
@@ -890,14 +890,14 @@ func TestNewNoticeCodesRenderInFrenchAndEnglish(t *testing.T) {
 		{
 			name:    "discord.notice.agent.vendor_down",
 			notice:  contracts.Notice{Code: contracts.CodeAgentVendorDown, Args: []contracts.Arg{contracts.Text("Vendor", "anthropic"), contracts.Text("Model", "haiku")}},
-			emoji:   englishHead(headFail),
+			emoji:   "🔀",
 			french:  "le fournisseur anthropic est indisponible : une nouvelle session de cet agent démarre sur son modèle de secours haiku",
 			english: "the provider anthropic is down: a new session of this agent starts on its fallback model haiku",
 		},
 		{
 			name:    "discord.notice.agent.fallback_down",
 			notice:  contracts.Notice{Code: contracts.CodeAgentFallbackDown, Args: []contracts.Arg{contracts.Text("Vendor", "anthropic"), contracts.Text("FallbackVendor", "openai")}},
-			emoji:   englishHead(headFail),
+			emoji:   "⚠️",
 			french:  "les fournisseurs anthropic et openai sont indisponibles : la nouvelle session garde le modèle de son agent",
 			english: "the providers anthropic and openai are down: the new session keeps the model of its agent",
 		},
