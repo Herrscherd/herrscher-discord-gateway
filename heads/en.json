@@ -130,6 +130,56 @@
     "other": "❌"
   },
   {
+    "id": "approval.pick_malformed",
+    "description": "Head of the notice that a session sent a malformed answer to a tool request",
+    "other": "❌"
+  },
+  {
+    "id": "approval.pick_not_owned",
+    "description": "Head of the notice that a session tried to answer a tool request of another session",
+    "other": "❌"
+  },
+  {
+    "id": "approve.ask_unauthenticated",
+    "description": "Head of the notice that the caller does not hold the approval token of the session",
+    "other": "❌"
+  },
+  {
+    "id": "mcp.header_unauthenticated",
+    "description": "Head of the notice that the caller does not hold the token of the session",
+    "other": "❌"
+  },
+  {
+    "id": "mcp.header_not_yours",
+    "description": "Head of the notice that the MCP server is not signed in for this session",
+    "other": "❌"
+  },
+  {
+    "id": "mcp.header_unavailable",
+    "description": "Head of the notice that the provider of the MCP server did not answer in time",
+    "other": "❌"
+  },
+  {
+    "id": "mcp.header_insecure",
+    "description": "Head of the notice that the MCP server is reached over plain HTTP, so no token is given",
+    "other": "❌"
+  },
+  {
+    "id": "account.token_refused",
+    "description": "Head of the notice that the backend refused the token of the connection",
+    "other": "❌"
+  },
+  {
+    "id": "account.token_exhausted",
+    "description": "Head of the notice that the account of the connection has no quota left",
+    "other": "❌"
+  },
+  {
+    "id": "session.not_checkpointable",
+    "description": "Head of the notice that a session has no checkpoints",
+    "other": "❌"
+  },
+  {
     "id": "session.choice_refused",
     "description": "Head of the notice that a session did not take a choice",
     "other": "❌"
