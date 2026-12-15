@@ -131,6 +131,7 @@ func declaredMessages() map[string][]string {
 		"discord.menu.denied":                                  {},
 		"discord.menu.not_allowed":                             {},
 		"discord.choice.gone":                                  {},
+		"discord.run.failed":                                   {},
 		"discord.choice.refused":                               {},
 		"discord.choice.saved":                                 {"Value"},
 		"discord.thread.public_denied":                         {},
@@ -1125,7 +1126,7 @@ func TestLocaleRootRejectsPathsOutsideTheLocales(t *testing.T) {
 	}
 }
 
-func TestRenderFailureShowsLocalizedTextAndLogsTheDetail(t *testing.T) {
+func TestRenderFailureShowsLocalizedTextAndJournalsTheError(t *testing.T) {
 	var logged bytes.Buffer
 	msgs := testMessages()
 	msgs.log = bufferLog(&logged)
@@ -1140,6 +1141,19 @@ func TestRenderFailureShowsLocalizedTextAndLogsTheDetail(t *testing.T) {
 		}
 	}
 	if !strings.Contains(logged.String(), "Missing") {
-		t.Errorf("the render error must be logged, got %q", logged.String())
+		t.Errorf("the render error must be journaled, got %q", logged.String())
+	}
+}
+
+func TestARenderFailureOnTheNoticePathJournalsTheRendererError(t *testing.T) {
+	var logs bytes.Buffer
+	msgs := testMessages()
+	msgs.log = bufferLog(&logs)
+	msgs.noticeText(i18n.English, contracts.Notice{Code: contracts.CodeSessionNotFound})
+	journal := logs.String()
+	for _, want := range []string{"code=session.not_found", "err=", "notice arguments do not match the code"} {
+		if !strings.Contains(journal, want) {
+			t.Fatalf("journal = %q, want %q", journal, want)
+		}
 	}
 }

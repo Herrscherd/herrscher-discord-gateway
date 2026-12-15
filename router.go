@@ -253,6 +253,7 @@ func (r *router) noteSaveFailure(ctx context.Context, conv string, err error) {
 }
 
 func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task job, value string, msg messageCreate, buffered bool) string {
+	texts := r.textsIn(task.conv)
 	if task.slot == "" {
 		task.slot = task.conv
 	}
@@ -268,11 +269,11 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 	}
 	target, ok := strings.CutPrefix(value, "local:")
 	if !ok {
-		return r.msgs.say("discord.bind.bad_choice", nil)
+		return texts.say("discord.bind.bad_choice", nil)
 	}
 	spec.Project = target
 	if _, err := ctrl.Create(ctx, spec); err != nil {
-		return r.explain(r.msgs, err, r.msgs.say("discord.bind.failed", nil))
+		return texts.explain(err, texts.say("discord.bind.failed", nil))
 	}
 	save := func(slot, session string) error { return r.binds.Bind(slot, session) }
 	if task.thread {
@@ -310,16 +311,7 @@ func (r *router) undelivered(ctx context.Context, conv, session string, fromBot 
 
 func (r *router) refusalText(conv string, err error) string {
 	texts := r.textsIn(conv)
-	return r.explain(texts, err, texts.say("discord.undelivered", nil))
-}
-
-func (r *router) explain(texts messages, err error, fallback string) string {
-	noticed, ok := errors.AsType[contracts.NoticeError](err)
-	if !ok || noticed.Notice().Code == contracts.CodeUnexpected {
-		r.log.Warn("the core failed without a notice a channel may read", "err", err)
-		return fallback
-	}
-	return texts.noticeText(texts.lang, noticed.Notice())
+	return texts.explain(err, texts.say("discord.undelivered", nil))
 }
 
 func (r *router) onBindPick(ctx context.Context, channel, user, value string) string {
@@ -380,12 +372,12 @@ func (r *router) replaceLostJob(channel, user string) job {
 func (r *router) onChoicePick(ctx context.Context, conv, user string, direct bool, value string) string {
 	ctrl := r.ctrl()
 	if ctrl == nil {
-		return r.msgs.say("discord.choice.gone", nil)
+		return r.textsIn(conv).say("discord.choice.gone", nil)
 	}
 	session := r.sessionOf(ctrl, conv, user, direct)
 	if _, err := ctrl.Dispatch(ctx, []string{sessionVerb, "pick", "--name=" + session, "--value=" + value}); err != nil {
 		texts := r.textsIn(conv)
-		return r.explain(texts, err, texts.say("discord.choice.refused", nil))
+		return texts.explain(err, texts.say("discord.choice.refused", nil))
 	}
 	return ""
 }

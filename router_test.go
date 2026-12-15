@@ -12,6 +12,7 @@ import (
 
 	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 type fakeCtrl struct {
@@ -505,5 +506,34 @@ func TestPickOnADeadSessionReportsIt(t *testing.T) {
 	}
 	if msg := r.onChoicePick(context.Background(), "ch-dead", "", true, "yes"); msg == "" {
 		t.Fatal("a pick on a dead session must tell the operator, not fail silently")
+	}
+}
+
+func TestABindFailureIsSaidInTheSessionLanguage(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	ctrl.sessions = []contracts.SessionInfo{{Name: "demo", ChannelID: "c1", Language: i18n.French}}
+	notice := contracts.Notice{Code: contracts.CodeSessionLimit, Args: []contracts.Arg{contracts.Count(2)}}
+	ctrl.createErr = refusedSendError{notice: notice}
+	got := r.bind(context.Background(), ctrl, job{conv: "c1", parent: "c1", slot: "c1"}, "local:x", messageCreate{}, false)
+	if want := testMessages().in(i18n.French).noticeText(i18n.French, notice); got != want {
+		t.Fatalf("bind failure = %q, want %q", got, want)
+	}
+}
+
+func TestChoiceGoneSpeaksTheConversationLanguage(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	sessionLanguageOf(ctrl, "c1", i18n.French)
+	r.ctrl = func() contracts.SessionControl { return nil }
+	got := r.onChoicePick(context.Background(), "c1", "u7", true, "yes")
+	want := testMessages().in(i18n.French).say("discord.choice.gone", nil)
+	english := testMessages().say("discord.choice.gone", nil)
+	if want == english {
+		t.Fatalf("the French and English texts are equal (%q), the test cannot tell them apart", want)
+	}
+	if got != want {
+		t.Fatalf("got %q, want the French %q", got, want)
+	}
+	if got == "discord.choice.gone" || strings.Contains(got, "discord.") {
+		t.Fatalf("got %q, want the localized text, not the raw key", got)
 	}
 }

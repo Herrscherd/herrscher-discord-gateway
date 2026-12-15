@@ -315,10 +315,10 @@ func (s *slash) run(ctx context.Context, texts messages, args []string) string {
 	}
 	result, err := s.ctrl.Dispatch(ctx, args)
 	if err != nil {
-		return texts.noticeText(texts.lang, contracts.NoticeOf(err))
+		return texts.explain(err, texts.say("discord.run.failed", nil))
 	}
 	if notice, ok := result.Notice(); ok {
-		return texts.noticeText(texts.lang, notice)
+		return texts.explainNotice(notice, texts.say("discord.run.failed", nil))
 	}
 	return s.dataText(texts, result.Data())
 }

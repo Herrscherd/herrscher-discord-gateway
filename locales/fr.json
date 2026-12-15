@@ -211,6 +211,11 @@
     "other": "fait"
   },
   {
+    "id": "discord.run.failed",
+    "description": "Une commande n'a pas pu aboutir et la cause n'est pas une chose que le membre peut corriger",
+    "other": "la commande n'a pas pu aboutir, réessayez"
+  },
+  {
     "id": "discord.save.lost",
     "description": "Un réglage a changé mais le store n'a pas pu le sauvegarder",
     "other": "(attention : non sauvegardé, perdu au prochain lancement)"

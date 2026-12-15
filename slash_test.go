@@ -1,6 +1,7 @@
 package discord
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 func TestRouteSubcommand(t *testing.T) {
@@ -359,6 +361,72 @@ func TestRunShowsWhatTheDispatchReturned(t *testing.T) {
 	}
 }
 
+func TestARunFailureWithoutANoticeShowsALocalisedMessageNotTheHostText(t *testing.T) {
+	const hostText = "session.refused: the host refused this command in english"
+	r, ctrl, _ := newTestRouter(t)
+	s := &slash{log: testLog(), msgs: testMessages(), router: r, ctrl: ctrl}
+	ctrl.dispatchErr = errors.New(hostText)
+	for _, lang := range []i18n.Language{i18n.English, i18n.French} {
+		t.Run(lang.String(), func(t *testing.T) {
+			texts := testMessages().in(lang)
+			got := s.run(context.Background(), texts, []string{"x"})
+			if strings.Contains(got, hostText) || strings.Contains(got, "refused") {
+				t.Fatalf("run = %q, want no host text", got)
+			}
+			if want := texts.say("discord.run.failed", nil); got != want {
+				t.Fatalf("run = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestARunResultWithAnUnexpectedNoticeShowsTheLocalisedMessageNotTheHostText(t *testing.T) {
+	const hostText = "session.refused: the host refused this command in english"
+	r, ctrl, _ := newTestRouter(t)
+	s := &slash{log: testLog(), msgs: testMessages(), router: r, ctrl: ctrl}
+	ctrl.dispatched = contracts.NoticeResult(contracts.Notice{
+		Code: contracts.CodeUnexpected, Args: []contracts.Arg{contracts.Text("Detail", hostText)},
+	})
+	for _, lang := range []i18n.Language{i18n.English, i18n.French} {
+		t.Run(lang.String(), func(t *testing.T) {
+			texts := testMessages().in(lang)
+			got := s.run(context.Background(), texts, []string{"x"})
+			if strings.Contains(got, hostText) {
+				t.Fatalf("run = %q, want no host text", got)
+			}
+			if want := texts.say("discord.run.failed", nil); got != want {
+				t.Fatalf("run = %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestARunFailureJournalsTheErrorTypeNotItsText(t *testing.T) {
+	const identifier = "123456789012345678"
+	r, ctrl, _ := newTestRouter(t)
+	var logs bytes.Buffer
+	msgs := testMessages()
+	msgs.log = bufferLog(&logs)
+	s := &slash{log: testLog(), msgs: msgs, router: r, ctrl: ctrl}
+	ctrl.dispatchErr = errors.New("session.refused: member " + identifier + " is not allowed")
+	s.run(context.Background(), msgs, []string{"x"})
+	if strings.Contains(logs.String(), identifier) {
+		t.Fatalf("journal = %q, want no identifier from the error text", logs.String())
+	}
+	if !strings.Contains(logs.String(), "*errors.errorString") {
+		t.Fatalf("journal = %q, want the error type", logs.String())
+	}
+}
+
+func TestARunFailureWithANoticeKeepsItsReason(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	s := &slash{log: testLog(), msgs: testMessages(), router: r, ctrl: ctrl}
+	ctrl.dispatchErr = contracts.AccessRefused("probe reason")
+	if got := s.run(context.Background(), testMessages(), []string{"x"}); !strings.Contains(got, "probe reason") {
+		t.Fatalf("run = %q, want the typed reason", got)
+	}
+}
+
 func TestArgsOfMapsEverySessionCreateSpelling(t *testing.T) {
 	project := dctl.InteractionOption{Name: "project", Type: 3, Value: "herrscher"}
 	cases := []struct {
@@ -397,6 +465,27 @@ func TestArgsOfMapsEverySessionCreateSpelling(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := argsOf(tc.data); !slices.Equal(got, tc.want) {
 				t.Fatalf("argsOf = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestARunFailureWithAnUnexpectedNoticeErrorShowsTheLocalisedMessage(t *testing.T) {
+	const hostText = "session.refused: the host refused this command in english"
+	r, ctrl, _ := newTestRouter(t)
+	s := &slash{log: testLog(), msgs: testMessages(), router: r, ctrl: ctrl}
+	ctrl.dispatchErr = refusedSendError{notice: contracts.Notice{
+		Code: contracts.CodeUnexpected, Args: []contracts.Arg{contracts.Text("Detail", hostText)},
+	}}
+	for _, lang := range []i18n.Language{i18n.English, i18n.French} {
+		t.Run(lang.String(), func(t *testing.T) {
+			texts := testMessages().in(lang)
+			got := s.run(context.Background(), texts, []string{"x"})
+			if strings.Contains(got, hostText) {
+				t.Fatalf("run = %q, want no host text", got)
+			}
+			if want := texts.say("discord.run.failed", nil); got != want {
+				t.Fatalf("run = %q, want %q", got, want)
 			}
 		})
 	}
