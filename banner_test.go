@@ -182,3 +182,19 @@ func TestFullBannerNamesTheIgnoredBase(t *testing.T) {
 		t.Errorf("full posted %q, want the requested base named", content)
 	}
 }
+
+func TestFullBannerShowsNoDetailOfAnUnexpectedNotice(t *testing.T) {
+	const detail = "core-socket-42 refused"
+	msgs := testMessages()
+	notice := contracts.Notice{Code: contracts.CodeUnexpected, Args: []contracts.Arg{contracts.Text("Detail", detail)}}
+	got, err := bannerFull.render(msgs, i18n.French, notice)
+	if err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	if strings.Contains(got, detail) {
+		t.Fatalf("full banner = %q, want no host detail", got)
+	}
+	if want := msgs.catalogText(i18n.French, failedKey); !strings.Contains(got, want) {
+		t.Fatalf("full banner = %q, want the localized generic line %q", got, want)
+	}
+}

@@ -520,6 +520,35 @@ func TestABindFailureIsSaidInTheSessionLanguage(t *testing.T) {
 	}
 }
 
+func TestABotMessageRefusedByTheCoreJournalsNoErrorText(t *testing.T) {
+	const secret = "core-socket-secret"
+	r, ctrl, _ := newTestRouter(t)
+	var logs bytes.Buffer
+	r.log = bufferLog(&logs)
+	ctrl.sendErr = errors.New(secret)
+	r.sendToBound(context.Background(), ctrl, "s1", "c1", messageCreate{ChannelID: "c1", Author: dctl.Author{Bot: true}}, false, false)
+	if strings.Contains(logs.String(), secret) {
+		t.Fatalf("journal = %q, want no error text", logs.String())
+	}
+	if !strings.Contains(logs.String(), "err.types=") {
+		t.Fatalf("journal = %q, want the error type", logs.String())
+	}
+}
+
+func TestABufferedBotMessageRefusedByTheCoreJournalsNoErrorText(t *testing.T) {
+	const secret = "core-socket-secret"
+	r, _, _ := newTestRouter(t)
+	var logs bytes.Buffer
+	r.log = bufferLog(&logs)
+	r.undelivered(context.Background(), "c1", "s1", true, errors.New(secret))
+	if strings.Contains(logs.String(), secret) {
+		t.Fatalf("journal = %q, want no error text", logs.String())
+	}
+	if !strings.Contains(logs.String(), "err.types=") {
+		t.Fatalf("journal = %q, want the error type", logs.String())
+	}
+}
+
 func TestChoiceGoneSpeaksTheConversationLanguage(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
 	sessionLanguageOf(ctrl, "c1", i18n.French)

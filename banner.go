@@ -79,7 +79,7 @@ func (s bannerStyle) publishes(code contracts.Code) bool {
 
 func (s bannerStyle) render(msgs messages, lang i18n.Language, notice contracts.Notice) (string, error) {
 	if s != bannerShort {
-		return msgs.notice(lang, notice)
+		return msgs.channelNotice(lang, notice)
 	}
 	if notice.Code == contracts.CodeSessionBaseIgnored {
 		return msgs.sayIn(lang, hiddenBaseKey, nil), nil
@@ -90,7 +90,7 @@ func (s bannerStyle) render(msgs messages, lang i18n.Language, notice contracts.
 	if isSessionBanner(notice.Code) {
 		return msgs.shortBanner(lang, notice)
 	}
-	return msgs.notice(lang, notice)
+	return msgs.channelNotice(lang, notice)
 }
 
 func (m messages) shortBanner(lang i18n.Language, notice contracts.Notice) (string, error) {

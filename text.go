@@ -28,6 +28,7 @@ const (
 	unexpectedKey        = "discord.notice.unexpected"
 	noDetailKey          = "discord.notice.no_detail"
 	renderFailedKey      = "discord.notice.render_failed"
+	failedKey            = "discord.notice.failed"
 	unknownChannelKey    = "discord.channel.unknown"
 )
 
@@ -94,8 +95,8 @@ func (m messages) sayIn(lang i18n.Language, key string, params map[string]any) s
 }
 
 func (m messages) failed(lang i18n.Language, key string, err error) string {
-	m.log.Warn("message not rendered", "key", key, "err", err)
-	return m.unexpectedDetail(lang, fmt.Sprintf("%s: %v", key, err))
+	m.log.Warn("message not rendered", "key", key, "err", errorLog(err))
+	return m.catalogText(lang, failedKey)
 }
 
 func (m messages) notice(lang i18n.Language, notice contracts.Notice) (string, error) {
@@ -120,25 +121,39 @@ func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) string
 	return text
 }
 
+func (m messages) channelNotice(lang i18n.Language, notice contracts.Notice) (string, error) {
+	if m.hideUnexpected(notice) {
+		return m.catalogText(lang, failedKey), nil
+	}
+	return m.notice(lang, notice)
+}
+
+func (m messages) hideUnexpected(notice contracts.Notice) bool {
+	if notice.Code != contracts.CodeUnexpected {
+		return false
+	}
+	m.log.Warn("the core returned an unexpected notice a channel may not show", "code", notice.Code.Key())
+	return true
+}
+
 func (m messages) explain(err error, fallback string) string {
 	noticed, ok := errors.AsType[contracts.NoticeError](err)
 	if !ok {
-		m.log.Warn("the core failed without a notice a channel may read", "type", fmt.Sprintf("%T", err))
+		m.log.Warn("the core failed without a notice a channel may read", "err", errorLog(err))
 		return fallback
 	}
 	return m.explainNotice(noticed.Notice(), fallback)
 }
 
 func (m messages) explainNotice(notice contracts.Notice, fallback string) string {
-	if notice.Code == contracts.CodeUnexpected {
-		m.log.Warn("the core returned an unexpected notice a channel may not show", "code", notice.Code.Key())
+	if m.hideUnexpected(notice) {
 		return fallback
 	}
 	return m.noticeText(m.lang, notice)
 }
 
 func (m messages) renderFailed(lang i18n.Language, notice contracts.Notice, err error) string {
-	m.log.Warn("notice not rendered", "code", notice.Code.Key(), "err", err)
+	m.log.Warn("notice not rendered", "code", notice.Code.Key(), "err", errorLog(err))
 	return m.catalogText(lang, renderFailedKey)
 }
 

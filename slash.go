@@ -174,7 +174,7 @@ func (s *slash) onInteraction(ctx context.Context, interaction dctl.Interaction)
 		return
 	}
 	if _, err := s.reg.Dispatch(ctx, interaction); err != nil {
-		s.log.Warn("dispatch interaction failed", "err", err)
+		s.log.Warn("dispatch interaction failed", "err", errorLog(err))
 	}
 }
 

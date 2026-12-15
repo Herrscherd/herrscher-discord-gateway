@@ -267,6 +267,11 @@
     "other": "le message n'a pas pu être mis en forme, le détail technique est dans les journaux de l'opérateur"
   },
   {
+    "id": "discord.notice.failed",
+    "description": "Remplace un échec inattendu dans un message de salon, le détail technique n'atteint jamais le salon",
+    "other": "une erreur interne s'est produite, l'opérateur peut consulter les journaux du cœur"
+  },
+  {
     "id": "discord.channel.unknown",
     "description": "Désigne un salon dont l'identifiant est vide",
     "other": "un salon inconnu"
