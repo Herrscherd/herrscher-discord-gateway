@@ -17,6 +17,7 @@ func TestNoticeTextInEachLanguage(t *testing.T) {
 		{contracts.Notice{Code: contracts.CodeSessionExists, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "a session named x already exists", "une session nommée « x » existe déjà"},
 		{contracts.Notice{Code: contracts.CodeUnknownAgent, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "unknown agent: x", "agent inconnu : x"},
 		{contracts.Notice{Code: contracts.CodeSessionCreated, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "session x created", "session « x » créée"},
+		{contracts.Notice{Code: contracts.CodeSessionNotCheckpointable, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "session x has no checkpoints: it runs in no worktree of its own, is a scratch session, or runs on another host", "la session « x » n'a pas de points de contrôle : elle ne tourne dans aucun worktree propre, est un scratch ou tourne sur un autre hôte"},
 		{contracts.Notice{Code: contracts.CodeSessionClosed, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "session x closed", "session « x » fermée"},
 		{contracts.Notice{Code: contracts.CodeRequestNotWaiting, Args: []contracts.Arg{contracts.Text("Request", "abc123")}}, `no request "abc123" is waiting: it may have been answered, or timed out`, "aucune demande « abc123 » n'attend de réponse : elle a peut-être déjà reçu une réponse, ou le délai est passé"},
 		{contracts.Notice{Code: contracts.CodeChoiceRefused, Args: []contracts.Arg{contracts.Text("Name", "revue")}}, "session revue did not take this choice", "la session « revue » n'a pas pris ce choix"},

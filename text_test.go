@@ -164,6 +164,7 @@ func declaredMessages() map[string][]string {
 		"discord.notice.health.interface_verb":                 {},
 		"discord.notice.approval.request_not_waiting":          {"Request"},
 		"discord.notice.session.choice_refused":                {"Name"},
+		"discord.notice.session.not_checkpointable":            {"Name"},
 		"discord.notice.session.not_found":                     {"Name"},
 		"discord.notice.session.exists":                        {"Name"},
 		"discord.notice.agent.unknown":                         {"Name"},

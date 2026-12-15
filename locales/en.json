@@ -618,6 +618,11 @@
     "id": "discord.notice.session.choice_refused"
   },
   {
+    "description": "A session has no checkpoints because it runs in no worktree of its own, is a scratch session, or runs on another host, Name names the session",
+    "other": "session {{.Name}} has no checkpoints: it runs in no worktree of its own, is a scratch session, or runs on another host",
+    "id": "discord.notice.session.not_checkpointable"
+  },
+  {
     "description": "A session was created and is live",
     "other": "session {{.Name}} created",
     "id": "discord.notice.session.created"

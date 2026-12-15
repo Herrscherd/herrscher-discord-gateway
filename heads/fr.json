@@ -135,6 +135,11 @@
     "other": "❌"
   },
   {
+    "id": "session.not_checkpointable",
+    "description": "Tête de la notice : une session n'a pas de points de contrôle",
+    "other": "❌"
+  },
+  {
     "id": "internal.unexpected",
     "description": "Tête de la notice : erreur interne inattendue",
     "other": "❌"
