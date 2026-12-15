@@ -530,7 +530,7 @@ func TestABotMessageRefusedByTheCoreJournalsNoErrorText(t *testing.T) {
 	if strings.Contains(logs.String(), secret) {
 		t.Fatalf("journal = %q, want no error text", logs.String())
 	}
-	if !strings.Contains(logs.String(), "err.type=") {
+	if !strings.Contains(logs.String(), "err.types=") {
 		t.Fatalf("journal = %q, want the error type", logs.String())
 	}
 }
@@ -544,7 +544,7 @@ func TestABufferedBotMessageRefusedByTheCoreJournalsNoErrorText(t *testing.T) {
 	if strings.Contains(logs.String(), secret) {
 		t.Fatalf("journal = %q, want no error text", logs.String())
 	}
-	if !strings.Contains(logs.String(), "err.type=") {
+	if !strings.Contains(logs.String(), "err.types=") {
 		t.Fatalf("journal = %q, want the error type", logs.String())
 	}
 }
