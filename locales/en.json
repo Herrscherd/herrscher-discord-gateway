@@ -268,8 +268,8 @@
   },
   {
     "id": "discord.notice.failed",
-    "description": "Replaces an unexpected failure in a channel message, the technical detail stays in the operator's logs",
-    "other": "something went wrong inside the gateway, the technical detail is in the operator's logs"
+    "description": "Replaces an unexpected failure in a channel message, the technical detail never reaches the channel",
+    "other": "something went wrong inside the gateway, the operator can read the core's logs"
   },
   {
     "id": "discord.channel.unknown",

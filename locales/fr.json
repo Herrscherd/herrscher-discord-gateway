@@ -268,8 +268,8 @@
   },
   {
     "id": "discord.notice.failed",
-    "description": "Remplace un échec inattendu dans un message de salon, le détail technique reste dans les journaux de l'opérateur",
-    "other": "une erreur interne s'est produite, le détail technique est dans les journaux de l'opérateur"
+    "description": "Remplace un échec inattendu dans un message de salon, le détail technique n'atteint jamais le salon",
+    "other": "une erreur interne s'est produite, l'opérateur peut consulter les journaux du cœur"
   },
   {
     "id": "discord.channel.unknown",

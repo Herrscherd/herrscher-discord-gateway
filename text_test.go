@@ -976,9 +976,13 @@ func TestNewNoticeTextArgumentIsNeutralised(t *testing.T) {
 }
 
 func TestUndeclaredKeyIsNeverRenderedRaw(t *testing.T) {
-	got := testMessages().say("no.such.key", nil)
-	if got == "no.such.key" || !strings.HasPrefix(got, "something went wrong") || !strings.Contains(got, "```") {
-		t.Errorf("got %q, want the fallback block", got)
+	msgs := testMessages()
+	got := msgs.say("no.such.key", nil)
+	if want := msgs.catalogText(i18n.English, failedKey); got != want {
+		t.Errorf("got %q, want the generic line %q", got, want)
+	}
+	if strings.Contains(got, "no.such.key") {
+		t.Errorf("the undeclared key leaks into %q", got)
 	}
 }
 
