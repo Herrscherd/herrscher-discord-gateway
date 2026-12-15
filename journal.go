@@ -11,21 +11,37 @@ import (
 
 const maxErrorChainDepth = 8
 
+type errorChain struct {
+	types []string
+	code  string
+}
+
 func errorLog(err error) slog.Value {
-	var types []string
-	var code string
-	for depth := 0; err != nil && depth < maxErrorChainDepth; depth++ {
-		types = append(types, fmt.Sprintf("%T", err))
-		if code == "" {
-			if noticed, ok := errors.AsType[contracts.NoticeError](err); ok {
-				code = noticed.Notice().Code.Key()
-			}
-		}
-		err = errors.Unwrap(err)
-	}
-	fields := []slog.Attr{slog.String("types", strings.Join(types, " > "))}
-	if code != "" {
-		fields = append(fields, slog.String("code", code))
+	var chain errorChain
+	chain.visit(err)
+	fields := []slog.Attr{slog.String("types", strings.Join(chain.types, " > "))}
+	if chain.code != "" {
+		fields = append(fields, slog.String("code", chain.code))
 	}
 	return slog.GroupValue(fields...)
+}
+
+func (c *errorChain) visit(err error) {
+	if err == nil || len(c.types) >= maxErrorChainDepth {
+		return
+	}
+	c.types = append(c.types, fmt.Sprintf("%T", err))
+	if c.code == "" {
+		if noticed, ok := errors.AsType[contracts.NoticeError](err); ok {
+			c.code = noticed.Notice().Code.Key()
+		}
+	}
+	switch wrapped := err.(type) {
+	case interface{ Unwrap() error }:
+		c.visit(wrapped.Unwrap())
+	case interface{ Unwrap() []error }:
+		for _, child := range wrapped.Unwrap() {
+			c.visit(child)
+		}
+	}
 }

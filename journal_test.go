@@ -44,6 +44,31 @@ func TestErrorLogWalksTheChainToTheNotice(t *testing.T) {
 	}
 }
 
+func TestErrorLogDescendsIntoJoinedErrors(t *testing.T) {
+	joined := errors.Join(errors.New("first"), fmt.Errorf("second: %w", errors.New("deep")))
+	var logs bytes.Buffer
+	bufferLog(&logs).Warn("probe", "err", errorLog(joined))
+	out := logs.String()
+	if !strings.Contains(out, "*errors.joinError > *errors.errorString > *fmt.wrapError") {
+		t.Fatalf("journal = %q, want the joined branch walked down to its wrapper", out)
+	}
+	if strings.Contains(out, "first") || strings.Contains(out, "deep") {
+		t.Fatalf("journal = %q, want no error text", out)
+	}
+}
+
+func TestErrorLogCapsAJoinAtTheDepthLimit(t *testing.T) {
+	children := make([]error, maxErrorChainDepth+5)
+	for i := range children {
+		children[i] = errors.New("child")
+	}
+	var logs bytes.Buffer
+	bufferLog(&logs).Warn("probe", "err", errorLog(errors.Join(children...)))
+	if got := strings.Count(logs.String(), "*errors.errorString"); got != maxErrorChainDepth-1 {
+		t.Fatalf("journal lists %d leaves, want %d", got, maxErrorChainDepth-1)
+	}
+}
+
 func TestErrorLogStopsAtTheDepthLimit(t *testing.T) {
 	err := errors.New("root")
 	for range maxErrorChainDepth + 4 {
