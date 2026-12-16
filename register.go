@@ -66,6 +66,7 @@ func init() {
 		},
 		Skills:  shipSkills,
 		Catalog: localeRoot{},
+		UI:      uiFolder{},
 		Setup:   setupDeclaration(),
 		Probe:   newHealthProbe(discordAPIBase, http.DefaultClient),
 	})
