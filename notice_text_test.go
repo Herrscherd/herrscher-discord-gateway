@@ -2,6 +2,7 @@ package discord
 
 import (
 	"log/slog"
+	"strings"
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
@@ -47,8 +48,8 @@ func TestNoticeTextInEachLanguage(t *testing.T) {
 		{contracts.Notice{Code: contracts.CodeEntityNotFound, Args: []contracts.Arg{contracts.Text("Kind", "lead"), contracts.Text("Name", "x")}}, "no lead named x", "lead « x » introuvable"},
 		{contracts.Notice{Code: contracts.CodeEntityUnknown, Args: []contracts.Arg{contracts.Text("Kind", "backend"), contracts.Text("Name", "x")}}, "unknown backend x", "valeur inconnue pour backend : « x »"},
 		{contracts.Notice{Code: contracts.CodeScheduleNotFound, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "no schedule named x", "planification « x » introuvable"},
-		{contracts.Notice{Code: contracts.CodeChannelKindUnder, Args: []contracts.Arg{contracts.Ref("Channel", "123"), contracts.Text("Kind", "voice")}}, "channel 123 is voice: under must be a category or forum (to run in an existing conversation, pass channel_id)", "le salon 123 est de type voice : « under » doit être une catégorie ou un forum (pour lancer une session dans une conversation existante, passez channel_id)"},
-		{contracts.Notice{Code: contracts.CodeChannelKindHome, Args: []contracts.Arg{contracts.Ref("Channel", "123"), contracts.Text("Kind", "voice")}}, "channel 123 is voice: home must be a category or forum", "le salon 123 est de type voice : l'accueil doit être une catégorie ou un forum"},
+		{contracts.Notice{Code: contracts.CodeChannelKindUnder, Args: []contracts.Arg{contracts.Ref("Channel", "123"), contracts.Text("Kind", "voice"), contracts.List("Kinds", []string{"category", "forum"})}}, "channel 123 is voice: under must be category or forum (to run in an existing conversation, pass channel_id)", "le salon 123 est de type voice : « under » doit être category ou forum (pour lancer une session dans une conversation existante, passez channel_id)"},
+		{contracts.Notice{Code: contracts.CodeChannelKindHome, Args: []contracts.Arg{contracts.Ref("Channel", "123"), contracts.Text("Kind", "voice"), contracts.List("Kinds", []string{"category", "forum"})}}, "channel 123 is voice: home must be category or forum", "le salon 123 est de type voice : l'accueil doit être category ou forum"},
 		{contracts.Notice{Code: contracts.CodeInvalidValueHint, Args: []contracts.Arg{contracts.Text("Field", "terminal_only"), contracts.Text("Value", "maybe"), contracts.Text("Hint", "use true or false")}}, "invalid value maybe for terminal\\_only: use true or false", "valeur invalide maybe pour terminal\\_only : use true or false"},
 		{contracts.Notice{Code: contracts.CodeAgentNotFound, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "no agent x", "agent « x » introuvable"},
 		{contracts.Notice{Code: contracts.CodeSessionCloseDirty, Args: []contracts.Arg{contracts.Text("Name", "x")}}, "session x has uncommitted changes: commit them, or close it with force:true to discard them", "la session « x » a des changements non validés : validez-les, ou fermez-la avec force:true pour les abandonner"},
@@ -85,7 +86,7 @@ func TestNoticeTextInEachLanguage(t *testing.T) {
 		{contracts.Notice{Code: contracts.CodeConnectorSignInOAuth, Args: []contracts.Arg{contracts.Text("Family", "mail"), contracts.Text("Instance", "work"), contracts.Text("Kind", "gmail"), contracts.Text("Link", "https://a.test/o")}}, "herrscher: the session asks to connect gmail as the mail work, and you allowed it. Then sign in at https://a.test/o: open it in a browser on the daemon's machine, or forward the loopback port of the redirect to the machine you open it on. The session never sees this link nor the token.", "herrscher : la session vous demande de brancher gmail comme mail work, et vous l'avez permis. Puis connectez-vous sur https://a.test/o : ouvrez-le dans un navigateur sur la machine du démon, ou transférez le port de boucle de la redirection vers la machine où vous l'ouvrez. La session ne voit ni ce lien ni le jeton."},
 		{contracts.Notice{Code: contracts.CodeConnectorSignInLinkStays, Args: []contracts.Arg{contracts.Text("Family", "mail"), contracts.Text("Instance", "work")}}, "herrscher: the sign in for the mail work has ended, but the message that carried its link for you could not be removed, even on a second try. Delete it by hand.", "herrscher : la connexion du mail work est finie, mais le message qui vous en donnait le lien n'a pas pu être retiré, même au second essai. Supprimez-le à la main."},
 		{contracts.Notice{Code: contracts.CodeConnectorReconnect, Args: []contracts.Arg{contracts.Text("Family", "mail"), contracts.Text("Instance", "work"), contracts.Text("Kind", "imap")}}, "herrscher: the provider refused to renew the access of the mail work, so it must be signed in again. Run `herrscher mail remove work`, then `herrscher mail add work --kind imap` in a terminal on the daemon's machine. The other instances are not affected.", "herrscher : le fournisseur a refusé de renouveler l'accès du mail work, il faut donc le reconnecter. Lancez `herrscher mail remove work`, puis `herrscher mail add work --kind imap` dans un terminal sur la machine du démon. Les autres instances ne sont pas touchées."},
-		{contracts.Notice{Code: contracts.CodeUnknownApprovalMode, Args: []contracts.Arg{contracts.Text("Mode", "yolo")}}, "unknown approval mode yolo: ask, accept-edits, plan, auto, bypass or strict", "mode d'approbation inconnu yolo : ask, accept-edits, plan, auto, bypass ou strict"},
+		{contracts.Notice{Code: contracts.CodeUnknownApprovalMode, Args: []contracts.Arg{contracts.Text("Mode", "yolo"), contracts.List("Modes", []string{"ask", "accept-edits", "plan", "auto", "bypass", "strict"})}}, "unknown approval mode yolo: ask, accept-edits, plan, auto, bypass or strict", "mode d'approbation inconnu yolo : ask, accept-edits, plan, auto, bypass ou strict"},
 		{contracts.Notice{Code: contracts.CodeUnsupportedHomeType, Args: []contracts.Arg{contracts.Text("Type", "forum")}}, "home type forum unsupported", "le type de salon d'accueil forum n'est pas pris en charge"},
 		{contracts.Notice{Code: contracts.CodeMCPSignInRequired, Args: []contracts.Arg{contracts.Text("Name", "x"), contracts.Text("Command", "y")}}, "turn suspended: MCP server \"x\" must be signed in again; run \"y\" and the turn resumes on its own", "tour suspendu : le serveur MCP « x » doit être reconnecté ; lancez « y » et le tour reprend tout seul"},
 		{contracts.Notice{Code: contracts.CodeMCPSignInExpired, Args: []contracts.Arg{contracts.Text("Names", "x")}}, "turn cancelled: MCP server \"x\" was not signed in again in time", "tour annulé : le serveur MCP « x » n'a pas été reconnecté à temps"},
@@ -99,6 +100,19 @@ func TestNoticeTextInEachLanguage(t *testing.T) {
 		}
 		if got := renderNoticeText(t, i18n.French, c.notice); got != c.fr {
 			t.Errorf("notice %q in French = %q, want %q", c.notice.Code.Key(), got, c.fr)
+		}
+	}
+}
+
+func TestEveryValueOfAListArgumentShowsInEachLanguage(t *testing.T) {
+	modes := []string{"ask", "accept-edits", "plan"}
+	notice := contracts.Notice{Code: contracts.CodeUnknownApprovalMode, Args: []contracts.Arg{contracts.Text("Mode", "yolo"), contracts.List("Modes", modes)}}
+	for _, lang := range []i18n.Language{i18n.English, i18n.French} {
+		got := renderNoticeText(t, lang, notice)
+		for _, mode := range modes {
+			if !strings.Contains(got, mode) {
+				t.Errorf("text %q in language %v does not show mode %q", got, lang, mode)
+			}
 		}
 	}
 }

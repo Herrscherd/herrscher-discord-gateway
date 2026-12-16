@@ -6,7 +6,7 @@ import (
 )
 
 func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string, bool) {
-	params := noticeParams(notice)
+	params := noticeParams(lang, notice)
 	switch notice.Code {
 	case contracts.CodeSessionNotFound:
 		return m.sayIn(lang, "discord.notice.session.not_found", params), true

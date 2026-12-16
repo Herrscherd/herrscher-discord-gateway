@@ -180,6 +180,9 @@ linters:
     rules:
       - path: ^register\.go$
         linters: [gochecknoinits]
+      - path: ^declare\.go$
+        linters: [forbidigo]
+        text: "use of `panic` forbidden"
       - path: ^register\.go$
         linters: [gosec]
         text: "^G703:"

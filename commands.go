@@ -25,97 +25,97 @@ const readCap = 100
 // language. It satisfies contracts.CommandSource.
 func (g *Gateway) Commands() []contracts.Cmd {
 	cmds := []contracts.Cmd{
-		contracts.New("channel", "read").
+		declared(contracts.New("channel", "read").
 			Access(contracts.ResourceConnection, contracts.LevelRead).
 			Help("discord.help.channel_read").
 			Param("id", "discord.param.channel_id", true).
 			ValueParam("limit", "discord.param.limit", false).
 			ValueParam("after", "discord.param.after", false).
-			Do(g.readChannel),
-		contracts.New("channel", "post").
+			Do(g.readChannel)),
+		declared(contracts.New("channel", "post").
 			Access(contracts.ResourceConnection, contracts.LevelSend).
 			Help("discord.help.channel_post").
 			Param("id", "discord.param.channel_id", true).
 			Param("text", "discord.param.text", true).
-			Do(g.postChannel),
-		contracts.New("user", "dm").
+			Do(g.postChannel)),
+		declared(contracts.New("user", "dm").
 			Access(contracts.ResourceConnection, contracts.LevelSend).
 			Help("discord.help.user_dm").
 			Param("user", "discord.param.user_id", true).
 			Param("text", "discord.param.text", true).
-			Do(g.dmUser),
-		contracts.New("turn", "quiet").
+			Do(g.dmUser)),
+		declared(contracts.New("turn", "quiet").
 			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.turn_quiet").
-			Do(g.silenceTurn),
-		contracts.New("message", "reply").
+			Do(g.silenceTurn)),
+		declared(contracts.New("message", "reply").
 			Access(contracts.ResourceConnection, contracts.LevelSend).
 			Help("discord.help.message_reply").
 			Param("id", "discord.param.channel_id", true).
 			Param("to", "discord.param.reply_to", true).
 			Param("text", "discord.param.text", true).
-			Do(g.replyMessage),
-		contracts.New("message", "react").
+			Do(g.replyMessage)),
+		declared(contracts.New("message", "react").
 			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.message_react").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
 			Param("emoji", "discord.param.emoji_add", true).
-			Do(g.reactMessage),
-		contracts.New("message", "unreact").
+			Do(g.reactMessage)),
+		declared(contracts.New("message", "unreact").
 			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.message_unreact").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
 			Param("emoji", "discord.param.emoji_remove", true).
-			Do(g.unreactMessage),
-		contracts.New("message", "edit").
+			Do(g.unreactMessage)),
+		declared(contracts.New("message", "edit").
 			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.message_edit").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
 			Param("text", "discord.param.new_body", true).
-			Do(g.editMessage),
-		contracts.New("thread", "list").
+			Do(g.editMessage)),
+		declared(contracts.New("thread", "list").
 			Access(contracts.ResourceConnection, contracts.LevelRead).
 			Help("discord.help.thread_list").
 			Param("id", "discord.param.channel_id", true).
-			Do(g.listThreads),
-		contracts.New("thread", "archive").
+			Do(g.listThreads)),
+		declared(contracts.New("thread", "archive").
 			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.thread_archive").
 			Param("id", "discord.param.thread_id", true).
-			Do(g.archiveThread),
-		contracts.New("thread", "unarchive").
+			Do(g.archiveThread)),
+		declared(contracts.New("thread", "unarchive").
 			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.thread_unarchive").
 			Param("id", "discord.param.thread_id", true).
-			Do(g.unarchiveThread),
-		contracts.New("pins").
+			Do(g.unarchiveThread)),
+		declared(contracts.New("pins").
 			Access(contracts.ResourceConnection, contracts.LevelRead).
 			Help("discord.help.pins").
 			Param("id", "discord.param.channel_id", true).
-			Do(g.listPins),
-		contracts.New("pin").
+			Do(g.listPins)),
+		declared(contracts.New("pin").
 			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.pin").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
-			Do(g.pinMessage),
-		contracts.New("unpin").
+			Do(g.pinMessage)),
+		declared(contracts.New("unpin").
 			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.unpin").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
-			Do(g.unpinMessage),
+			Do(g.unpinMessage)),
 	}
 	if g.deletes {
-		cmds = append(cmds, contracts.New("message", "delete").
+		cmds = append(cmds, declared(contracts.New("message", "delete").
 			Access(contracts.ResourceConnection, contracts.LevelWrite).
 			Help("discord.help.message_delete").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
-			Do(g.deleteMessage))
+			Do(g.deleteMessage)))
 	}
 	return cmds
 }

@@ -97,7 +97,7 @@ func (m messages) shortBanner(lang i18n.Language, notice contracts.Notice) (stri
 	if _, err := m.renderer.Render(lang, notice); err != nil {
 		return "", fmt.Errorf("render notice %s: %w", notice.Code.Key(), err)
 	}
-	params := noticeParams(notice)
+	params := noticeParams(lang, notice)
 	shown := map[string]any{bannerNameParam: params[bannerNameParam]}
 	if project, ok := params[bannerProjectParam]; ok {
 		shown[bannerProjectParam] = project
