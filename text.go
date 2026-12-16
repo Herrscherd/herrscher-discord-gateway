@@ -220,7 +220,7 @@ func neutralise(text string) string {
 	).Replace(text)
 }
 
-func noticeParams(notice contracts.Notice) map[string]any {
+func noticeParams(lang i18n.Language, notice contracts.Notice) map[string]any {
 	params := make(map[string]any, len(notice.Args))
 	for _, arg := range notice.Args {
 		switch arg.Kind() {
@@ -228,9 +228,21 @@ func noticeParams(notice contracts.Notice) map[string]any {
 			params[arg.Name()] = neutralise(fmt.Sprint(arg.Value()))
 		case contracts.ArgCount:
 			params[arg.Name()] = arg.Value()
+		case contracts.ArgList:
+			if values, ok := arg.Value().([]string); ok {
+				params[arg.Name()] = i18n.Alternatives(lang, neutraliseAll(values))
+			}
 		}
 	}
 	return params
+}
+
+func neutraliseAll(values []string) []string {
+	neutralised := make([]string, len(values))
+	for i, value := range values {
+		neutralised[i] = neutralise(value)
+	}
+	return neutralised
 }
 
 func (m messages) resolve(lang i18n.Language) i18n.Language {

@@ -766,7 +766,7 @@
   },
   {
     "description": "Un mode d'approbation est hors des modes connus de l'hôte",
-    "other": "mode d'approbation inconnu {{.Mode}} : ask, accept-edits, plan, auto, bypass ou strict",
+    "other": "mode d'approbation inconnu {{.Mode}} : {{.Modes}}",
     "id": "discord.notice.approval.mode_unknown"
   },
   {
@@ -806,12 +806,12 @@
   },
   {
     "description": "Un salon d'un type inadapté est donné comme emplacement d'une session",
-    "other": "le salon {{.Channel}} est de type {{.Kind}} : « under » doit être une catégorie ou un forum (pour lancer une session dans une conversation existante, passez channel_id)",
+    "other": "le salon {{.Channel}} est de type {{.Kind}} : « under » doit être {{.Kinds}} (pour lancer une session dans une conversation existante, passez channel_id)",
     "id": "discord.notice.channel.kind_under"
   },
   {
     "description": "Un salon d'un type inadapté est défini comme accueil",
-    "other": "le salon {{.Channel}} est de type {{.Kind}} : l'accueil doit être une catégorie ou un forum",
+    "other": "le salon {{.Channel}} est de type {{.Kind}} : l'accueil doit être {{.Kinds}}",
     "id": "discord.notice.channel.kind_home"
   },
   {

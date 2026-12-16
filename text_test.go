@@ -196,7 +196,7 @@ func declaredMessages() map[string][]string {
 		"discord.notice.cmd.explicit_refused":                  {},
 		"discord.notice.value.invalid":                         {"Field", "Value"},
 		"discord.notice.agent.shared_refused":                  {"Agent"},
-		"discord.notice.approval.mode_unknown":                 {"Mode"},
+		"discord.notice.approval.mode_unknown":                 {"Mode", "Modes"},
 		"discord.notice.agent.exists":                          {"Name"},
 		"discord.notice.agent.invalid_name":                    {"Name"},
 		"discord.notice.agent.not_found":                       {"Name"},
@@ -204,8 +204,8 @@ func declaredMessages() map[string][]string {
 		"discord.notice.entity.not_found":                      {"Kind", "Name"},
 		"discord.notice.entity.unknown":                        {"Kind", "Name"},
 		"discord.notice.schedule.not_found":                    {"Name"},
-		"discord.notice.channel.kind_under":                    {"Channel", "Kind"},
-		"discord.notice.channel.kind_home":                     {"Channel", "Kind"},
+		"discord.notice.channel.kind_under":                    {"Channel", "Kind", "Kinds"},
+		"discord.notice.channel.kind_home":                     {"Channel", "Kind", "Kinds"},
 		"discord.notice.value.invalid_hint":                    {"Field", "Value", "Hint"},
 		"discord.notice.session.close_dirty":                   {"Name"},
 		"discord.notice.health.connected":                      {},
@@ -675,7 +675,7 @@ func TestRefArgumentIsRefusedForATextParameter(t *testing.T) {
 
 func TestRefArgumentIsNeutralisedBeforeItIsRendered(t *testing.T) {
 	notice := contracts.Notice{Code: contracts.CodeSessionCreated, Args: []contracts.Arg{contracts.Ref("Name", "@everyone")}}
-	if got := noticeParams(notice)["Name"]; got != "@\u200beveryone" {
+	if got := noticeParams(i18n.English, notice)["Name"]; got != "@\u200beveryone" {
 		t.Errorf("ref value %q, want the mention neutralised", got)
 	}
 }

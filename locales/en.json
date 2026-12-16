@@ -765,7 +765,7 @@
   },
   {
     "description": "An approval mode is outside the modes the host knows",
-    "other": "unknown approval mode {{.Mode}}: ask, accept-edits, plan, auto, bypass or strict",
+    "other": "unknown approval mode {{.Mode}}: {{.Modes}}",
     "id": "discord.notice.approval.mode_unknown"
   },
   {
@@ -805,12 +805,12 @@
   },
   {
     "description": "A channel of an unsuitable kind is given as the placement of a session",
-    "other": "channel {{.Channel}} is {{.Kind}}: under must be a category or forum (to run in an existing conversation, pass channel_id)",
+    "other": "channel {{.Channel}} is {{.Kind}}: under must be {{.Kinds}} (to run in an existing conversation, pass channel_id)",
     "id": "discord.notice.channel.kind_under"
   },
   {
     "description": "A channel of an unsuitable kind is set as the home",
-    "other": "channel {{.Channel}} is {{.Kind}}: home must be a category or forum",
+    "other": "channel {{.Channel}} is {{.Kind}}: home must be {{.Kinds}}",
     "id": "discord.notice.channel.kind_home"
   },
   {
