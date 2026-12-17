@@ -1,6 +1,11 @@
 package discord
 
-import "testing"
+import (
+	"runtime"
+	"sync"
+	"sync/atomic"
+	"testing"
+)
 
 func TestSendLockIsDroppedOnceNoSenderHoldsTheSession(t *testing.T) {
 	book := newTurnBook()
@@ -23,5 +28,28 @@ func TestSendLockStaysRegisteredWhileASenderHoldsIt(t *testing.T) {
 	unlock()
 	if got := len(book.senders.locks); got != 0 {
 		t.Fatalf("send locks after release = %d, want the session dropped", got)
+	}
+}
+
+func TestSendLockSerializesTheSendersOfOneSession(t *testing.T) {
+	book := newTurnBook()
+	const senders = 50
+	var wg sync.WaitGroup
+	var inside, overlaps atomic.Int32
+	for range senders {
+		wg.Go(func() {
+			unlock := book.sendLock("s1")
+			if inside.Add(1) > 1 {
+				overlaps.Add(1)
+			}
+			runtime.Gosched()
+			inside.Add(-1)
+			unlock()
+		})
+	}
+	wg.Wait()
+
+	if got := overlaps.Load(); got != 0 {
+		t.Fatalf("senders of one session inside at the same time = %d overlaps, want none", got)
 	}
 }

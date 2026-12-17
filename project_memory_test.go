@@ -78,3 +78,19 @@ func TestPlaybookIsForgottenWhenItsSessionIsGone(t *testing.T) {
 		t.Fatal("the playbook of a gone session survived its unbinding")
 	}
 }
+
+func TestRememberProjectRestoresTheEarlierProjectWhenTheWriteFails(t *testing.T) {
+	store := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
+	if _, err := store.RememberProject("c1", "autre"); err != nil {
+		t.Fatalf("RememberProject(autre): %v", err)
+	}
+
+	store.write = func(string, []byte) error { return errors.New("disk full") }
+	if _, err := store.RememberProject("c1", "herrscher"); err == nil {
+		t.Fatal("RememberProject returned no error for a failed write")
+	}
+
+	if got, want := store.Repo("c1"), projectValue("autre"); got != want {
+		t.Fatalf("Repo(c1) = %q after a failed write, want the earlier project %q", got, want)
+	}
+}
