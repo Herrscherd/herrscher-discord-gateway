@@ -155,6 +155,7 @@ func (r *router) onMessage(ctx context.Context, msg messageCreate) {
 		if r.sendToBound(ctx, ctrl, session, msg.ChannelID, msg, r.cfg.scope.multiUser(chatType)) {
 			return
 		}
+		r.sinks.turns.forgetPlaybook(session)
 		if err := r.binds.Unbind(slot); err != nil {
 			r.noteSaveFailure(ctx, msg.ChannelID, err)
 		}

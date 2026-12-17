@@ -265,6 +265,7 @@ func (r *router) answerAs(ctx context.Context, ctrl contracts.SessionControl, ro
 		if r.sendToBound(ctx, ctrl, session, conv, msg, shared) {
 			return
 		}
+		r.sinks.turns.forgetPlaybook(session)
 		if err := r.binds.Unbind(slot); err != nil {
 			r.noteSaveFailure(ctx, conv, err)
 		}

@@ -1,7 +1,9 @@
 package discord
 
 import (
+	"runtime"
 	"sync"
+	"sync/atomic"
 	"testing"
 )
 
@@ -23,18 +25,22 @@ func TestSlotLockSerializesConcurrentHoldersAndEmptiesTheMap(t *testing.T) {
 	var locks slotLocks
 	const holders = 50
 	var wg sync.WaitGroup
-	counter := 0
+	var occupants, overlaps atomic.Int32
 	for range holders {
 		wg.Go(func() {
 			unlock := locks.lock("slot-a")
-			counter++
+			if occupants.Add(1) > 1 {
+				overlaps.Add(1)
+			}
+			runtime.Gosched()
+			occupants.Add(-1)
 			unlock()
 		})
 	}
 	wg.Wait()
 
-	if counter != holders {
-		t.Fatalf("counter = %d, want %d increments under the slot lock", counter, holders)
+	if got := overlaps.Load(); got != 0 {
+		t.Fatalf("holders inside the slot at the same time = %d overlaps, want none", got)
 	}
 	if got := len(locks.locks); got != 0 {
 		t.Fatalf("slots after all holders = %d, want the map emptied", got)

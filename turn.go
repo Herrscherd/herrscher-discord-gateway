@@ -8,7 +8,7 @@ import (
 type turnBook struct {
 	mu       sync.Mutex
 	sessions map[string]*sessionTurn
-	senders  map[string]*sync.Mutex
+	senders  slotLocks
 	paused   map[string]string
 	playbook map[string]bool
 }
@@ -37,7 +37,7 @@ type dmBudget struct {
 }
 
 func newTurnBook() *turnBook {
-	return &turnBook{sessions: make(map[string]*sessionTurn), senders: make(map[string]*sync.Mutex), paused: make(map[string]string), playbook: make(map[string]bool)}
+	return &turnBook{sessions: make(map[string]*sessionTurn), paused: make(map[string]string), playbook: make(map[string]bool)}
 }
 
 func (b *turnBook) armPlaybook(session string) {
@@ -54,16 +54,14 @@ func (b *turnBook) takePlaybook(session string) bool {
 	return due
 }
 
-func (b *turnBook) sendLock(session string) func() {
+func (b *turnBook) forgetPlaybook(session string) {
 	b.mu.Lock()
-	lock := b.senders[session]
-	if lock == nil {
-		lock = &sync.Mutex{}
-		b.senders[session] = lock
-	}
-	b.mu.Unlock()
-	lock.Lock()
-	return lock.Unlock
+	defer b.mu.Unlock()
+	delete(b.playbook, session)
+}
+
+func (b *turnBook) sendLock(session string) func() {
+	return b.senders.lock(session)
 }
 
 func (b *turnBook) queueTrigger(session string, trigger pendingTrigger) {

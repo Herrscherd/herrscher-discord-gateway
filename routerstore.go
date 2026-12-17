@@ -73,6 +73,13 @@ func (s *bindStore) ensureMaps() {
 }
 
 func (s *bindStore) persist(mutate func()) error {
+	return s.persistUndoable(func() func() {
+		mutate()
+		return func() {}
+	})
+}
+
+func (s *bindStore) persistUndoable(mutate func() (undo func())) error {
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
 	s.mu.Lock()
@@ -80,13 +87,18 @@ func (s *bindStore) persist(mutate func()) error {
 		s.mu.Unlock()
 		return s.locked
 	}
-	mutate()
+	undo := mutate()
 	data, err := json.MarshalIndent(s, "", "  ")
 	s.mu.Unlock()
-	if err != nil {
-		return err
+	if err == nil {
+		err = s.write(s.path, data)
 	}
-	return s.write(s.path, data)
+	if err != nil {
+		s.mu.Lock()
+		undo()
+		s.mu.Unlock()
+	}
+	return err
 }
 
 func (s *bindStore) Session(channel string) string {
@@ -178,9 +190,17 @@ func (s *bindStore) SetRepo(channel, value string) error {
 func (s *bindStore) RememberProject(channel, project string) (bool, error) {
 	room := s.repoParent(channel)
 	fresh := false
-	err := s.persist(func() {
-		fresh = s.Repos[room] == ""
+	err := s.persistUndoable(func() func() {
+		previous, known := s.Repos[room]
+		fresh = previous == ""
 		s.Repos[room] = projectValue(project)
+		return func() {
+			if known {
+				s.Repos[room] = previous
+				return
+			}
+			delete(s.Repos, room)
+		}
 	})
 	return fresh, err
 }

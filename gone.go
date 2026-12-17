@@ -33,6 +33,9 @@ func (r *router) endConversation(ctx context.Context, conversationID string) {
 	if len(sessions) == 0 {
 		return
 	}
+	for _, session := range sessions {
+		r.sinks.turns.forgetPlaybook(session)
+	}
 	if err := r.binds.Forget(conversationID); err != nil {
 		r.log.Warn("bind store save failed", "err", err)
 	}
