@@ -136,6 +136,11 @@
     "other": "choix enregistré : {{.Value}}"
   },
   {
+    "id": "discord.bind.menu_retired",
+    "description": "A button of the retired project menu is pressed after the menu was removed",
+    "other": "ce menu de projet n'existe plus : l'agent choisit lui-même le projet, réécrivez simplement votre demande dans la salle"
+  },
+  {
     "id": "discord.thread.public_denied",
     "description": "Un fil public n'a pas pu être ouvert pour un salon de support",
     "other": "je n'ai pas pu ouvrir de fil ici, il me manque « Créer des fils publics » dans ce salon. Je réponds ici, et ce salon ne portera qu'une conversation à la fois."

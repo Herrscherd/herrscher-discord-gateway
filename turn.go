@@ -10,6 +10,7 @@ type turnBook struct {
 	sessions map[string]*sessionTurn
 	senders  map[string]*sync.Mutex
 	paused   map[string]string
+	playbook map[string]bool
 }
 
 type pendingTrigger struct {
@@ -36,7 +37,21 @@ type dmBudget struct {
 }
 
 func newTurnBook() *turnBook {
-	return &turnBook{sessions: make(map[string]*sessionTurn), senders: make(map[string]*sync.Mutex), paused: make(map[string]string)}
+	return &turnBook{sessions: make(map[string]*sessionTurn), senders: make(map[string]*sync.Mutex), paused: make(map[string]string), playbook: make(map[string]bool)}
+}
+
+func (b *turnBook) armPlaybook(session string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.playbook[session] = true
+}
+
+func (b *turnBook) takePlaybook(session string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	due := b.playbook[session]
+	delete(b.playbook, session)
+	return due
 }
 
 func (b *turnBook) sendLock(session string) func() {

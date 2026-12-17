@@ -121,6 +121,26 @@ func TestComponentInteractionRoutesToPickNotTheRegistry(t *testing.T) {
 	}
 }
 
+func TestRetiredProjectButtonGetsAnAnswer(t *testing.T) {
+	r, _, _ := newTestRouter(t)
+	ack := &fakeAcker{}
+	s := &slash{log: testLog(), msgs: testMessages(), router: r, comp: ack, allow: testAllowStore(t)}
+
+	s.onInteraction(context.Background(), dctl.Interaction{
+		Type:      dctl.InteractionComponent,
+		ChannelID: "c1",
+		Data:      dctl.InteractionData{CustomID: "dctlbind:c1", Values: []string{"herrscher"}},
+	})
+
+	want := testMessages().say("discord.bind.menu_retired", nil)
+	if len(ack.acked) != 1 || ack.acked[0] != want {
+		t.Fatalf("acked = %v, want the retired-menu answer %q", ack.acked, want)
+	}
+	if want == "discord.bind.menu_retired" {
+		t.Fatalf("the answer is the raw key, the catalog does not hold it")
+	}
+}
+
 func TestUnknownComponentIsDropped(t *testing.T) {
 	r, _, _ := newTestRouter(t)
 	ack := &fakeAcker{}

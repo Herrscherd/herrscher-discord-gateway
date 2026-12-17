@@ -44,6 +44,7 @@ type router struct {
 
 	houseContent atomic.Bool
 	routes       routeCache
+	slots        slotLocks
 }
 
 type job struct {
@@ -145,6 +146,8 @@ func (r *router) onMessage(ctx context.Context, msg messageCreate) {
 	}
 	chatType := r.chatType(msg.ChannelID, msg.direct())
 	slot := r.cfg.scope.slot(chatType, msg.ChannelID, msg.Author.ID)
+	unlock := r.slots.lock(slot)
+	defer unlock()
 	if session := r.binds.Session(slot); session != "" {
 		if r.fork(ctx, ctrl, session, msg) {
 			return
@@ -372,7 +375,14 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 		who:  inbound.Author,
 		text: inbound.Text,
 	}
+	due := opening == nil && r.sinks.turns.takePlaybook(session)
+	if due {
+		inbound.Context.Playbook = r.cfg.playbook
+	}
 	if err := r.sendTriggered(ctx, ctrl, session, trigger, inbound); err != nil {
+		if due {
+			r.sinks.turns.armPlaybook(session)
+		}
 		return err
 	}
 	r.binds.NoteParticipant(session, conv, msg.Author.ID)

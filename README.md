@@ -64,9 +64,9 @@ The ⏳ is a state, never a destination. Every path that marks a ping as taken
 ends either in a turn, which clears it, or in a ❌ on the same message plus one
 line saying why, in the channel the ping was written in. A failed turn swaps the
 ⏳ for a ❌ and a stopped turn swaps it for a ⏹️, so the reaction always says how
-the turn ended. A project menu that could
-not be posted, a session the daemon refused to create: those used to reach only
-the daemon's stderr, leaving an hourglass that nothing would ever come back to.
+the turn ended. A session the daemon refused to create, or a reply that could
+not be posted: those used to reach only the daemon's stderr, leaving an hourglass
+that nothing would ever come back to.
 
 Above the default level the gateway also draws one live-updating progress message
 per turn (15 lines, trimmed further if they would exceed the message limit, one
@@ -205,8 +205,10 @@ takes the turn. That ping decides two things.
 without one opens its session right away with no project yet, and the agent's first
 turn names the `herrscher-choose-project` skill, so it asks which project to work on.
 Once the session picks one, the room remembers it and the next session in that room
-starts on the same project, even after `/session close`. A project named in a message
-is not matched and picks nothing.
+starts on the same project, even after `/session close`. The turn after the pick carries
+the room's playbook once, so the session then follows the configured instructions. Only
+a session bound to the room can pick its project: a pick from any other session is
+ignored. A project named in a message is not matched and picks nothing.
 
 **Where.** Ask for a thread ("dans un fil", "ouvre un thread", "en privé") and the
 job gets a **private** thread: `invitable: false`, with you added as its only
@@ -464,8 +466,8 @@ started from the terminal.
   field is free text and the daemon refuses a level the model does not offer.
 
 The gateway passes them on as `--host`, `--model`, `--account` and `--effort`,
-the flags `session create` takes in the terminal. The project menu that binds a
-channel starts its session with none of them.
+the flags `session create` takes in the terminal. A session that opens a room
+starts with none of them.
 
 `/session switch` changes the backend of a session (vendor and command), `/session move`
 sends it to another host, and `/session interrupt` stops its running turn and keeps the
@@ -486,8 +488,8 @@ daemon as `discord:<user id>`. The gateway names the human, because Discord is
 the only side that knows, and the daemon decides what that name may run.
 
 A message sent into a bound session is checked the same way: the daemon sees the
-author as the principal of the send and may refuse it, also when the message
-waited for the project menu and is replayed after the pick. A refusal is said in the
+author as the principal of the send and may refuse it, also for the ping that
+opened the session, which is replayed into it. A refusal is said in the
 channel with the daemon's reason, the binding stays, and the message is not
 noted as delivered. A failure the daemon does not explain is logged and the
 channel only reads that the message did not pass. A refusal of a bot's message
@@ -535,7 +537,7 @@ decides what that person may do.
 The gateway writes its own texts in the language of the conversation they concern:
 `Notify` renders a notice in the language of the session bound to its channel when
 that session has one, and otherwise in the language the host passes with it. Texts
-that no notice carries (the project menus, the prompts of a ping) use the operator's language, read from `HERRSCHER_LANG` when the gateway starts: `fr` for
+that no notice carries (the prompts of a ping) use the operator's language, read from `HERRSCHER_LANG` when the gateway starts: `fr` for
 French, `en` for English. When `HERRSCHER_LANG` is absent the texts are in English.
 A value the gateway does not support, such as `de`, is logged once as a warning and
 the texts stay in English. Nothing is repaired silently.
@@ -550,8 +552,8 @@ session's language.
 In a channel bound to a session, the texts the gateway writes there, such as the
 notices about repos and threads, the message that could not be delivered and the
 progress lines, use the session's language when the session has one, and the
-operator's language otherwise. The menu replies (the project and choice menus) are
-public and shared by everyone in the channel, so they stay in the operator's
+operator's language otherwise. The menu replies (the choice menu, and the answer to an old project
+button) are public and shared by everyone in the channel, so they stay in the operator's
 language even there.
 
 The slash commands are registered in English, with a French description for each

@@ -2,7 +2,10 @@ package discord
 
 import "strings"
 
-const choiceCustomIDPrefix = "dctlchoice:"
+const (
+	choiceCustomIDPrefix      = "dctlchoice:"
+	retiredBindCustomIDPrefix = "dctlbind:"
+)
 
 // ChoiceCustomID builds the custom_id carried by a session's choice select menu.
 func ChoiceCustomID(session string) string { return choiceCustomIDPrefix + session }
@@ -11,4 +14,8 @@ func ChoiceCustomID(session string) string { return choiceCustomIDPrefix + sessi
 // reports whether the id is a choice menu at all.
 func ParseChoiceCustomID(id string) (string, bool) {
 	return strings.CutPrefix(id, choiceCustomIDPrefix)
+}
+
+func isRetiredBindCustomID(id string) bool {
+	return strings.HasPrefix(id, retiredBindCustomIDPrefix)
 }

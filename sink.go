@@ -3,6 +3,7 @@ package discord
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -166,13 +167,26 @@ func (s *sink) fail(ctx context.Context, reason string) {
 	})
 }
 
-func (s *sink) onProject(project string) {
-	if s.projectSet == nil || project == "" {
+func (s *sink) onProject(event contracts.Event) {
+	if s.projectSet == nil || event.Project == "" {
 		return
 	}
-	if err := s.projectSet(s.ch, project); err != nil {
-		s.log.Warn("remember room project failed", "err", err)
+	session := s.sessionOf(event)
+	if !s.boundHere(session) {
+		return
 	}
+	if err := s.projectSet(s.ch, event.Project); err != nil {
+		s.log.Warn("remember room project failed", "err", err)
+		return
+	}
+	s.turns.armPlaybook(session)
+}
+
+func (s *sink) boundHere(session string) bool {
+	if session == "" || s.sessionsIn == nil {
+		return false
+	}
+	return slices.Contains(s.sessionsIn(s.ch), session)
 }
 
 func (s *sink) applyFail(ctx context.Context, reason string) {
@@ -228,7 +242,7 @@ func (s *sink) apply(ctx context.Context, event contracts.Event) {
 	case "tool_done":
 		s.onToolDone(event.ToolCall)
 	case "project":
-		s.onProject(event.Project)
+		s.onProject(event)
 	case "reply":
 		s.onReply(ctx, event)
 		if event.Done {

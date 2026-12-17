@@ -117,6 +117,7 @@ func declaredMessages() map[string][]string {
 		"discord.bindings.write_failed":                        {},
 		"discord.bindings.unreadable":                          {},
 		"discord.bind.failed":                                  {},
+		"discord.bind.menu_retired":                            {},
 		"discord.notice.no_detail":                             {},
 		"discord.channel.unknown":                              {},
 		"discord.control.unavailable":                          {},

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/Herrscherd/dctl"
@@ -134,10 +135,29 @@ func newTestRouterRendering(t *testing.T) (*router, *fakeCtrl, *fakeClient, *fak
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	sinks := newSinks(testRun(), f, staticLevels("full"), "", false, testMessages(), testLog())
 	sinks.projectSet = binds.RememberProject
+	sinks.sessionsIn = binds.SessionsIn
+	sinks.nameOf = func(incarnation string) string { return nameOfIncarnation(ctrl, incarnation) }
 	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds, sinks,
 		testMessages(), testLog(),
 		routerConfig{owner: "owner1", appID: "app1", contextMessages: 5, playbook: "pr-job"})
 	return r, ctrl, c, f
+}
+
+func nameOfIncarnation(ctrl *fakeCtrl, incarnation string) string {
+	for _, info := range ctrl.sessions {
+		if incarnation != "" && info.Incarnation == incarnation {
+			return info.Name
+		}
+	}
+	return ""
+}
+
+func registerIncarnation(ctrl *fakeCtrl, name, channel, incarnation string) {
+	ctrl.sessions = append(ctrl.sessions, contracts.SessionInfo{Name: name, ChannelID: channel, Incarnation: incarnation})
+}
+
+func projectEvent(project, incarnation string) contracts.Event {
+	return contracts.Event{T: "project", Project: project, SessionIncarnation: incarnation}
 }
 
 func ownerPing(text string) messageCreate {
@@ -251,19 +271,115 @@ func TestBoundRoomOpensItsSessionOnItsProject(t *testing.T) {
 }
 
 func TestProjectEventRemembersTheRoomProject(t *testing.T) {
-	r, _, _ := newTestRouter(t)
+	r, ctrl, _ := newTestRouter(t)
+	r.onMessage(context.Background(), ownerPing("fix the login bug"))
+	registerIncarnation(ctrl, ctrl.created[0].Name, "c1", "inc-c1")
 
-	r.sinks.at("c1").handle(contracts.Event{T: "project", Project: "herrscher"})
+	r.sinks.at("c1").handle(projectEvent("herrscher", "inc-c1"))
 
 	if got := r.binds.Repo("c1"); got != "local:herrscher" {
 		t.Fatalf("Repo(c1) = %q, want the project the session chose remembered for the room", got)
 	}
 }
 
+func TestProjectEventFromAnotherRoomIsIgnored(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	requireNoError(t, r.binds.Bind("c2", "ch-c2"))
+	registerIncarnation(ctrl, "ch-c2", "c2", "inc-c2")
+
+	r.sinks.at("c1").handle(projectEvent("dctl", "inc-c2"))
+
+	if got := r.binds.Repo("c1"); got != "" {
+		t.Fatalf("Repo(c1) = %q, want a session of another room to pick nothing here", got)
+	}
+}
+
+func TestProjectEventFromAnUnboundRoomIsIgnored(t *testing.T) {
+	r, _, _ := newTestRouter(t)
+
+	r.sinks.at("c1").handle(projectEvent("dctl", "inc-unknown"))
+
+	if got := r.binds.Repo("c1"); got != "" {
+		t.Fatalf("Repo(c1) = %q, want an unbound room to remember nothing from an unknown session", got)
+	}
+}
+
+func TestPlaybookReachesTheSessionOnceAfterItsProjectIsChosen(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	r.onMessage(context.Background(), ownerPing("fix the login bug"))
+	name := ctrl.created[0].Name
+	registerIncarnation(ctrl, name, "c1", "inc-c1")
+	if got := ctrl.submitted[name][0].Context.Playbook; got != chooseProjectPlaybook {
+		t.Fatalf("first turn playbook = %q, want %q for a session without project", got, chooseProjectPlaybook)
+	}
+
+	r.sinks.at("c1").handle(projectEvent("herrscher", "inc-c1"))
+	second := ownerPing("now the tests")
+	second.ID = "m2"
+	r.onMessage(context.Background(), second)
+	if got := ctrl.submitted[name][1].Context.Playbook; got != "pr-job" {
+		t.Fatalf("turn after the pick playbook = %q, want the configured playbook", got)
+	}
+
+	third := ownerPing("and the docs")
+	third.ID = "m3"
+	r.onMessage(context.Background(), third)
+	if got := ctrl.submitted[name][2].Context.Playbook; got != "" {
+		t.Fatalf("second turn after the pick playbook = %q, want the playbook once only", got)
+	}
+}
+
+type gatedCreate struct {
+	*fakeCtrl
+	entered chan struct{}
+	release chan struct{}
+	once    sync.Once
+}
+
+func (g *gatedCreate) Create(ctx context.Context, s contracts.CreateSession) (contracts.Result, error) {
+	g.once.Do(func() {
+		close(g.entered)
+		<-g.release
+	})
+	return g.fakeCtrl.Create(ctx, s)
+}
+
+func TestConcurrentPingsInANewRoomCreateOneSession(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	gate := &gatedCreate{fakeCtrl: ctrl, entered: make(chan struct{}), release: make(chan struct{})}
+	r.ctrl = func() contracts.SessionControl { return gate }
+	first, second := ownerPing("fix the login bug"), ownerPing("now the tests")
+	second.ID = "m2"
+
+	firstDone := make(chan struct{})
+	go func() {
+		defer close(firstDone)
+		r.onMessage(context.Background(), first)
+	}()
+	<-gate.entered
+	secondDone := make(chan struct{})
+	go func() {
+		defer close(secondDone)
+		r.onMessage(context.Background(), second)
+	}()
+	close(gate.release)
+	<-firstDone
+	<-secondDone
+
+	if len(ctrl.created) != 1 {
+		t.Fatalf("created = %+v, want one session for two pings in a new room", ctrl.created)
+	}
+	got := ctrl.submitted[ctrl.created[0].Name]
+	if len(got) != 2 || !strings.Contains(got[0].Text, "fix the login bug") || !strings.Contains(got[1].Text, "now the tests") {
+		t.Fatalf("submitted = %+v, want both pings delivered to the one session in order", got)
+	}
+}
+
 func TestNextSessionInARoomUsesTheProjectTheSessionChose(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
 	r.onMessage(context.Background(), ownerPing("fix the login bug"))
-	r.sinks.at("c1").handle(contracts.Event{T: "project", Project: "herrscher"})
+	registerIncarnation(ctrl, ctrl.created[0].Name, "c1", "inc-c1")
+	r.sinks.at("c1").handle(projectEvent("herrscher", "inc-c1"))
 	delete(ctrl.live, ctrl.created[0].Name)
 
 	r.onMessage(context.Background(), ownerPing("now the tests"))

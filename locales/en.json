@@ -136,6 +136,11 @@
     "other": "choice saved: {{.Value}}"
   },
   {
+    "id": "discord.bind.menu_retired",
+    "description": "A button of the retired project menu is pressed after the menu was removed",
+    "other": "this project menu no longer exists: the agent now chooses the project itself, so write your request again in the room"
+  },
+  {
     "id": "discord.thread.public_denied",
     "description": "A public thread could not be opened for a support channel",
     "other": "I could not open a thread here, the Create Public Threads permission is missing in this channel. I am answering here, and this channel will only carry one conversation at a time."
