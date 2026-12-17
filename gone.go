@@ -29,7 +29,6 @@ func (r *router) endWithVoices(ctx context.Context, channel string) {
 
 func (r *router) endConversation(ctx context.Context, conversationID string) {
 	sessions := r.binds.SessionsIn(conversationID)
-	r.forget(conversationID)
 	r.sinks.drop(conversationID)
 	if len(sessions) == 0 {
 		return
@@ -57,11 +56,4 @@ func (r *router) closeGone(ctx context.Context, ctrl contracts.SessionControl, s
 		return
 	}
 	r.log.Warn("conversation deleted, session force-closed, uncommitted worktree changes discarded", "conv", conv, "session", session, "branch", "session/"+session)
-}
-
-func (r *router) forget(conv string) {
-	r.mu.Lock()
-	delete(r.pending, conv)
-	delete(r.jobs, conv)
-	r.mu.Unlock()
 }

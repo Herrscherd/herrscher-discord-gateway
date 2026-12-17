@@ -96,11 +96,6 @@
     "other": "I could not pass your message to the session, send it again"
   },
   {
-    "id": "discord.repo.started",
-    "description": "A session was started on the chosen repo",
-    "other": "started on {{.Repo}}"
-  },
-  {
     "id": "discord.bindings.write_failed",
     "description": "The bindings file could not be written",
     "other": "the bindings file could not be written, this binding will be lost at the next restart"
@@ -116,24 +111,9 @@
     "other": "I could not open the session, try again"
   },
   {
-    "id": "discord.bind.bad_choice",
-    "description": "A repo choice that the router cannot read",
-    "other": "unreadable choice"
-  },
-  {
     "id": "discord.control.unavailable",
     "description": "The session controller is not available yet",
     "other": "session control is not available yet"
-  },
-  {
-    "id": "discord.menu.owned_by",
-    "description": "A menu answers a question asked to someone else",
-    "other": "this menu answers the question of {{.Mention}}"
-  },
-  {
-    "id": "discord.menu.denied",
-    "description": "A user who is not allowed answers a project menu",
-    "other": "you are not allowed to answer this menu"
   },
   {
     "id": "discord.menu.not_allowed",
@@ -1422,31 +1402,6 @@
     "description": "Fallback pause notice, for a budget reason the gateway does not know",
     "other": "the session is paused: a budget cap is reached, raise it to resume",
     "id": "discord.pause.unknown"
-  },
-  {
-    "id": "discord.project.unavailable",
-    "description": "The host could not list its projects",
-    "other": "I cannot reach the host to list its projects, try again in a moment"
-  },
-  {
-    "id": "discord.project.none",
-    "description": "No project is known to work on",
-    "other": "I cannot find any project to work on, check the projects on the host"
-  },
-  {
-    "id": "discord.project.ask",
-    "description": "Question asking which project to work on",
-    "other": "which project should I work on? (I will only ask once)"
-  },
-  {
-    "id": "discord.project.ask_capped",
-    "description": "Question asking which project to work on when there are more projects than the menu shows",
-    "other": "{{.Question}} ({{.Count}} projects, showing the first {{.Shown}})"
-  },
-  {
-    "id": "discord.project.menu_failed",
-    "description": "The project menu could not be posted",
-    "other": "I could not post the project menu here, check my permissions in this channel"
   },
   {
     "id": "discord.slash.session.new",

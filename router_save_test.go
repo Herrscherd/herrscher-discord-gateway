@@ -6,17 +6,13 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-
-	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
-func TestUndeliverableBufferedMessageIsReported(t *testing.T) {
+func TestUndeliverableOpeningMessageIsReported(t *testing.T) {
 	r, ctrl, _, f := newTestRouterRendering(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 	ctrl.sessionGone = true
 
-	r.onBindPick(context.Background(), "c1", "", "local:herrscher")
+	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 
 	if len(f.posts) != 1 || !strings.Contains(f.posts[0], "I could not pass your message to the session, send it again") {
 		t.Fatalf("the operator was not told the message was lost: posts=%q", f.posts)
@@ -41,12 +37,10 @@ func TestBindSaveFailureReportsInTheChannel(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			r, ctrl, _, f := newTestRouterRendering(t)
-			ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-			r.onMessage(context.Background(), ownerPing("fix the login bug"))
+			r, _, _, f := newTestRouterRendering(t)
 			tc.breakStore(r.binds)
 
-			r.onBindPick(context.Background(), "c1", "", "local:herrscher")
+			r.onMessage(context.Background(), ownerPing("fix the login bug"))
 
 			if len(f.posts) == 0 || !strings.Contains(f.posts[0], tc.wantMsg) {
 				t.Fatalf("the channel was not told the save failed: posts=%q", f.posts)

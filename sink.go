@@ -44,6 +44,7 @@ type sink struct {
 	turns      *turnBook
 	nameOf     func(incarnation string) string
 	sessionsIn func(conv string) []string
+	projectSet func(conv, project string) error
 }
 
 type msgRef struct{ ch, id, author string }
@@ -93,6 +94,7 @@ type sinks struct {
 
 	nameOf     func(incarnation string) string
 	sessionsIn func(conv string) []string
+	projectSet func(conv, project string) error
 
 	mu sync.Mutex
 	m  map[string]*sink
@@ -116,6 +118,7 @@ func (s *sinks) at(convID string) *sink {
 	created.turns = s.turns
 	created.nameOf = s.nameOf
 	created.sessionsIn = s.sessionsIn
+	created.projectSet = s.projectSet
 	s.m[convID] = created
 	return created
 }
@@ -161,6 +164,15 @@ func (s *sink) fail(ctx context.Context, reason string) {
 	s.dispatch(ctx, "fail", func() {
 		s.applyFail(ctx, reason)
 	})
+}
+
+func (s *sink) onProject(project string) {
+	if s.projectSet == nil || project == "" {
+		return
+	}
+	if err := s.projectSet(s.ch, project); err != nil {
+		s.log.Warn("remember room project failed", "err", err)
+	}
 }
 
 func (s *sink) applyFail(ctx context.Context, reason string) {
@@ -215,6 +227,8 @@ func (s *sink) apply(ctx context.Context, event contracts.Event) {
 		s.endTurn()
 	case "tool_done":
 		s.onToolDone(event.ToolCall)
+	case "project":
+		s.onProject(event.Project)
 	case "reply":
 		s.onReply(ctx, event)
 		if event.Done {

@@ -27,24 +27,6 @@ func TestPrincipalOfNamesNobodyWhenThereIsNoUser(t *testing.T) {
 	}
 }
 
-func TestAnInteractionNamesItsCallerToTheCore(t *testing.T) {
-	r, ctrl, _ := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	r.onMessage(context.Background(), ownerPing("fix it"))
-	s := &slash{log: testLog(), msgs: testMessages(), router: r, comp: &fakeAcker{}, allow: testAllowStore(t)}
-
-	s.onInteraction(context.Background(), dctl.Interaction{
-		Type:      dctl.InteractionComponent,
-		ChannelID: "c1",
-		Member:    dctl.Member{User: dctl.Author{ID: "owner1"}},
-		Data:      dctl.InteractionData{CustomID: BindCustomID("c1"), Values: []string{"local:herrscher"}},
-	})
-
-	if !slices.Equal(ctrl.principals, []string{"discord:owner1", "discord:owner1"}) {
-		t.Fatalf("principals = %v, want the session created and the ping replayed as discord:owner1", ctrl.principals)
-	}
-}
-
 func TestMessagePrincipalNamesItsAuthorOrNobody(t *testing.T) {
 	if got := principalOfAuthor(messageCreate{Author: dctl.Author{ID: "u7"}}); got != "discord:u7" {
 		t.Fatalf("principal = %q, want discord:u7", got)

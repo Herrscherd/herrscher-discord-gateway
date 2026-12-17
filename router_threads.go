@@ -81,7 +81,7 @@ func (r *router) fork(ctx context.Context, ctrl contracts.SessionControl, sessio
 	if !wantsThread(msg.Content) || r.binds.IsThread(msg.ChannelID) {
 		return false
 	}
-	value, ok := repoOf(ctrl, session)
+	project, ok := repoOf(ctrl, session)
 	if !ok {
 		return false
 	}
@@ -90,7 +90,7 @@ func (r *router) fork(ctx context.Context, ctrl contracts.SessionControl, sessio
 		return false
 	}
 	r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
-	if failure := r.bind(ctx, ctrl, task, value, msg, true); failure != "" {
+	if failure := r.bind(ctx, ctrl, task, project, msg); failure != "" {
 		r.sinks.at(task.conv).fail(ctx, failure)
 	}
 	return true

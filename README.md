@@ -198,14 +198,15 @@ Everyone else's messages are never triggers, but the last `context_messages`
 messages of the channel are read over REST and carried into the turn, so the
 agent sees the whole conversation.
 
-The first ping in an unknown channel is acked with ⏳ right away, since it may be
-answered by a question rather than by a turn. That ping decides two things.
+The first ping in an unknown channel is acked with ⏳ right away, until its session
+takes the turn. That ping decides two things.
 
-**Which project.** A room that already has a project keeps it. A room without one
-gets a select menu listing the projects the host knows (`project list`), asked once
-per room. The message is not matched against project names, and nothing carries over
-from the last project picked elsewhere, so a new room always asks. `/session close`
-starts a room over.
+**Which project.** A room that already has a project opens its session on it. A room
+without one opens its session right away with no project yet, and the agent's first
+turn names the `herrscher-choose-project` skill, so it asks which project to work on.
+Once the session picks one, the room remembers it and the next session in that room
+starts on the same project, even after `/session close`. A project named in a message
+is not matched and picks nothing.
 
 **Where.** Ask for a thread ("dans un fil", "ouvre un thread", "en privé") and the
 job gets a **private** thread: `invitable: false`, with you added as its only

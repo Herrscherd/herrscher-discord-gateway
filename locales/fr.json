@@ -96,11 +96,6 @@
     "other": "je n'ai pas pu transmettre votre message à la session, renvoyez-le"
   },
   {
-    "id": "discord.repo.started",
-    "description": "Une session a démarré sur le repo choisi",
-    "other": "c'est parti sur {{.Repo}}"
-  },
-  {
     "id": "discord.bindings.write_failed",
     "description": "Le fichier des rattachements n'a pas pu être écrit",
     "other": "le fichier des rattachements n'a pas pu être écrit, ce rattachement sera perdu à la prochaine relance"
@@ -116,24 +111,9 @@
     "other": "je n'ai pas pu ouvrir la session, réessayez"
   },
   {
-    "id": "discord.bind.bad_choice",
-    "description": "Un choix de repo que le routeur ne sait pas lire",
-    "other": "choix illisible"
-  },
-  {
     "id": "discord.control.unavailable",
     "description": "Le contrôleur de sessions n'est pas encore disponible",
     "other": "le contrôle des sessions n'est pas encore disponible"
-  },
-  {
-    "id": "discord.menu.owned_by",
-    "description": "Un menu répond à une question posée à quelqu'un d'autre",
-    "other": "ce menu répond à la question de {{.Mention}}"
-  },
-  {
-    "id": "discord.menu.denied",
-    "description": "Une personne non autorisée répond à un menu de repos",
-    "other": "vous n'êtes pas autorisé à répondre à ce menu"
   },
   {
     "id": "discord.menu.not_allowed",
@@ -1423,31 +1403,6 @@
     "description": "Notice de pause de repli, pour un motif de budget que la passerelle ne connaît pas",
     "other": "la session est en pause : un plafond de budget est atteint, relevez-le pour reprendre",
     "id": "discord.pause.unknown"
-  },
-  {
-    "id": "discord.project.unavailable",
-    "description": "L'hôte n'a pas pu lister ses projets",
-    "other": "je n'arrive pas à joindre l'hôte pour lister ses projets, réessayez dans un instant"
-  },
-  {
-    "id": "discord.project.none",
-    "description": "Aucun projet connu sur lequel travailler",
-    "other": "je ne trouve aucun projet sur lequel travailler, vérifiez les projets de l'hôte"
-  },
-  {
-    "id": "discord.project.ask",
-    "description": "Question demandant sur quel projet travailler",
-    "other": "sur quel projet je travaille ? (je ne poserai la question qu'une fois)"
-  },
-  {
-    "id": "discord.project.ask_capped",
-    "description": "Question sur le projet quand il y a plus de projets que le menu n'en montre",
-    "other": "{{.Question}} ({{.Count}} projets, les {{.Shown}} premiers affichés)"
-  },
-  {
-    "id": "discord.project.menu_failed",
-    "description": "Le menu des projets n'a pas pu être posté",
-    "other": "je n'ai pas pu poster le menu des projets ici, vérifiez mes permissions dans ce salon"
   },
   {
     "id": "discord.slash.session.new",

@@ -112,7 +112,7 @@ func TestAFailedServerReadStillNamesTheRoom(t *testing.T) {
 
 func TestAnEmptyQuoteIsNeverWritten(t *testing.T) {
 	r, _, _ := newTestRouter(t)
-	turn := r.turnContext(context.Background(), ownerPing("hello"), &dctl.Message{Author: dctl.Author{Username: "apyr"}}, false, false)
+	turn := r.turnContext(context.Background(), ownerPing("hello"), &dctl.Message{Author: dctl.Author{Username: "apyr"}}, nil, false)
 	if turn.Quoted != nil {
 		t.Fatalf("quoted = %+v, want none for a reference with no text", turn.Quoted)
 	}

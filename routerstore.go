@@ -175,6 +175,19 @@ func (s *bindStore) SetRepo(channel, value string) error {
 	})
 }
 
+func (s *bindStore) RememberProject(channel, project string) error {
+	return s.SetRepo(s.repoParent(channel), projectValue(project))
+}
+
+func (s *bindStore) repoParent(channel string) string {
+	if s.IsThread(channel) {
+		if parent := s.Parent(channel); parent != "" {
+			return parent
+		}
+	}
+	return channel
+}
+
 func (s *bindStore) Opener(session, incarnation string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()

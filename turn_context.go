@@ -9,11 +9,12 @@ import (
 )
 
 const (
-	capabilityDM        = "discord user dm writes privately to a member, see the skill discord-conversations"
-	capabilityQuiet     = "discord turn quiet ends the turn without a reply in the channel"
-	capabilityReactions = "discord message react adds a reaction to a message"
-	platformName        = "Discord"
-	platformKind        = "discord"
+	capabilityDM          = "discord user dm writes privately to a member, see the skill discord-conversations"
+	capabilityQuiet       = "discord turn quiet ends the turn without a reply in the channel"
+	capabilityReactions   = "discord message react adds a reaction to a message"
+	platformName          = "Discord"
+	platformKind          = "discord"
+	chooseProjectPlaybook = "herrscher-choose-project"
 )
 
 type placeNames struct {
@@ -39,12 +40,16 @@ func (g *Gateway) offeredCapabilities() []string {
 	return out
 }
 
-func (r *router) turnContext(ctx context.Context, msg messageCreate, ref *dctl.Message, opening, shared bool) *contracts.TurnContext {
+type openingTurn struct {
+	playbook string
+}
+
+func (r *router) turnContext(ctx context.Context, msg messageCreate, ref *dctl.Message, opening *openingTurn, shared bool) *contracts.TurnContext {
 	turn := &contracts.TurnContext{
 		Place:        r.turnPlace(ctx, msg),
 		Speaker:      contracts.TurnSpeaker{Name: msg.Author.Username, ID: msg.Author.ID},
 		Shared:       shared,
-		Opening:      opening,
+		Opening:      opening != nil,
 		Capabilities: r.cfg.capabilities,
 		Recent:       r.recentMessages(ctx, msg),
 	}
@@ -53,8 +58,8 @@ func (r *router) turnContext(ctx context.Context, msg messageCreate, ref *dctl.M
 			turn.Quoted = &contracts.TurnMessage{Author: ref.Author.Username, Text: text}
 		}
 	}
-	if opening {
-		turn.Playbook = r.cfg.playbook
+	if opening != nil {
+		turn.Playbook = opening.playbook
 	}
 	return turn
 }

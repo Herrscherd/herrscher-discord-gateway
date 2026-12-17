@@ -44,10 +44,6 @@ func TestDeletedConversationForcesWhenCloseRefuses(t *testing.T) {
 
 func TestDeletedUnboundConversationClosesNothing(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	r.mu.Lock()
-	r.pending["c1"] = ownerPing("fix the login bug")
-	r.jobs["c1"] = job{conv: "c1", parent: "c1"}
-	r.mu.Unlock()
 
 	r.onChannelGone(context.Background(), "c1")
 
@@ -56,11 +52,6 @@ func TestDeletedUnboundConversationClosesNothing(t *testing.T) {
 	}
 	if len(c.menus) != 0 {
 		t.Fatalf("menus = %+v, want no Discord call into a deleted room", c.menus)
-	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if len(r.pending) != 0 || len(r.jobs) != 0 {
-		t.Fatalf("pending=%v jobs=%v, want both dropped", r.pending, r.jobs)
 	}
 }
 
