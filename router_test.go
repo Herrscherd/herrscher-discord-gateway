@@ -427,17 +427,48 @@ func TestChoicePickResolvesTheChannelToItsSession(t *testing.T) {
 	}
 }
 
-func TestNamedRepoDoesNotSkipTheMenu(t *testing.T) {
+func TestNamedProjectSkipsTheMenu(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}, {Name: "Herrscherd/dctl"}}
 
-	r.onMessage(context.Background(), ownerPing("le bug d'auth de herrscher, tu vois ?"))
+	r.onMessage(context.Background(), ownerPing("issue sur dctl"))
 
-	if len(c.menus) != 1 {
-		t.Fatalf("menus = %+v, want the project menu: a message no longer picks its project by name", c.menus)
+	if len(c.menus) != 0 {
+		t.Fatalf("menus = %+v, want no menu when the ping names its project", c.menus)
 	}
-	if len(ctrl.created) != 0 {
-		t.Fatalf("created = %+v, want no session before a project is picked", ctrl.created)
+	if len(ctrl.created) != 1 || ctrl.created[0].Project != "Herrscherd/dctl" {
+		t.Fatalf("created = %+v, want a session on the named project", ctrl.created)
+	}
+	if got := ctrl.submitted[ctrl.created[0].Name]; len(got) != 1 || !strings.Contains(got[0].Text, "issue sur dctl") {
+		t.Fatalf("submitted = %+v, want the ping handed to the new session", got)
+	}
+	if got := r.binds.Repo("c1"); got != "local:Herrscherd/dctl" {
+		t.Fatalf("Repo(c1) = %q, want the named project remembered for the room", got)
+	}
+}
+
+func TestProjectNamedInMatchesNameRepoOrNothing(t *testing.T) {
+	projects := []contracts.ProjectInfo{
+		{Name: "karamon", Repos: []string{"vskstudio/karamon", "vskstudio/karamon-launcher"}},
+		{Name: "herrscher", Abbrev: "hsr", Repos: []string{"Herrscherd/herrscher"}},
+	}
+	cases := []struct {
+		text string
+		want string
+	}{
+		{"<@1515413309166457013> issue sur karamon", "karamon"},
+		{"le launcher karamon-launcher plante", "karamon"},
+		{"regarde Herrscherd/herrscher", "herrscher"},
+		{"hsr plante", ""},
+		{"<@karamon> une question", ""},
+		{"karamon et herrscher", ""},
+		{"une question générale", ""},
+	}
+	for _, tc := range cases {
+		got, found := projectNamedIn(tc.text, projects)
+		if found != (tc.want != "") || got.Name != tc.want {
+			t.Errorf("projectNamedIn(%q) = %q, %v, want %q", tc.text, got.Name, found, tc.want)
+		}
 	}
 }
 

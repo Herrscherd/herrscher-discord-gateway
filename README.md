@@ -202,10 +202,12 @@ The first ping in an unknown channel is acked with ⏳ right away, since it may 
 answered by a question rather than by a turn. That ping decides two things.
 
 **Which project.** A room that already has a project keeps it. A room without one
-gets a select menu listing the projects the host knows (`project list`), asked once
-per room. The message is not matched against project names, and nothing carries over
-from the last project picked elsewhere, so a new room always asks. `/session close`
-starts a room over.
+takes the project its ping names: a word of the message (mentions left out) equal to
+a project's name, or to one of its repositories, of four characters or more, starts
+the session there with no question, and the room keeps it. When the ping names no
+project, or names two, the room gets a select menu listing the projects the host
+knows (`project list`), asked once per room. Nothing carries over from the last
+project picked elsewhere. `/session close` starts a room over.
 
 **Where.** Ask for a thread ("dans un fil", "ouvre un thread", "en privé") and the
 job gets a **private** thread: `invitable: false`, with you added as its only

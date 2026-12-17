@@ -239,6 +239,10 @@ func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, m
 	}
 	task := place()
 	r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
+	if project, named := projectNamedIn(msg.Content, projects); named {
+		r.bindOrFail(ctx, ctrl, task, projectValue(project.Name), msg)
+		return
+	}
 	r.askProject(ctx, task, msg, projects)
 }
 
