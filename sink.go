@@ -39,13 +39,14 @@ type sink struct {
 	queue    []*sinkJob
 	draining bool
 
-	pv         *progressView
-	lastUser   msgRef
-	acked      msgRef
-	turns      *turnBook
-	nameOf     func(incarnation string) string
-	sessionsIn func(conv string) []string
-	projectSet func(conv, project string) error
+	pv            *progressView
+	lastUser      msgRef
+	acked         msgRef
+	turns         *turnBook
+	nameOf        func(incarnation string) string
+	incarnationOf func(session string) string
+	sessionsIn    func(conv string) []string
+	projectSet    func(conv, project string) (bool, error)
 }
 
 type msgRef struct{ ch, id, author string }
@@ -93,9 +94,10 @@ type sinks struct {
 	log   *slog.Logger
 	turns *turnBook
 
-	nameOf     func(incarnation string) string
-	sessionsIn func(conv string) []string
-	projectSet func(conv, project string) error
+	nameOf        func(incarnation string) string
+	incarnationOf func(session string) string
+	sessionsIn    func(conv string) []string
+	projectSet    func(conv, project string) (bool, error)
 
 	mu sync.Mutex
 	m  map[string]*sink
@@ -118,6 +120,7 @@ func (s *sinks) at(convID string) *sink {
 	created.langs = s.langs
 	created.turns = s.turns
 	created.nameOf = s.nameOf
+	created.incarnationOf = s.incarnationOf
 	created.sessionsIn = s.sessionsIn
 	created.projectSet = s.projectSet
 	s.m[convID] = created
@@ -172,14 +175,17 @@ func (s *sink) onProject(event contracts.Event) {
 		return
 	}
 	session := s.sessionOf(event)
-	if !s.boundHere(session) {
+	if !s.boundHere(session) || !s.isCurrentIncarnation(session, event.SessionIncarnation) {
 		return
 	}
-	if err := s.projectSet(s.ch, event.Project); err != nil {
+	fresh, err := s.projectSet(s.ch, event.Project)
+	if err != nil {
 		s.log.Warn("remember room project failed", "err", err)
 		return
 	}
-	s.turns.armPlaybook(session)
+	if fresh {
+		s.turns.armPlaybook(session)
+	}
 }
 
 func (s *sink) boundHere(session string) bool {
@@ -187,6 +193,13 @@ func (s *sink) boundHere(session string) bool {
 		return false
 	}
 	return slices.Contains(s.sessionsIn(s.ch), session)
+}
+
+func (s *sink) isCurrentIncarnation(session, incarnation string) bool {
+	if incarnation == "" || s.incarnationOf == nil {
+		return false
+	}
+	return s.incarnationOf(session) == incarnation
 }
 
 func (s *sink) applyFail(ctx context.Context, reason string) {

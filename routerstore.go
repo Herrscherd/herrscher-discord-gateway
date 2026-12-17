@@ -175,8 +175,14 @@ func (s *bindStore) SetRepo(channel, value string) error {
 	})
 }
 
-func (s *bindStore) RememberProject(channel, project string) error {
-	return s.SetRepo(s.repoParent(channel), projectValue(project))
+func (s *bindStore) RememberProject(channel, project string) (bool, error) {
+	room := s.repoParent(channel)
+	fresh := false
+	err := s.persist(func() {
+		fresh = s.Repos[room] == ""
+		s.Repos[room] = projectValue(project)
+	})
+	return fresh, err
 }
 
 func (s *bindStore) repoParent(channel string) string {

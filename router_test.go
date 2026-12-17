@@ -134,22 +134,15 @@ func newTestRouterRendering(t *testing.T) (*router, *fakeCtrl, *fakeClient, *fak
 	ctrl, c, f := newFakeCtrl(), &fakeClient{}, &fakeRender{}
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	sinks := newSinks(testRun(), f, staticLevels("full"), "", false, testMessages(), testLog())
+	names := &incarnationNames{}
 	sinks.projectSet = binds.RememberProject
 	sinks.sessionsIn = binds.SessionsIn
-	sinks.nameOf = func(incarnation string) string { return nameOfIncarnation(ctrl, incarnation) }
+	sinks.nameOf = func(incarnation string) string { return names.nameOf(incarnation, ctrl.Sessions) }
+	sinks.incarnationOf = func(session string) string { return incarnationNamed(ctrl, session) }
 	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds, sinks,
 		testMessages(), testLog(),
 		routerConfig{owner: "owner1", appID: "app1", contextMessages: 5, playbook: "pr-job"})
 	return r, ctrl, c, f
-}
-
-func nameOfIncarnation(ctrl *fakeCtrl, incarnation string) string {
-	for _, info := range ctrl.sessions {
-		if incarnation != "" && info.Incarnation == incarnation {
-			return info.Name
-		}
-	}
-	return ""
 }
 
 func registerIncarnation(ctrl *fakeCtrl, name, channel, incarnation string) {
@@ -329,8 +322,76 @@ func TestPlaybookReachesTheSessionOnceAfterItsProjectIsChosen(t *testing.T) {
 	}
 }
 
+func TestProjectEventFromAnOldIncarnationOfARelaunchedSessionIsIgnored(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	r.onMessage(context.Background(), ownerPing("fix the login bug"))
+	name := ctrl.created[0].Name
+	registerIncarnation(ctrl, name, "c1", "inc-old")
+	r.sinks.at("c1").handle(projectEvent("herrscher", "inc-old"))
+
+	delete(ctrl.live, name)
+	ctrl.sessions = []contracts.SessionInfo{{Name: name, ChannelID: "c1", Incarnation: "inc-new"}}
+	r.sinks.at("c1").handle(projectEvent("dctl", "inc-old"))
+	if got := r.binds.Repo("c1"); got != projectValue("herrscher") {
+		t.Fatalf("Repo(c1) = %q, want the old incarnation of the relaunched session to change nothing", got)
+	}
+
+	r.sinks.at("c1").handle(projectEvent("dctl", "inc-new"))
+	if got := r.binds.Repo("c1"); got != projectValue("dctl") {
+		t.Fatalf("Repo(c1) = %q, want the current incarnation of the relaunched session to be accepted", got)
+	}
+}
+
+func TestProjectChangeOfASessionThatAlreadyHasAProjectDoesNotArmThePlaybook(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	r.onMessage(context.Background(), ownerPing("fix the login bug"))
+	name := ctrl.created[0].Name
+	registerIncarnation(ctrl, name, "c1", "inc-c1")
+	r.sinks.at("c1").handle(projectEvent("herrscher", "inc-c1"))
+	second := ownerPing("now the tests")
+	second.ID = "m2"
+	r.onMessage(context.Background(), second)
+	if got := ctrl.submitted[name][1].Context.Playbook; got != "pr-job" {
+		t.Fatalf("turn after the first pick playbook = %q, want the configured playbook", got)
+	}
+
+	r.sinks.at("c1").handle(projectEvent("dctl", "inc-c1"))
+	third := ownerPing("switch to dctl")
+	third.ID = "m3"
+	r.onMessage(context.Background(), third)
+
+	if got := ctrl.submitted[name][2].Context.Playbook; got != "" {
+		t.Fatalf("turn after a project change playbook = %q, want none for a room that already had a project", got)
+	}
+	if got := r.binds.Repo("c1"); got != projectValue("dctl") {
+		t.Fatalf("Repo(c1) = %q, want the changed project remembered", got)
+	}
+}
+
+func TestPlaybookIsRearmedWhenTheTurnThatCarriesItFailsToSend(t *testing.T) {
+	r, ctrl, _ := newTestRouter(t)
+	r.onMessage(context.Background(), ownerPing("fix the login bug"))
+	name := ctrl.created[0].Name
+	registerIncarnation(ctrl, name, "c1", "inc-c1")
+	r.sinks.at("c1").handle(projectEvent("herrscher", "inc-c1"))
+
+	ctrl.sendErr = errors.New("core refused the turn")
+	second := ownerPing("now the tests")
+	second.ID = "m2"
+	r.onMessage(context.Background(), second)
+	ctrl.sendErr = nil
+
+	third := ownerPing("and the docs")
+	third.ID = "m3"
+	r.onMessage(context.Background(), third)
+	if got := ctrl.submitted[name][1].Context.Playbook; got != "pr-job" {
+		t.Fatalf("turn after a failed send playbook = %q, want the playbook carried by the next delivered turn", got)
+	}
+}
+
 type gatedCreate struct {
 	*fakeCtrl
+
 	entered chan struct{}
 	release chan struct{}
 	once    sync.Once
