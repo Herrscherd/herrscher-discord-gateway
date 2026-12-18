@@ -9,6 +9,7 @@ import (
 
 	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 type outMsg struct{ channel, content string }
@@ -312,5 +313,83 @@ func TestGatewayEmitToForwardsToTheConversationSink(t *testing.T) {
 	g.EmitTo(conv, contracts.Event{T: "reply", Text: "ok", Done: true})
 	if got := f.postsTo("c1"); len(got) != 1 || got[0] != "ok" {
 		t.Fatalf("posts = %v, want [ok]", got)
+	}
+}
+
+func TestProjectEventEmittedThroughEmitToRemembersTheProjectAndArmsThePlaybook(t *testing.T) {
+	cases := map[string]bool{"no turn is open": false, "a turn is open": true}
+	for name, midTurn := range cases {
+		t.Run(name, func(t *testing.T) {
+			pick := newProjectPickThroughEmitTo(t, midTurn)
+			pick.assertSilentEvent(t)
+			pick.assertRemembered(t)
+			pick.assertSingleNotice(t)
+			pick.assertPlaybookArmed(t)
+		})
+	}
+}
+
+type projectPickThroughEmitTo struct {
+	r       *router
+	ctrl    *fakeCtrl
+	c       *fakeClient
+	f       *fakeRender
+	g       *Gateway
+	session string
+	notice  contracts.Notice
+	conv    contracts.Conversation
+	sent    int
+}
+
+func newProjectPickThroughEmitTo(t *testing.T, midTurn bool) *projectPickThroughEmitTo {
+	t.Helper()
+	r, ctrl, c, f := newTestRouterRendering(t)
+	g := NewGateway(c, testRun(), testMessages(), testLog())
+	g.sinks = r.sinks
+	conv := contracts.Conversation{Gateway: gatewayKind, ID: "c1"}
+	r.onMessage(context.Background(), ownerPing("fix the login bug"))
+	session := ctrl.created[0].Name
+	registerIncarnation(ctrl, session, "c1", "inc-c1")
+	if midTurn {
+		g.EmitTo(conv, contracts.Event{T: "human", Who: "leo", Text: "fix the login bug", Agent: "claude", TurnID: "turn-1", SessionIncarnation: "inc-c1"})
+	}
+	notice := contracts.Notice{Code: contracts.CodeSessionProjectSet, Args: []contracts.Arg{contracts.Text("Name", session), contracts.Text("Project", "herrscher")}}
+	pick := &projectPickThroughEmitTo{r: r, ctrl: ctrl, c: c, f: f, g: g, session: session, notice: notice, conv: conv}
+	pick.sent = len(c.sent)
+	g.EmitTo(conv, contracts.Event{T: "project", Project: "herrscher", SessionIncarnation: "inc-c1", TurnID: "turn-1", Agent: "claude", Notice: &notice})
+	return pick
+}
+
+func (p *projectPickThroughEmitTo) assertSilentEvent(t *testing.T) {
+	t.Helper()
+	if len(p.f.posts) != 0 || len(p.c.sent) != p.sent {
+		t.Fatalf("the project event posted on its own: posts=%q sent=%d, want the host's notice to be the only message", p.f.posts, len(p.c.sent)-p.sent)
+	}
+}
+
+func (p *projectPickThroughEmitTo) assertRemembered(t *testing.T) {
+	t.Helper()
+	if got := p.r.binds.Repo("c1"); got != projectValue("herrscher") {
+		t.Fatalf("Repo(c1) = %q, want the project remembered through EmitTo", got)
+	}
+}
+
+func (p *projectPickThroughEmitTo) assertSingleNotice(t *testing.T) {
+	t.Helper()
+	if _, err := p.g.Notify(context.Background(), p.conv, i18n.English, p.notice); err != nil {
+		t.Fatalf("Notify: %v", err)
+	}
+	if got := len(p.c.sent) - p.sent; got != 1 {
+		t.Fatalf("messages for the project pick = %d, want exactly one", got)
+	}
+}
+
+func (p *projectPickThroughEmitTo) assertPlaybookArmed(t *testing.T) {
+	t.Helper()
+	second := ownerPing("now the tests")
+	second.ID = "m2"
+	p.r.onMessage(context.Background(), second)
+	if got := p.ctrl.submitted[p.session][1].Context.Playbook; got != "pr-job" {
+		t.Fatalf("turn after the pick playbook = %q, want the playbook armed through EmitTo", got)
 	}
 }

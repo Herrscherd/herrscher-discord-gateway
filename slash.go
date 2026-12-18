@@ -121,11 +121,11 @@ func (s *slash) onComponent(ctx context.Context, interaction dctl.Interaction) {
 }
 
 func (s *slash) componentReply(ctx context.Context, interaction dctl.Interaction, value string) (string, bool) {
-	if channel, ok := ParseBindCustomID(interaction.Data.CustomID); ok {
-		return s.router.onBindPick(ctx, channel, interaction.UserID(), value), true
-	}
 	session, ok := ParseChoiceCustomID(interaction.Data.CustomID)
 	if !ok {
+		if isRetiredBindCustomID(interaction.Data.CustomID) {
+			return s.msgs.say("discord.bind.menu_retired", nil), true
+		}
 		return "", false
 	}
 	if msg := s.router.onChoicePick(ctx, session, interaction.UserID(), interaction.GuildID == "", value); msg != "" {
@@ -409,8 +409,4 @@ func valStr(v any) string {
 	default:
 		return fmt.Sprint(typed)
 	}
-}
-
-func mention(userID string) string {
-	return "<@" + userID + ">"
 }

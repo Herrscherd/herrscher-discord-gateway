@@ -262,9 +262,10 @@ func (r *router) answerAs(ctx context.Context, ctrl contracts.SessionControl, ro
 	slot := r.cfg.scope.slot(chatType, conv, msg.Author.ID)
 	shared := r.cfg.scope.multiUser(chatType)
 	if session := r.binds.Session(slot); session != "" {
-		if r.sendToBound(ctx, ctrl, session, conv, msg, false, shared) {
+		if r.sendToBound(ctx, ctrl, session, conv, msg, shared) {
 			return
 		}
+		r.sinks.turns.forgetPlaybook(session)
 		if err := r.binds.Unbind(slot); err != nil {
 			r.noteSaveFailure(ctx, conv, err)
 		}

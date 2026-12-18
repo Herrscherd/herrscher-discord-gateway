@@ -4,63 +4,18 @@ import (
 	"context"
 	"strings"
 
-	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
-func (r *router) repoParentOf(channel string) string {
-	if r.binds.IsThread(channel) {
-		if parent := r.binds.Parent(channel); parent != "" {
-			return parent
-		}
-	}
-	return channel
-}
-
-func (r *router) bindOrFail(ctx context.Context, ctrl contracts.SessionControl, task job, value string, m messageCreate) {
-	if failure := r.bind(ctx, ctrl, task, value, m, true); failure != "" {
+func (r *router) bindOrFail(ctx context.Context, ctrl contracts.SessionControl, task job, project string, m messageCreate) {
+	if failure := r.bind(ctx, ctrl, task, project, m); failure != "" {
 		r.sinks.at(task.conv).fail(ctx, failure)
 	}
 }
 
-func (r *router) askProject(ctx context.Context, task job, msg messageCreate, projects []contracts.ProjectInfo) {
-	conv := task.conv
-	r.mu.Lock()
-	r.pending[conv] = msg
-	r.jobs[conv] = task
-	r.mu.Unlock()
-
-	prompt := r.msgs.say("discord.project.ask", nil)
-	if len(projects) > selectMenuMax {
-		prompt = r.msgs.say("discord.project.ask_capped", map[string]any{"Question": prompt, countArg: len(projects), "Shown": selectMenuMax})
-	}
-	replyTo := msg.ID
-	if conv != msg.ChannelID {
-		replyTo = ""
-	}
-	if _, err := r.c.SendSelectMenu(ctx, conv, replyTo, prompt, BindCustomID(conv), projectOptions(projects)); err != nil {
-		r.log.Warn("project menu failed", "err", err)
-		r.mu.Lock()
-		delete(r.pending, conv)
-		delete(r.jobs, conv)
-		r.mu.Unlock()
-		r.sinks.at(conv).fail(ctx, r.msgs.say("discord.project.menu_failed", nil))
-	}
-}
-
-func projectOptions(projects []contracts.ProjectInfo) []dctl.SelectOption {
-	opts := make([]dctl.SelectOption, 0, min(len(projects), selectMenuMax))
-	for _, project := range projects {
-		if len(opts) == selectMenuMax {
-			break
-		}
-		opts = append(opts, dctl.SelectOption{
-			Label:       truncateRunes(project.Name, choiceCharsMax),
-			Value:       projectValue(project.Name),
-			Description: truncateRunes(strings.Join(project.Repos, ", "), choiceCharsMax),
-		})
-	}
-	return opts
+func knownProject(value string) string {
+	project, _ := strings.CutPrefix(value, "local:")
+	return project
 }
 
 func repoOf(ctrl contracts.SessionControl, session string) (string, bool) {
@@ -73,7 +28,7 @@ func repoOf(ctrl contracts.SessionControl, session string) (string, bool) {
 		if item.Project == "" {
 			return "", false
 		}
-		return projectValue(item.Project), true
+		return item.Project, true
 	}
 	return "", false
 }

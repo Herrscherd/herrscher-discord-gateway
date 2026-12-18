@@ -43,19 +43,17 @@ func TestARefusedSendIsSaidInTheChannelAndTheBindingStands(t *testing.T) {
 	}
 }
 
-func TestARefusedBufferedMessageIsSaidInTheChannelAndTheBindingStands(t *testing.T) {
+func TestARefusedOpeningMessageIsSaidInTheChannelAndTheBindingStands(t *testing.T) {
 	r, ctrl, _, f := newTestRouterRendering(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 	ctrl.sendErr = sessionLimitRefusal()
 
-	r.onBindPick(context.Background(), "c1", "", "local:herrscher")
+	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 
 	if len(ctrl.created) != 1 {
 		t.Fatalf("created = %+v, want one session", ctrl.created)
 	}
 	if r.binds.Session("c1") != ctrl.created[0].Name {
-		t.Fatalf("binding = %q, want %q kept after the refused replay", r.binds.Session("c1"), ctrl.created[0].Name)
+		t.Fatalf("binding = %q, want %q kept after the refused opening message", r.binds.Session("c1"), ctrl.created[0].Name)
 	}
 	if len(f.posts) != 1 || !strings.Contains(f.posts[0], "session limit reached") {
 		t.Fatalf("posts = %q, want the refusal said in the channel", f.posts)
@@ -77,16 +75,14 @@ func TestASendFailureWithoutANoticeKeepsItsDetailOutOfTheChannel(t *testing.T) {
 	}
 }
 
-func TestACreateFailureWithoutANoticeKeepsItsDetailOutOfTheReply(t *testing.T) {
-	r, ctrl, _ := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	r.onMessage(context.Background(), ownerPing("fix the login bug"))
+func TestACreateFailureWithoutANoticeKeepsItsDetailOutOfTheChannel(t *testing.T) {
+	r, ctrl, _, f := newTestRouterRendering(t)
 	ctrl.createErr = errCoreSocket
 
-	reply := r.onBindPick(context.Background(), "c1", "", "local:herrscher")
+	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 
-	if strings.Contains(reply, "dial unix") || !strings.Contains(reply, "could not open the session") {
-		t.Fatalf("reply = %q, want the generic text without the core's detail", reply)
+	if len(f.posts) != 1 || strings.Contains(f.posts[0], "dial unix") || !strings.Contains(f.posts[0], "could not open the session") {
+		t.Fatalf("posts = %q, want the generic text without the core's detail", f.posts)
 	}
 }
 
@@ -126,33 +122,28 @@ func TestAnUnexpectedNoticeKeepsItsDetailOutOfTheChannel(t *testing.T) {
 	}
 }
 
-func TestARefusedBufferedBotMessageIsNotAnsweredInTheChannel(t *testing.T) {
+func TestARefusedBotOpeningMessageIsNotAnsweredInTheChannel(t *testing.T) {
 	r, ctrl, _, f := newTestRouterRendering(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
 	r.acl.users = idSet{"bot2": true}
 	r.acl.bots = botsAll
+	ctrl.sendErr = sessionLimitRefusal()
 	m := ownerPing("ping from another bot")
 	m.Author = dctl.Author{ID: "bot2", Username: "bot2", Bot: true}
-	r.onMessage(context.Background(), m)
-	ctrl.sendErr = sessionLimitRefusal()
 
-	r.onBindPick(context.Background(), "c1", "", "local:herrscher")
+	r.onMessage(context.Background(), m)
 
 	if len(f.posts) != 0 {
 		t.Fatalf("posts = %q, want a bot's refusal kept out of the channel", f.posts)
 	}
 }
 
-func TestABufferedMessageIsReplayedAsItsAuthorNotAsTheOneWhoPicked(t *testing.T) {
+func TestOpeningMessageIsSentAsItsAuthor(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+
 	r.onMessage(context.Background(), ownerPing("fix the login bug"))
-	ctrl.principals = nil
 
-	r.onBindPick(contracts.WithPrincipal(context.Background(), "discord:picker"), "c1", "", "local:herrscher")
-
-	if len(ctrl.principals) != 2 || ctrl.principals[0] != "discord:picker" || ctrl.principals[1] != "discord:owner1" {
-		t.Fatalf("principals = %v, want the session opened by the picker and the message sent as its author", ctrl.principals)
+	if len(ctrl.principals) == 0 || ctrl.principals[len(ctrl.principals)-1] != "discord:owner1" {
+		t.Fatalf("principals = %v, want the opening message sent as its author", ctrl.principals)
 	}
 }
 

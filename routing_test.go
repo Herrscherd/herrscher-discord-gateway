@@ -3,7 +3,6 @@ package discord
 import (
 	"context"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/Herrscherd/dctl"
@@ -195,84 +194,36 @@ func TestChoicePickGoesToTheSessionOfWhoeverClicked(t *testing.T) {
 	}
 }
 
-func TestRepoMenuOnlyAnswersTheOneWhoAsked(t *testing.T) {
+func TestProjectlessGuildPingOpensTheAskersSessionWithoutAProject(t *testing.T) {
 	r, ctrl := newGuildRouter(t, nil)
+
 	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
 
-	if msg := r.onBindPick(context.Background(), "c1", "u2", "local:herrscher"); !strings.Contains(msg, "u1") {
-		t.Fatalf("onBindPick = %q, want it to point back at who asked", msg)
+	if len(ctrl.created) != 1 || ctrl.created[0].Project != "" {
+		t.Fatalf("created = %+v, want one session for the asker with no project yet", ctrl.created)
 	}
-	if len(ctrl.created) != 0 {
-		t.Fatalf("created = %+v, want a stranger's click to open nothing", ctrl.created)
-	}
-	if msg := r.onBindPick(context.Background(), "c1", "u1", "local:herrscher"); strings.Contains(msg, "u1") {
-		t.Fatalf("onBindPick = %q, want the asker's own click to go through", msg)
-	}
-	if len(ctrl.created) != 1 {
-		t.Fatalf("created = %+v, want the asker's click to open the session", ctrl.created)
+	if got := r.binds.Session(r.cfg.scope.slot(chatChannel, "c1", "u1")); got != ctrl.created[0].Name {
+		t.Fatalf("u1 holds %q, want the new session", got)
 	}
 }
 
-func TestRepoMenuOutlivingItsPendingPingStaysOwned(t *testing.T) {
-	cases := []struct {
-		name       string
-		clicker    string
-		wantCreate int
-	}{
-		{"stranger clicks the orphaned menu", "u2", 0},
-		{"an authorized user clicks it", "u1", 1},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			r, ctrl := newGuildRouter(t, func(cfg *routerConfig) {
-				cfg.access = accessSettings{users: newIDSet("u1")}
-			})
-			r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
-			r.mu.Lock()
-			r.pending, r.jobs = make(map[string]messageCreate), make(map[string]job)
-			r.mu.Unlock()
-
-			r.onBindPick(context.Background(), "c1", tc.clicker, "local:herrscher")
-
-			if len(ctrl.created) != tc.wantCreate {
-				t.Fatalf("created = %+v, want %d session(s)", ctrl.created, tc.wantCreate)
-			}
-		})
-	}
-}
-
-func TestAnOrphanedMenuAnsweredInAThreadKeepsTheThread(t *testing.T) {
-	r, ctrl := newGuildRouter(t, func(cfg *routerConfig) {
-		cfg.access = accessSettings{users: newIDSet("u1")}
-	})
+func TestProjectlessSupportPingOpensAThreadUnderTheChannel(t *testing.T) {
+	r, ctrl := newGuildRouter(t, nil)
 	if err := r.binds.SetMode("c1", supportMode); err != nil {
 		t.Fatal(err)
 	}
-	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
-	thread := ""
-	for conv := range r.jobs {
-		thread = conv
-	}
-	if thread == "" || thread == "c1" {
-		t.Fatalf("thread = %q, want the menu posted in a thread of its own", thread)
-	}
-	if !r.binds.IsThread(thread) {
-		t.Fatal("the thread the menu was posted in is not registered as one")
-	}
-	r.mu.Lock()
-	r.pending, r.jobs = make(map[string]messageCreate), make(map[string]job)
-	r.mu.Unlock()
 
-	r.onBindPick(context.Background(), thread, "u1", "local:herrscher")
+	r.onMessage(context.Background(), guildPing("u1", "fix the login bug", true))
 
 	if len(ctrl.created) != 1 {
-		t.Fatalf("created = %+v, want the click to open the session", ctrl.created)
+		t.Fatalf("created = %+v, want one session for the ping", ctrl.created)
+	}
+	thread := ctrl.created[0].ChannelID
+	if thread == "" || thread == "c1" || !r.binds.IsThread(thread) {
+		t.Fatalf("session channel = %q, want a thread of its own", thread)
 	}
 	if got := r.binds.Parent(thread); got != "c1" {
 		t.Fatalf("Parent(%s) = %q, want c1", thread, got)
-	}
-	if !r.binds.IsThread(thread) {
-		t.Fatal("the binding lost the thread flag")
 	}
 }
 

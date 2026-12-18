@@ -374,3 +374,20 @@ func TestPendingWildcardChannelsAgentHoldsTheHouseUntilItSettles(t *testing.T) {
 		t.Fatalf("created = %+v, want bob to answer the wildcard channel once settled", ctrl.created)
 	}
 }
+
+func TestPlaybookOfAGoneVoiceSessionIsForgotten(t *testing.T) {
+	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
+	r, ctrl := newVoiceRouter(t, voices, newVoiceBots(nil))
+	r.onMessage(context.Background(), guildPing("u1", "hey @bob fix the login bug", false))
+	name := ctrl.created[0].Name
+	r.sinks.turns.armPlaybook(name)
+
+	delete(ctrl.live, name)
+	second := guildPing("u1", "hey @bob now the tests", false)
+	second.ID = "m2"
+	r.onMessage(context.Background(), second)
+
+	if r.sinks.turns.takePlaybook(name) {
+		t.Fatal("the playbook of a gone voice session survived its unbinding")
+	}
+}

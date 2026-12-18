@@ -20,7 +20,6 @@ const (
 	countArg             = "Count"
 	idArg                = "ID"
 	detailArg            = "Detail"
-	mentionArg           = "Mention"
 	nameArg              = "Name"
 	detailMaxRunes       = 1500
 	zeroWidthSpace       = "\u200b"

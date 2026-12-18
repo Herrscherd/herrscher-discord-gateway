@@ -121,20 +121,23 @@ func TestComponentInteractionRoutesToPickNotTheRegistry(t *testing.T) {
 	}
 }
 
-func TestBindComponentInteractionCreatesTheSession(t *testing.T) {
-	r, ctrl, _ := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	r.onMessage(context.Background(), ownerPing("fix it"))
-	s := &slash{log: testLog(), msgs: testMessages(), router: r, comp: &fakeAcker{}, allow: testAllowStore(t)}
+func TestRetiredProjectButtonGetsAnAnswer(t *testing.T) {
+	r, _, _ := newTestRouter(t)
+	ack := &fakeAcker{}
+	s := &slash{log: testLog(), msgs: testMessages(), router: r, comp: ack, allow: testAllowStore(t)}
 
 	s.onInteraction(context.Background(), dctl.Interaction{
 		Type:      dctl.InteractionComponent,
 		ChannelID: "c1",
-		Data:      dctl.InteractionData{CustomID: BindCustomID("c1"), Values: []string{"local:herrscher"}},
+		Data:      dctl.InteractionData{CustomID: "dctlbind:c1", Values: []string{"herrscher"}},
 	})
 
-	if len(ctrl.created) != 1 {
-		t.Fatalf("created = %+v, want the session created from the click", ctrl.created)
+	want := testMessages().say("discord.bind.menu_retired", nil)
+	if len(ack.acked) != 1 || ack.acked[0] != want {
+		t.Fatalf("acked = %v, want the retired-menu answer %q", ack.acked, want)
+	}
+	if want == "discord.bind.menu_retired" {
+		t.Fatalf("the answer is the raw key, the catalog does not hold it")
 	}
 }
 

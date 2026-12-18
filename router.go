@@ -4,11 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"strings"
-	"sync"
 	"sync/atomic"
 
-	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
@@ -34,8 +31,6 @@ type accessSettings struct {
 	bots     string
 }
 
-const selectMenuMax = 25
-
 type router struct {
 	ctrl  func() contracts.SessionControl
 	c     client
@@ -49,10 +44,7 @@ type router struct {
 
 	houseContent atomic.Bool
 	routes       routeCache
-
-	mu      sync.Mutex
-	pending map[string]messageCreate
-	jobs    map[string]job
+	slots        slotLocks
 }
 
 type job struct {
@@ -94,8 +86,6 @@ func newRouter(ctrl func() contracts.SessionControl, api client, binds *bindStor
 			allowAll: cfg.access.allowAll,
 			bots:     cfg.access.bots,
 		},
-		pending: make(map[string]messageCreate),
-		jobs:    make(map[string]job),
 	}
 }
 
@@ -156,13 +146,16 @@ func (r *router) onMessage(ctx context.Context, msg messageCreate) {
 	}
 	chatType := r.chatType(msg.ChannelID, msg.direct())
 	slot := r.cfg.scope.slot(chatType, msg.ChannelID, msg.Author.ID)
+	unlock := r.slots.lock(slot)
+	defer unlock()
 	if session := r.binds.Session(slot); session != "" {
 		if r.fork(ctx, ctrl, session, msg) {
 			return
 		}
-		if r.sendToBound(ctx, ctrl, session, msg.ChannelID, msg, false, r.cfg.scope.multiUser(chatType)) {
+		if r.sendToBound(ctx, ctrl, session, msg.ChannelID, msg, r.cfg.scope.multiUser(chatType)) {
 			return
 		}
+		r.sinks.turns.forgetPlaybook(session)
 		if err := r.binds.Unbind(slot); err != nil {
 			r.noteSaveFailure(ctx, msg.ChannelID, err)
 		}
@@ -217,29 +210,14 @@ func (r *router) hydrate(ctx context.Context, msg messageCreate, conv string) me
 }
 
 func (r *router) ask(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate) {
-	r.askPlaced(ctx, ctrl, msg, r.repoParentOf(msg.ChannelID), func() job { return r.place(ctx, msg) })
+	r.askPlaced(ctx, ctrl, msg, r.binds.repoParent(msg.ChannelID), func() job { return r.place(ctx, msg) })
 }
 
 func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, repoParent string, place func() job) {
-	if known := r.binds.Repo(repoParent); known != "" {
-		task := place()
-		r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
-		r.bindOrFail(ctx, ctrl, task, known, msg)
-		return
-	}
-	projects, listed := tryListProjects(ctx, ctrl, r.log)
-	if !listed {
-		r.log.Warn("project lookup failed", "channel", msg.ChannelID)
-		r.post(ctx, msg.ChannelID, r.textsIn(msg.ChannelID).say("discord.project.unavailable", nil))
-		return
-	}
-	if len(projects) == 0 {
-		r.post(ctx, msg.ChannelID, r.textsIn(msg.ChannelID).say("discord.project.none", nil))
-		return
-	}
+	project := knownProject(r.binds.Repo(repoParent))
 	task := place()
 	r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
-	r.askProject(ctx, task, msg, projects)
+	r.bindOrFail(ctx, ctrl, task, project, msg)
 }
 
 func (r *router) noteSaveFailure(ctx context.Context, conv string, err error) {
@@ -252,7 +230,7 @@ func (r *router) noteSaveFailure(ctx context.Context, conv string, err error) {
 	r.sinks.at(conv).fail(ctx, reason)
 }
 
-func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task job, value string, msg messageCreate, buffered bool) string {
+func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task job, project string, msg messageCreate) string {
 	texts := r.textsIn(task.conv)
 	if task.slot == "" {
 		task.slot = task.conv
@@ -266,12 +244,8 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		ChannelID: task.conv,
 		Gateways:  []string{gatewayKind},
 		Agent:     agent,
+		Project:   project,
 	}
-	target, ok := strings.CutPrefix(value, "local:")
-	if !ok {
-		return texts.say("discord.bind.bad_choice", nil)
-	}
-	spec.Project = target
 	if _, err := ctrl.Create(ctx, spec); err != nil {
 		return texts.explain(err, texts.say("discord.bind.failed", nil))
 	}
@@ -283,16 +257,19 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		r.noteSaveFailure(ctx, task.conv, err)
 	}
 	r.noteOpener(ctx, task.conv, spec.Name, incarnationNamed(ctrl, spec.Name), msg.Author.ID)
-	if err := r.binds.SetRepo(task.parent, value); err != nil {
-		r.noteSaveFailure(ctx, task.conv, err)
-	}
-	if buffered {
-		asAuthor := messagePrincipal(ctx, msg)
-		if err := r.submit(asAuthor, ctrl, spec.Name, task.conv, msg, true, task.shared); err != nil {
-			r.undelivered(ctx, task.conv, spec.Name, msg.Author.Bot, err)
-		}
+	asAuthor := messagePrincipal(ctx, msg)
+	opening := &openingTurn{playbook: r.openingPlaybook(project)}
+	if err := r.submit(asAuthor, ctrl, spec.Name, task.conv, msg, opening, task.shared); err != nil {
+		r.undelivered(ctx, task.conv, spec.Name, msg.Author.Bot, err)
 	}
 	return ""
+}
+
+func (r *router) openingPlaybook(project string) string {
+	if project == "" {
+		return chooseProjectPlaybook
+	}
+	return r.cfg.playbook
 }
 
 func (r *router) undelivered(ctx context.Context, conv, session string, fromBot bool, err error) {
@@ -312,61 +289,6 @@ func (r *router) undelivered(ctx context.Context, conv, session string, fromBot 
 func (r *router) refusalText(conv string, err error) string {
 	texts := r.textsIn(conv)
 	return texts.explain(err, texts.say("discord.undelivered", nil))
-}
-
-func (r *router) onBindPick(ctx context.Context, channel, user, value string) string {
-	ctrl := r.ctrl()
-	if ctrl == nil {
-		return r.msgs.say("discord.control.unavailable", nil)
-	}
-	r.mu.Lock()
-	pending, buffered := r.pending[channel]
-	owner := ""
-	if buffered {
-		owner = pending.Author.ID
-	}
-	if owner != "" && user != "" && owner != user {
-		r.mu.Unlock()
-		return r.msgs.say("discord.menu.owned_by", map[string]any{mentionArg: mention(owner)})
-	}
-	if owner == "" && !r.acl.authorizes(messageCreate{Author: dctl.Author{ID: user}}) {
-		r.mu.Unlock()
-		return r.msgs.say("discord.menu.denied", nil)
-	}
-	task, known := r.jobs[channel]
-	delete(r.pending, channel)
-	delete(r.jobs, channel)
-	r.mu.Unlock()
-	if !known {
-		task = r.replaceLostJob(channel, user)
-	}
-
-	if failure := r.bind(ctx, ctrl, task, value, pending, buffered); failure != "" {
-		r.sinks.at(task.conv).fail(ctx, "")
-		return failure
-	}
-	return r.msgs.say("discord.repo.started", map[string]any{"Repo": neutralise(strings.TrimPrefix(value, "local:"))})
-}
-
-func (r *router) replaceLostJob(channel, user string) job {
-	addr := addressOf(channel)
-	parent := r.binds.Parent(addr.channel)
-	thread := addr.agent == "" && r.binds.IsThread(addr.channel)
-	if parent == "" {
-		parent = addr.channel
-	}
-	chatType := chatChannel
-	if thread {
-		chatType = chatThread
-	}
-	return job{
-		conv:   channel,
-		parent: parent,
-		thread: thread,
-		slot:   r.cfg.scope.slot(chatType, channel, user),
-		shared: r.cfg.scope.multiUser(chatType),
-		agent:  addr.agent,
-	}
 }
 
 func (r *router) onChoicePick(ctx context.Context, conv, user string, direct bool, value string) string {
@@ -422,8 +344,8 @@ func (r *router) boundSession(ctrl contracts.SessionControl, conv, user string, 
 	return ""
 }
 
-func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl, session, conv string, msg messageCreate, opening, shared bool) bool {
-	err := r.submit(ctx, ctrl, session, conv, msg, opening, shared)
+func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl, session, conv string, msg messageCreate, shared bool) bool {
+	err := r.submit(ctx, ctrl, session, conv, msg, nil, shared)
 	switch {
 	case err == nil:
 		return true
@@ -438,7 +360,7 @@ func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl,
 	}
 }
 
-func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, session, conv string, msg messageCreate, opening, shared bool) error {
+func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, session, conv string, msg messageCreate, opening *openingTurn, shared bool) error {
 	ref := r.reference(ctx, msg)
 	inbound := contracts.Inbound{
 		Conversation: contracts.Conversation{Gateway: gatewayKind, ID: conv},
@@ -454,7 +376,14 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 		who:  inbound.Author,
 		text: inbound.Text,
 	}
+	due := opening == nil && r.sinks.turns.takePlaybook(session)
+	if due {
+		inbound.Context.Playbook = r.cfg.playbook
+	}
 	if err := r.sendTriggered(ctx, ctrl, session, trigger, inbound); err != nil {
+		if due {
+			r.sinks.turns.armPlaybook(session)
+		}
 		return err
 	}
 	r.binds.NoteParticipant(session, conv, msg.Author.ID)

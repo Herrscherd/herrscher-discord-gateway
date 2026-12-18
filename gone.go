@@ -29,10 +29,12 @@ func (r *router) endWithVoices(ctx context.Context, channel string) {
 
 func (r *router) endConversation(ctx context.Context, conversationID string) {
 	sessions := r.binds.SessionsIn(conversationID)
-	r.forget(conversationID)
 	r.sinks.drop(conversationID)
 	if len(sessions) == 0 {
 		return
+	}
+	for _, session := range sessions {
+		r.sinks.turns.forgetPlaybook(session)
 	}
 	if err := r.binds.Forget(conversationID); err != nil {
 		r.log.Warn("bind store save failed", "err", err)
@@ -57,11 +59,4 @@ func (r *router) closeGone(ctx context.Context, ctrl contracts.SessionControl, s
 		return
 	}
 	r.log.Warn("conversation deleted, session force-closed, uncommitted worktree changes discarded", "conv", conv, "session", session, "branch", "session/"+session)
-}
-
-func (r *router) forget(conv string) {
-	r.mu.Lock()
-	delete(r.pending, conv)
-	delete(r.jobs, conv)
-	r.mu.Unlock()
 }
