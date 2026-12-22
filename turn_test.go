@@ -386,8 +386,8 @@ func TestQuietTurnStillShowsErrors(t *testing.T) {
 
 func TestTurnQuietVerbDeclaresWriteLevel(t *testing.T) {
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
-	if cmd := cmdNamed(t, g, "turn", "quiet"); cmd.Access.Level != contracts.LevelWrite {
-		t.Fatalf("turn quiet level = %v, want write", cmd.Access.Level)
+	if cmd := cmdNamed(t, g, "turn", "quiet"); cmd.Facts().Effect.Level() != contracts.LevelWrite {
+		t.Fatalf("turn quiet level = %v, want write", cmd.Facts().Effect.Level())
 	}
 }
 

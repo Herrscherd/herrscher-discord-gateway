@@ -530,10 +530,10 @@ func relayKeyIndex(call *ast.CallExpr, info *types.Info) (int, bool) {
 		return 0, false
 	}
 	switch qualifiedMethod(method) {
-	case gatewayPkg + ".messages.say", contractsPkg + ".Builder.Help", catalogPkg + ".Catalog.Has":
+	case gatewayPkg + ".messages.say", contractsPkg + ".LeafNode.Help", catalogPkg + ".Catalog.Has":
 		return 0, true
 	case gatewayPkg + ".messages.sayIn", gatewayPkg + ".messages.catalogText", gatewayPkg + ".messages.failed",
-		contractsPkg + ".Builder.Param", contractsPkg + ".Builder.ValueParam", catalogPkg + ".Catalog.Message":
+		contractsPkg + ".LeafNode.Param", contractsPkg + ".LeafNode.ValueParam", catalogPkg + ".Catalog.Message":
 		return 1, true
 	}
 	return 0, false
@@ -781,8 +781,8 @@ func TestNotifyPostsTheNoticeInTheGivenLanguage(t *testing.T) {
 	}
 }
 
-func runText(ctx context.Context, cmd contracts.Cmd, in contracts.Input) (string, error) {
-	res, err := cmd.Run(ctx, in)
+func runText(ctx context.Context, cmd contracts.MountedLeaf, in contracts.Input) (string, error) {
+	res, err := cmd.Exec(ctx, in)
 	if err != nil {
 		return "", err
 	}

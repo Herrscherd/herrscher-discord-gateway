@@ -462,8 +462,8 @@ func TestOperatorDMIsNotCapped(t *testing.T) {
 func TestUserDMVerbDeclaresSendLevel(t *testing.T) {
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
 	cmd := cmdNamed(t, g, "user", "dm")
-	if cmd.Access.Level != contracts.LevelSend {
-		t.Fatalf("user dm level = %v, want send", cmd.Access.Level)
+	if cmd.Facts().Effect.Level() != contracts.LevelSend {
+		t.Fatalf("user dm level = %v, want send", cmd.Facts().Effect.Level())
 	}
 }
 

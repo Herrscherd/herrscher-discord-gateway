@@ -10,30 +10,46 @@ import (
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
-func cmdNamed(t *testing.T, g *Gateway, path ...string) contracts.Cmd {
+const testKind = "gw"
+
+func mountOf(t *testing.T, g *Gateway) *contracts.Tree {
 	t.Helper()
-	want := strings.Join(path, " ")
-	commands := g.Commands()
-	for index := range commands {
-		if strings.Join(commands[index].Path, " ") == want {
-			return commands[index]
-		}
+	commands, err := g.Commands()
+	if err != nil {
+		t.Fatalf("declaring the gateway commands: %v", err)
 	}
-	t.Fatalf("no command %q", want)
-	return contracts.Cmd{}
+	kind, err := contracts.ParseName(testKind)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tree contracts.Tree
+	if err := tree.Insert(contracts.PluginRoot(), contracts.Family(kind, contracts.RoleOperator, commands...)); err != nil {
+		t.Fatalf("mounting the gateway commands: %v", err)
+	}
+	return &tree
+}
+
+func cmdNamed(t *testing.T, g *Gateway, path ...string) contracts.MountedLeaf {
+	t.Helper()
+	leaf, rest, ok := mountOf(t, g).Lookup(append([]string{testKind}, path...))
+	if !ok || len(rest) != 0 {
+		t.Fatalf("no command %q", strings.Join(path, " "))
+	}
+	return leaf
 }
 
 func TestCommandsAreDeclaredUnprefixed(t *testing.T) {
 	var _ contracts.CommandSource = (*Gateway)(nil)
 
 	g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
-	for _, c := range g.Commands() {
-		if c.Path[0] == "discord" {
-			t.Fatalf("the host owns the prefix; %v must not carry it", c.Path)
+	specs := mountOf(t, g).Specs()
+	for _, s := range specs {
+		if s.Path[1] == "discord" {
+			t.Fatalf("the host owns the prefix; %v must not carry it", s.Path)
 		}
 	}
-	if len(g.Commands()) != 14 {
-		t.Fatalf("fourteen verbs are contributed without the delete opt-in, got %d", len(g.Commands()))
+	if len(specs) != 14 {
+		t.Fatalf("fourteen verbs are contributed without the delete opt-in, got %d", len(specs))
 	}
 }
 
@@ -44,24 +60,18 @@ func deleting(f *fakeClient) *Gateway {
 	return g
 }
 
-func hasCmd(g *Gateway, path ...string) bool {
-	want := strings.Join(path, " ")
-	commands := g.Commands()
-	for index := range commands {
-		if strings.Join(commands[index].Path, " ") == want {
-			return true
-		}
-	}
-	return false
+func hasCmd(t *testing.T, g *Gateway, path ...string) bool {
+	_, rest, ok := mountOf(t, g).Lookup(append([]string{testKind}, path...))
+	return ok && len(rest) == 0
 }
 
 func TestDeleteIsAbsentWithoutTheOptIn(t *testing.T) {
 	g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
-	if hasCmd(g, "message", "delete") {
+	if hasCmd(t, g, "message", "delete") {
 		t.Fatal("message delete must not be contributed without the operator's opt-in")
 	}
 	for _, p := range [][]string{{"channel", "read"}, {"channel", "post"}, {"message", "reply"}, {"message", "react"}, {"message", "unreact"}, {"message", "edit"}} {
-		if !hasCmd(g, p...) {
+		if !hasCmd(t, g, p...) {
 			t.Fatalf("%v must be contributed regardless of the delete opt-in", p)
 		}
 	}
@@ -69,11 +79,11 @@ func TestDeleteIsAbsentWithoutTheOptIn(t *testing.T) {
 
 func TestDeleteIsContributedWithTheOptIn(t *testing.T) {
 	g := deleting(&fakeClient{})
-	if !hasCmd(g, "message", "delete") {
+	if !hasCmd(t, g, "message", "delete") {
 		t.Fatal("message delete must be contributed once the operator opted in")
 	}
-	if len(g.Commands()) != 15 {
-		t.Fatalf("fifteen verbs are contributed with the opt-in, got %d", len(g.Commands()))
+	if len(mountOf(t, g).Specs()) != 15 {
+		t.Fatalf("fifteen verbs are contributed with the opt-in, got %d", len(mountOf(t, g).Specs()))
 	}
 }
 
@@ -311,7 +321,7 @@ func TestRequiredArgsAreDeclared(t *testing.T) {
 	g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
 	c := cmdNamed(t, g, "channel", "read")
 	var found bool
-	for _, p := range c.Params {
+	for _, p := range c.Facts().Params {
 		if p.Name == "id" {
 			found = p.Required
 		}
