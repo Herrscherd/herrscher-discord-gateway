@@ -61,6 +61,7 @@ func deleting(f *fakeClient) *Gateway {
 }
 
 func hasCmd(t *testing.T, g *Gateway, path ...string) bool {
+	t.Helper()
 	_, rest, ok := mountOf(t, g).Lookup(append([]string{testKind}, path...))
 	return ok && len(rest) == 0
 }
