@@ -1578,5 +1578,63 @@
     "id": "discord.slash.role.map.list",
     "description": "Texte de commande slash, base française",
     "other": "lister les associations de groupes"
+  },
+  {
+    "id": "discord.notice.host.offline",
+    "description": "The host answered its reachability check but no longer answers it",
+    "other": "l'hôte {{.Host}} ne répond plus"
+  },
+  {
+    "id": "discord.notice.quota.low",
+    "description": "The account of a backend has used part of its quota in the current window",
+    "other": "le compte {{.Backend}} {{.Account}} a utilisé {{.Percent}} % de son quota pour la fenêtre en cours"
+  },
+  {
+    "id": "discord.notice.skill.pending",
+    "description": "A skill was learned and waits for its validation before it is shared",
+    "other": "la compétence {{.Key}} a été apprise et attend sa validation avant d'être partagée"
+  },
+  {
+    "id": "discord.notice.session.checks_red",
+    "description": "The checks of a pull request of a session are red",
+    "other": "les vérifications de la demande de fusion {{.Number}} de la session « {{.Name}} » sont en échec"
+  },
+  {
+    "id": "discord.notice.mcp.import_tracked",
+    "description": "An MCP import was refused because git tracks the file it reads",
+    "other": "l'import MCP depuis {{.From}} a été refusé : git suit ce fichier et l'import ne lui fait pas confiance"
+  },
+  {
+    "id": "discord.notice.approval.reminder",
+    "description": "An approval of a session still waits for an answer",
+    "other": "l'approbation {{.Approval}} de la session « {{.Name}} » attend toujours une réponse"
+  },
+  {
+    "id": "discord.notice.memory.ceiling",
+    "description": "The process of a session was killed after an out-of-memory kill in its cgroup, with no finite memory limit",
+    "other": "le processus de la session « {{.Name}} » a été tué après un arrêt pour manque de mémoire dans son cgroup"
+  },
+  {
+    "id": "discord.notice.memory.ceiling_limit",
+    "description": "The process of a session reached its memory limit and was killed",
+    "other": "le processus de la session « {{.Name}} » a atteint sa limite mémoire de {{.Limit}} octets et a été tué"
+  },
+  {
+    "id": "discord.notice.notices.held_lost",
+    "description": "Notices held by the quiet window could not be delivered",
+    "one": "{{.Count}} notification retenue par la période calme n'a pas pu être remise",
+    "other": "{{.Count}} notifications retenues par la période calme n'ont pas pu être remises"
+  },
+  {
+    "id": "discord.notice.issue.task_undelivered",
+    "description": "The task of an issue could not be delivered to its session after refusals in a row, so no session is opened for the issue again",
+    "one": "la tâche de l'issue {{.Issue}} n'a pas pu être remise après {{.Count}} refus d'affilée : aucune session n'est ouverte de nouveau pour cette issue",
+    "other": "la tâche de l'issue {{.Issue}} n'a pas pu être remise après {{.Count}} refus d'affilée : aucune session n'est ouverte de nouveau pour cette issue"
+  },
+  {
+    "id": "discord.notice.notices.undelivered",
+    "description": "Notices could not be delivered because the gateway queue was full",
+    "one": "{{.Count}} notification n'a pas pu être remise : la file de la passerelle était pleine",
+    "other": "{{.Count}} notifications n'ont pas pu être remises : la file de la passerelle était pleine"
   }
 ]

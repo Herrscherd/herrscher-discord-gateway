@@ -254,6 +254,28 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.account.token_exhausted", params), true
 	case contracts.CodeSessionNotCheckpointable:
 		return m.sayIn(lang, "discord.notice.session.not_checkpointable", params), true
+	case contracts.CodeHostOffline:
+		return m.sayIn(lang, "discord.notice.host.offline", params), true
+	case contracts.CodeQuotaLow:
+		return m.sayIn(lang, "discord.notice.quota.low", params), true
+	case contracts.CodeSkillPending:
+		return m.sayIn(lang, "discord.notice.skill.pending", params), true
+	case contracts.CodeSessionChecksRed:
+		return m.sayIn(lang, "discord.notice.session.checks_red", params), true
+	case contracts.CodeMCPImportTracked:
+		return m.sayIn(lang, "discord.notice.mcp.import_tracked", params), true
+	case contracts.CodeApprovalReminder:
+		return m.sayIn(lang, "discord.notice.approval.reminder", params), true
+	case contracts.CodeMemoryCeiling:
+		return m.sayIn(lang, "discord.notice.memory.ceiling", params), true
+	case contracts.CodeMemoryCeilingLimit:
+		return m.sayIn(lang, "discord.notice.memory.ceiling_limit", params), true
+	case contracts.CodeHeldNoticesLost:
+		return m.sayIn(lang, "discord.notice.notices.held_lost", params), true
+	case contracts.CodeIssueTaskUndelivered:
+		return m.sayIn(lang, "discord.notice.issue.task_undelivered", params), true
+	case contracts.CodeNoticesUndelivered:
+		return m.sayIn(lang, "discord.notice.notices.undelivered", params), true
 	case contracts.CodeUnexpected:
 		return "", false
 	}
