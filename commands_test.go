@@ -361,3 +361,15 @@ func TestReactVerbsReachTheClient(t *testing.T) {
 		t.Fatalf("unreact must reach the client with its channel and message id: %v", f.unreacted)
 	}
 }
+
+func TestEveryVerbThatCallsDiscordOutlastsARateLimit(t *testing.T) {
+	for _, spec := range mountOf(t, deleting(&fakeClient{})).Specs() {
+		path := strings.Join(spec.Path[1:], " ")
+		if path == "turn quiet" {
+			continue
+		}
+		if spec.Bound <= contracts.DefaultBound {
+			t.Errorf("%s may run for %s, want more than the default %s", path, spec.Bound, contracts.DefaultBound)
+		}
+	}
+}
