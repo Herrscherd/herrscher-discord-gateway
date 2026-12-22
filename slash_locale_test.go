@@ -21,6 +21,8 @@ func slashCommandBuilders(lab labelSet) []*dctl.Command {
 		commandSet(lab),
 		commandSession(lab),
 		commandService(lab),
+		commandProject(lab),
+		commandRole(lab),
 		commandStop(lab),
 		commandVerbosity(lab),
 	}
@@ -92,6 +94,40 @@ func requireFrench(t *testing.T, node map[string]any, field, localized, where st
 	}
 	if !check.french[french] || check.english[french] {
 		t.Errorf("%s: %s = %q, want the French catalogue text", where, localized, french)
+	}
+}
+
+type declaredOption struct {
+	Name     string           `json:"name"`
+	Required bool             `json:"required"`
+	Options  []declaredOption `json:"options"`
+}
+
+func TestSlashCommandsDeclareRequiredOptionsFirst(t *testing.T) {
+	for _, cmd := range slashCommandBuilders(newLabels(testMessages())) {
+		raw, err := json.Marshal(cmd.JSON())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var root declaredOption
+		if err := json.Unmarshal(raw, &root); err != nil {
+			t.Fatal(err)
+		}
+		checkRequiredFirst(t, root, "/"+root.Name)
+	}
+}
+
+func checkRequiredFirst(t *testing.T, node declaredOption, where string) {
+	t.Helper()
+	optional := ""
+	for _, option := range node.Options {
+		if option.Required && optional != "" {
+			t.Errorf("%s: required option %q comes after optional %q, Discord refuses the whole command", where, option.Name, optional)
+		}
+		if !option.Required {
+			optional = option.Name
+		}
+		checkRequiredFirst(t, option, where+" "+option.Name)
 	}
 }
 

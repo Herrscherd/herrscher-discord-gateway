@@ -244,8 +244,8 @@ func commandRole(lab labelSet) *dctl.Command {
 				"map", "discord.slash.role.map",
 				lab.sub(
 					"add", "discord.slash.role.map.add",
-					lab.str("group", "discord.slash.role.map.add.group", false),
 					lab.str("role", "discord.slash.role.map.add.role", true),
+					lab.str("group", "discord.slash.role.map.add.group", false),
 				),
 				lab.sub("remove", "discord.slash.role.map.remove",
 					lab.str("group", "discord.slash.role.map.remove.group", false)),
