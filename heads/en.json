@@ -690,6 +690,36 @@
     "other": "❌"
   },
   {
+    "id": "host.exists",
+    "description": "Head of the notice: A host named Name is already registered",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_mismatch",
+    "description": "Head of the notice: The key given for the host Host does not match the key the host presents",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_weak",
+    "description": "Head of the notice: The RSA host key of the host Host is shorter than the minimum, so the key is refused",
+    "other": "❌"
+  },
+  {
+    "id": "host.provision_failed",
+    "description": "Head of the notice: The host Host could not be provisioned",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_store_failed",
+    "description": "Head of the notice: The host key could not be written to the known_hosts file Path",
+    "other": "❌"
+  },
+  {
+    "id": "host.register_failed",
+    "description": "Head of the notice: The host Host could not be recorded in the host registry",
+    "other": "❌"
+  },
+  {
     "id": "quota.low",
     "description": "Head of the notice that the account of a backend has used part of its quota in the current window",
     "other": "⚠️"

@@ -256,6 +256,18 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.session.not_checkpointable", params), true
 	case contracts.CodeHostOffline:
 		return m.sayIn(lang, "discord.notice.host.offline", params), true
+	case contracts.CodeHostExists:
+		return m.sayIn(lang, "discord.notice.host.exists", params), true
+	case contracts.CodeHostKeyMismatch:
+		return m.sayIn(lang, "discord.notice.host.key_mismatch", params), true
+	case contracts.CodeHostKeyWeak:
+		return m.sayIn(lang, "discord.notice.host.key_weak", params), true
+	case contracts.CodeHostProvisionFailed:
+		return m.sayIn(lang, "discord.notice.host.provision_failed", params), true
+	case contracts.CodeHostKeyStoreFailed:
+		return m.sayIn(lang, "discord.notice.host.key_store_failed", params), true
+	case contracts.CodeHostRegisterFailed:
+		return m.sayIn(lang, "discord.notice.host.register_failed", params), true
 	case contracts.CodeQuotaLow:
 		return m.sayIn(lang, "discord.notice.quota.low", params), true
 	case contracts.CodeSkillPending:

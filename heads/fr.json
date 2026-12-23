@@ -690,6 +690,36 @@
     "other": "❌"
   },
   {
+    "id": "host.exists",
+    "description": "Tête de la notice : Un hôte nommé Name est déjà enregistré",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_mismatch",
+    "description": "Tête de la notice : La clé donnée pour l'hôte Host ne correspond pas à la clé que l'hôte présente",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_weak",
+    "description": "Tête de la notice : La clé RSA de l'hôte Host est plus courte que le minimum, elle est donc refusée",
+    "other": "❌"
+  },
+  {
+    "id": "host.provision_failed",
+    "description": "Tête de la notice : L'hôte Host n'a pas pu être provisionné",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_store_failed",
+    "description": "Tête de la notice : La clé d'hôte n'a pas pu être écrite dans le fichier known_hosts Path",
+    "other": "❌"
+  },
+  {
+    "id": "host.register_failed",
+    "description": "Tête de la notice : L'hôte Host n'a pas pu être inscrit au registre des hôtes",
+    "other": "❌"
+  },
+  {
     "id": "quota.low",
     "description": "Préfixe de la notice : le compte d'un backend a consommé une partie de son quota dans la fenêtre en cours",
     "other": "⚠️"

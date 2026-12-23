@@ -1585,6 +1585,36 @@
     "other": "l'hôte {{.Host}} ne répond plus"
   },
   {
+    "id": "discord.notice.host.exists",
+    "description": "Un hôte nommé Name est déjà enregistré ; Name est cet hôte",
+    "other": "un hôte nommé « {{.Name}} » existe déjà : choisissez un autre nom, ou supprimez-le d'abord"
+  },
+  {
+    "id": "discord.notice.host.key_mismatch",
+    "description": "La clé donnée pour l'hôte Host ne correspond pas à la clé que l'hôte présente ; Host est cet hôte",
+    "other": "la clé d'hôte donnée pour « {{.Host}} » ne correspond pas à celle qu'il présente"
+  },
+  {
+    "id": "discord.notice.host.key_weak",
+    "description": "La clé RSA de l'hôte Host est plus courte que le minimum, elle est donc refusée ; Host est cet hôte",
+    "other": "la clé d'hôte de « {{.Host}} » est une clé RSA trop courte pour être approuvée"
+  },
+  {
+    "id": "discord.notice.host.provision_failed",
+    "description": "L'hôte Host n'a pas pu être provisionné ; Reason est la cause",
+    "other": "l'hôte « {{.Host}} » n'a pas pu être provisionné : {{.Reason}}"
+  },
+  {
+    "id": "discord.notice.host.key_store_failed",
+    "description": "La clé d'hôte n'a pas pu être écrite dans le fichier known_hosts Path ; Reason est la cause",
+    "other": "la clé d'hôte n'a pas pu être enregistrée dans « {{.Path}} » : {{.Reason}}, la clé n'a donc pas été approuvée"
+  },
+  {
+    "id": "discord.notice.host.register_failed",
+    "description": "L'hôte Host n'a pas pu être inscrit au registre des hôtes ; Reason est la cause",
+    "other": "l'hôte « {{.Host}} » n'a pas pu être inscrit : {{.Reason}}"
+  },
+  {
     "id": "discord.notice.quota.low",
     "description": "Le compte d'un backend a consommé une partie de son quota dans la fenêtre en cours",
     "other": "le compte {{.Backend}} {{.Account}} a utilisé {{.Percent}} % de son quota pour la fenêtre en cours"

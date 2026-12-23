@@ -1584,6 +1584,36 @@
     "other": "host {{.Host}} no longer answers"
   },
   {
+    "id": "discord.notice.host.exists",
+    "description": "A host named Name is already registered; Name is that host",
+    "other": "a host named \"{{.Name}}\" already exists: choose another name, or remove it first"
+  },
+  {
+    "id": "discord.notice.host.key_mismatch",
+    "description": "The key given for the host Host does not match the key the host presents; Host is that host",
+    "other": "the host key given for \"{{.Host}}\" does not match the key it presents"
+  },
+  {
+    "id": "discord.notice.host.key_weak",
+    "description": "The RSA host key of the host Host is shorter than the minimum, so the key is refused; Host is that host",
+    "other": "the host key of \"{{.Host}}\" is an RSA key too short to be trusted"
+  },
+  {
+    "id": "discord.notice.host.provision_failed",
+    "description": "The host Host could not be provisioned; Reason is the cause",
+    "other": "the host \"{{.Host}}\" could not be provisioned: {{.Reason}}"
+  },
+  {
+    "id": "discord.notice.host.key_store_failed",
+    "description": "The host key could not be written to the known_hosts file Path; Reason is the cause",
+    "other": "the host key could not be saved to \"{{.Path}}\": {{.Reason}}, so the key was not trusted"
+  },
+  {
+    "id": "discord.notice.host.register_failed",
+    "description": "The host Host could not be recorded in the host registry; Reason is the cause",
+    "other": "the host \"{{.Host}}\" could not be recorded: {{.Reason}}"
+  },
+  {
     "id": "discord.notice.quota.low",
     "description": "The account of a backend has used part of its quota in the current window",
     "other": "{{.Backend}} account {{.Account}} has used {{.Percent}} % of its quota in the current window"
