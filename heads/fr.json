@@ -683,5 +683,90 @@
     "id": "session.access_refused",
     "description": "Tête de l'avis : l'hôte a refusé l'accès demandé",
     "other": "❌"
+  },
+  {
+    "id": "host.offline",
+    "description": "Préfixe de la notice : l'hôte répondait à la vérification d'accès et n'y répond plus",
+    "other": "❌"
+  },
+  {
+    "id": "host.exists",
+    "description": "Tête de la notice : Un hôte nommé Name est déjà enregistré",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_mismatch",
+    "description": "Tête de la notice : La clé donnée pour l'hôte Host ne correspond pas à la clé que l'hôte présente",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_weak",
+    "description": "Tête de la notice : La clé RSA de l'hôte Host est plus courte que le minimum, elle est donc refusée",
+    "other": "❌"
+  },
+  {
+    "id": "host.provision_failed",
+    "description": "Tête de la notice : L'hôte Host n'a pas pu être provisionné",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_store_failed",
+    "description": "Tête de la notice : La clé d'hôte n'a pas pu être écrite dans le fichier known_hosts Path",
+    "other": "❌"
+  },
+  {
+    "id": "host.register_failed",
+    "description": "Tête de la notice : L'hôte Host n'a pas pu être inscrit au registre des hôtes",
+    "other": "❌"
+  },
+  {
+    "id": "quota.low",
+    "description": "Préfixe de la notice : le compte d'un backend a consommé une partie de son quota dans la fenêtre en cours",
+    "other": "⚠️"
+  },
+  {
+    "id": "skill.pending",
+    "description": "Préfixe de la notice : une compétence a été apprise et attend sa validation avant d'être partagée",
+    "other": "⚠️"
+  },
+  {
+    "id": "session.checks_red",
+    "description": "Préfixe de la notice : les vérifications d'une pull request d'une session sont en échec",
+    "other": "⚠️"
+  },
+  {
+    "id": "mcp.import_tracked",
+    "description": "Préfixe de la notice : un import MCP a été refusé parce que git suit le fichier qu'il lit",
+    "other": "❌"
+  },
+  {
+    "id": "approval.reminder",
+    "description": "Préfixe de la notice : une approbation d'une session attend toujours une réponse",
+    "other": "⚠️"
+  },
+  {
+    "id": "memory.ceiling",
+    "description": "Préfixe de la notice : le processus d'une session a été tué par manque de mémoire dans son cgroup, sans limite de mémoire finie",
+    "other": "❌"
+  },
+  {
+    "id": "memory.ceiling_limit",
+    "description": "Préfixe de la notice : le processus d'une session a atteint sa limite de mémoire et a été tué",
+    "other": "❌"
+  },
+  {
+    "id": "notices.held_lost",
+    "description": "Préfixe de la notice : des notices retenues par la plage silencieuse n'ont pas pu être livrées",
+    "other": "❌"
+  },
+  {
+    "id": "issue.task_undelivered",
+    "description": "Préfixe de la notice : la tâche d'une issue n'a pas pu être livrée à sa session après plusieurs refus de suite, donc aucune session n'est rouverte pour cette issue",
+    "other": "❌"
+  },
+  {
+    "id": "notices.undelivered",
+    "description": "Préfixe de la notice : des notices n'ont pas pu être livrées parce que la file de la passerelle était pleine",
+    "other": "❌"
   }
 ]

@@ -683,5 +683,90 @@
     "id": "session.access_refused",
     "description": "Head of the notice that the host refused the access asked for",
     "other": "❌"
+  },
+  {
+    "id": "host.offline",
+    "description": "Head of the notice that the host answered its reachability check but no longer answers it",
+    "other": "❌"
+  },
+  {
+    "id": "host.exists",
+    "description": "Head of the notice: A host named Name is already registered",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_mismatch",
+    "description": "Head of the notice: The key given for the host Host does not match the key the host presents",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_weak",
+    "description": "Head of the notice: The RSA host key of the host Host is shorter than the minimum, so the key is refused",
+    "other": "❌"
+  },
+  {
+    "id": "host.provision_failed",
+    "description": "Head of the notice: The host Host could not be provisioned",
+    "other": "❌"
+  },
+  {
+    "id": "host.key_store_failed",
+    "description": "Head of the notice: The host key could not be written to the known_hosts file Path",
+    "other": "❌"
+  },
+  {
+    "id": "host.register_failed",
+    "description": "Head of the notice: The host Host could not be recorded in the host registry",
+    "other": "❌"
+  },
+  {
+    "id": "quota.low",
+    "description": "Head of the notice that the account of a backend has used part of its quota in the current window",
+    "other": "⚠️"
+  },
+  {
+    "id": "skill.pending",
+    "description": "Head of the notice that a skill was learned and waits for its validation before it is shared",
+    "other": "⚠️"
+  },
+  {
+    "id": "session.checks_red",
+    "description": "Head of the notice that the checks of a pull request of a session are red",
+    "other": "⚠️"
+  },
+  {
+    "id": "mcp.import_tracked",
+    "description": "Head of the notice that an MCP import was refused because git tracks the file it reads",
+    "other": "❌"
+  },
+  {
+    "id": "approval.reminder",
+    "description": "Head of the notice that an approval of a session still waits for an answer",
+    "other": "⚠️"
+  },
+  {
+    "id": "memory.ceiling",
+    "description": "Head of the notice that the process of a session was killed after an out-of-memory kill in its cgroup, with no finite memory limit",
+    "other": "❌"
+  },
+  {
+    "id": "memory.ceiling_limit",
+    "description": "Head of the notice that the process of a session reached its memory limit and was killed",
+    "other": "❌"
+  },
+  {
+    "id": "notices.held_lost",
+    "description": "Head of the notice that notices held by the quiet window could not be delivered",
+    "other": "❌"
+  },
+  {
+    "id": "issue.task_undelivered",
+    "description": "Head of the notice that the task of an issue could not be delivered to its session after refusals in a row, so no session is opened for the issue again",
+    "other": "❌"
+  },
+  {
+    "id": "notices.undelivered",
+    "description": "Head of the notice that notices could not be delivered because the gateway queue was full",
+    "other": "❌"
   }
 ]

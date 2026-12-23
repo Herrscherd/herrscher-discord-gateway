@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
@@ -14,7 +15,10 @@ import (
 
 var _ contracts.CommandSource = (*Gateway)(nil)
 
-const readCap = 100
+const (
+	readCap          = 100
+	discordWaitLimit = 5 * time.Minute
+)
 
 // Commands are the verbs this gateway contributes to the daemon's registry. They
 // are declared unprefixed, the host namespaces them under this plugin's kind,
@@ -23,101 +27,122 @@ const readCap = 100
 //
 // Help and parameter texts are catalog keys, so a host resolves them in its own
 // language. It satisfies contracts.CommandSource.
-func (g *Gateway) Commands() []contracts.Cmd {
-	cmds := []contracts.Cmd{
-		declared(contracts.New("channel", "read").
-			Access(contracts.ResourceConnection, contracts.LevelRead).
-			Help("discord.help.channel_read").
-			Param("id", "discord.param.channel_id", true).
-			ValueParam("limit", "discord.param.limit", false).
-			ValueParam("after", "discord.param.after", false).
-			Do(g.readChannel)),
-		declared(contracts.New("channel", "post").
-			Access(contracts.ResourceConnection, contracts.LevelSend).
-			Help("discord.help.channel_post").
-			Param("id", "discord.param.channel_id", true).
-			Param("text", "discord.param.text", true).
-			Do(g.postChannel)),
-		declared(contracts.New("user", "dm").
-			Access(contracts.ResourceConnection, contracts.LevelSend).
-			Help("discord.help.user_dm").
-			Param("user", "discord.param.user_id", true).
-			Param("text", "discord.param.text", true).
-			Do(g.dmUser)),
-		declared(contracts.New("turn", "quiet").
-			Access(contracts.ResourceConnection, contracts.LevelWrite).
-			Help("discord.help.turn_quiet").
-			Do(g.silenceTurn)),
-		declared(contracts.New("message", "reply").
-			Access(contracts.ResourceConnection, contracts.LevelSend).
+func (g *Gateway) Commands() ([]contracts.Command, error) {
+	var errs []error
+	name := func(text string) contracts.Name {
+		parsed, err := contracts.ParseName(text)
+		if err != nil {
+			errs = append(errs, err)
+		}
+		return parsed
+	}
+	messageLeaves := []contracts.LeafNode{
+		contracts.Leaf(name("reply"), contracts.EffectSend, g.replyMessage).
+			Access(contracts.ResourceConnection).
+			Bound(discordWaitLimit).
 			Help("discord.help.message_reply").
 			Param("id", "discord.param.channel_id", true).
 			Param("to", "discord.param.reply_to", true).
-			Param("text", "discord.param.text", true).
-			Do(g.replyMessage)),
-		declared(contracts.New("message", "react").
-			Access(contracts.ResourceConnection, contracts.LevelWrite).
+			Param("text", "discord.param.text", true),
+		contracts.Leaf(name("react"), contracts.EffectWrite, g.reactMessage).
+			Access(contracts.ResourceConnection).
+			Bound(discordWaitLimit).
 			Help("discord.help.message_react").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
-			Param("emoji", "discord.param.emoji_add", true).
-			Do(g.reactMessage)),
-		declared(contracts.New("message", "unreact").
-			Access(contracts.ResourceConnection, contracts.LevelWrite).
+			Param("emoji", "discord.param.emoji_add", true),
+		contracts.Leaf(name("unreact"), contracts.EffectWrite, g.unreactMessage).
+			Access(contracts.ResourceConnection).
+			Bound(discordWaitLimit).
 			Help("discord.help.message_unreact").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
-			Param("emoji", "discord.param.emoji_remove", true).
-			Do(g.unreactMessage)),
-		declared(contracts.New("message", "edit").
-			Access(contracts.ResourceConnection, contracts.LevelWrite).
+			Param("emoji", "discord.param.emoji_remove", true),
+		contracts.Leaf(name("edit"), contracts.EffectWrite, g.editMessage).
+			Access(contracts.ResourceConnection).
+			Bound(discordWaitLimit).
 			Help("discord.help.message_edit").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
-			Param("text", "discord.param.new_body", true).
-			Do(g.editMessage)),
-		declared(contracts.New("thread", "list").
-			Access(contracts.ResourceConnection, contracts.LevelRead).
-			Help("discord.help.thread_list").
-			Param("id", "discord.param.channel_id", true).
-			Do(g.listThreads)),
-		declared(contracts.New("thread", "archive").
-			Access(contracts.ResourceConnection, contracts.LevelWrite).
-			Help("discord.help.thread_archive").
-			Param("id", "discord.param.thread_id", true).
-			Do(g.archiveThread)),
-		declared(contracts.New("thread", "unarchive").
-			Access(contracts.ResourceConnection, contracts.LevelWrite).
-			Help("discord.help.thread_unarchive").
-			Param("id", "discord.param.thread_id", true).
-			Do(g.unarchiveThread)),
-		declared(contracts.New("pins").
-			Access(contracts.ResourceConnection, contracts.LevelRead).
-			Help("discord.help.pins").
-			Param("id", "discord.param.channel_id", true).
-			Do(g.listPins)),
-		declared(contracts.New("pin").
-			Access(contracts.ResourceConnection, contracts.LevelWrite).
-			Help("discord.help.pin").
-			Param("id", "discord.param.channel_id", true).
-			Param("msg", "discord.param.message_id", true).
-			Do(g.pinMessage)),
-		declared(contracts.New("unpin").
-			Access(contracts.ResourceConnection, contracts.LevelWrite).
-			Help("discord.help.unpin").
-			Param("id", "discord.param.channel_id", true).
-			Param("msg", "discord.param.message_id", true).
-			Do(g.unpinMessage)),
+			Param("text", "discord.param.new_body", true),
 	}
 	if g.deletes {
-		cmds = append(cmds, declared(contracts.New("message", "delete").
-			Access(contracts.ResourceConnection, contracts.LevelWrite).
+		messageLeaves = append(messageLeaves, contracts.Leaf(name("delete"), contracts.EffectWrite, g.deleteMessage).
+			Access(contracts.ResourceConnection).
+			Bound(discordWaitLimit).
 			Help("discord.help.message_delete").
 			Param("id", "discord.param.channel_id", true).
-			Param("msg", "discord.param.message_id", true).
-			Do(g.deleteMessage)))
+			Param("msg", "discord.param.message_id", true))
 	}
-	return cmds
+	commands := []contracts.Command{
+		contracts.Group(name("channel"),
+			contracts.Leaf(name("read"), contracts.EffectRead, g.readChannel).
+				Access(contracts.ResourceConnection).
+				Bound(discordWaitLimit).
+				Help("discord.help.channel_read").
+				Param("id", "discord.param.channel_id", true).
+				ValueParam("limit", "discord.param.limit", false).
+				ValueParam("after", "discord.param.after", false),
+			contracts.Leaf(name("post"), contracts.EffectSend, g.postChannel).
+				Access(contracts.ResourceConnection).
+				Bound(discordWaitLimit).
+				Help("discord.help.channel_post").
+				Param("id", "discord.param.channel_id", true).
+				Param("text", "discord.param.text", true),
+		),
+		contracts.Group(name("user"),
+			contracts.Leaf(name("dm"), contracts.EffectSend, g.dmUser).
+				Access(contracts.ResourceConnection).
+				Bound(discordWaitLimit).
+				Help("discord.help.user_dm").
+				Param("user", "discord.param.user_id", true).
+				Param("text", "discord.param.text", true),
+		),
+		contracts.Group(name("turn"),
+			contracts.Leaf(name("quiet"), contracts.EffectWrite, g.silenceTurn).
+				Access(contracts.ResourceConnection).
+				Help("discord.help.turn_quiet"),
+		),
+		contracts.Group(name("message"), messageLeaves...),
+		contracts.Group(name("thread"),
+			contracts.Leaf(name("list"), contracts.EffectRead, g.listThreads).
+				Access(contracts.ResourceConnection).
+				Bound(discordWaitLimit).
+				Help("discord.help.thread_list").
+				Param("id", "discord.param.channel_id", true),
+			contracts.Leaf(name("archive"), contracts.EffectWrite, g.archiveThread).
+				Access(contracts.ResourceConnection).
+				Bound(discordWaitLimit).
+				Help("discord.help.thread_archive").
+				Param("id", "discord.param.thread_id", true),
+			contracts.Leaf(name("unarchive"), contracts.EffectWrite, g.unarchiveThread).
+				Access(contracts.ResourceConnection).
+				Bound(discordWaitLimit).
+				Help("discord.help.thread_unarchive").
+				Param("id", "discord.param.thread_id", true),
+		),
+		contracts.Leaf(name("pins"), contracts.EffectRead, g.listPins).
+			Access(contracts.ResourceConnection).
+			Bound(discordWaitLimit).
+			Help("discord.help.pins").
+			Param("id", "discord.param.channel_id", true),
+		contracts.Leaf(name("pin"), contracts.EffectWrite, g.pinMessage).
+			Access(contracts.ResourceConnection).
+			Bound(discordWaitLimit).
+			Help("discord.help.pin").
+			Param("id", "discord.param.channel_id", true).
+			Param("msg", "discord.param.message_id", true),
+		contracts.Leaf(name("unpin"), contracts.EffectWrite, g.unpinMessage).
+			Access(contracts.ResourceConnection).
+			Bound(discordWaitLimit).
+			Help("discord.help.unpin").
+			Param("id", "discord.param.channel_id", true).
+			Param("msg", "discord.param.message_id", true),
+	}
+	if err := errors.Join(errs...); err != nil {
+		return nil, err
+	}
+	return commands, nil
 }
 
 func (g *Gateway) readChannel(ctx context.Context, input contracts.Input) (contracts.Result, error) {

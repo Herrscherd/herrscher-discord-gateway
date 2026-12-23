@@ -25,15 +25,14 @@ func TestEveryGatewayCommandDeclaresTheConnectionAndLevelItReaches(t *testing.T)
 		"pin":              {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
 		"unpin":            {Resource: contracts.ResourceConnection, Level: contracts.LevelWrite},
 	}
-	gateway := &Gateway{deletes: true}
-	commands := gateway.Commands()
-	if len(commands) != len(want) {
-		t.Fatalf("the gateway declares %d commands, want %d", len(commands), len(want))
+	specs := mountOf(t, &Gateway{deletes: true}).Specs()
+	if len(specs) != len(want) {
+		t.Fatalf("the gateway declares %d commands, want %d", len(specs), len(want))
 	}
-	for _, cmd := range commands {
-		path := strings.Join(cmd.Path, " ")
-		if got := cmd.Access; got != want[path] {
-			t.Errorf("command %q declares %+v, want %+v", path, got, want[path])
+	for _, spec := range specs {
+		path := strings.Join(spec.Path[1:], " ")
+		if spec.Access == nil || *spec.Access != want[path] {
+			t.Errorf("command %q declares %+v, want %+v", path, spec.Access, want[path])
 		}
 	}
 }

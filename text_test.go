@@ -157,6 +157,23 @@ func declaredMessages() map[string][]string {
 		"discord.notice.approval.request_not_waiting":          {"Request"},
 		"discord.notice.session.choice_refused":                {"Name"},
 		"discord.notice.session.not_checkpointable":            {"Name"},
+		"discord.notice.host.offline":                          {"Host"},
+		"discord.notice.host.exists":                           {"Name"},
+		"discord.notice.host.key_mismatch":                     {"Host"},
+		"discord.notice.host.key_weak":                         {"Host"},
+		"discord.notice.host.provision_failed":                 {"Host", "Reason"},
+		"discord.notice.host.key_store_failed":                 {"Path", "Reason"},
+		"discord.notice.host.register_failed":                  {"Host", "Reason"},
+		"discord.notice.quota.low":                             {"Backend", "Account", "Percent"},
+		"discord.notice.skill.pending":                         {"Key"},
+		"discord.notice.session.checks_red":                    {"Name", "Number"},
+		"discord.notice.mcp.import_tracked":                    {"From"},
+		"discord.notice.approval.reminder":                     {"Name", "Approval"},
+		"discord.notice.memory.ceiling":                        {"Name"},
+		"discord.notice.memory.ceiling_limit":                  {"Name", "Limit"},
+		"discord.notice.notices.held_lost":                     {"Count"},
+		"discord.notice.issue.task_undelivered":                {"Issue", "Count"},
+		"discord.notice.notices.undelivered":                   {"Count"},
 		"discord.notice.approval.pick_malformed":               {"Name"},
 		"discord.notice.approval.pick_not_owned":               {"Name"},
 		"discord.notice.approve.ask_unauthenticated":           {"Name"},
@@ -519,10 +536,10 @@ func relayKeyIndex(call *ast.CallExpr, info *types.Info) (int, bool) {
 		return 0, false
 	}
 	switch qualifiedMethod(method) {
-	case gatewayPkg + ".messages.say", contractsPkg + ".Builder.Help", catalogPkg + ".Catalog.Has":
+	case gatewayPkg + ".messages.say", contractsPkg + ".LeafNode.Help", catalogPkg + ".Catalog.Has":
 		return 0, true
 	case gatewayPkg + ".messages.sayIn", gatewayPkg + ".messages.catalogText", gatewayPkg + ".messages.failed",
-		contractsPkg + ".Builder.Param", contractsPkg + ".Builder.ValueParam", catalogPkg + ".Catalog.Message":
+		contractsPkg + ".LeafNode.Param", contractsPkg + ".LeafNode.ValueParam", catalogPkg + ".Catalog.Message":
 		return 1, true
 	}
 	return 0, false
@@ -770,8 +787,8 @@ func TestNotifyPostsTheNoticeInTheGivenLanguage(t *testing.T) {
 	}
 }
 
-func runText(ctx context.Context, cmd contracts.Cmd, in contracts.Input) (string, error) {
-	res, err := cmd.Run(ctx, in)
+func runText(ctx context.Context, cmd contracts.MountedLeaf, in contracts.Input) (string, error) {
+	res, err := cmd.Exec(ctx, in)
 	if err != nil {
 		return "", err
 	}

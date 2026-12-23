@@ -254,6 +254,40 @@ func (m messages) noticeIn(lang i18n.Language, notice contracts.Notice) (string,
 		return m.sayIn(lang, "discord.notice.account.token_exhausted", params), true
 	case contracts.CodeSessionNotCheckpointable:
 		return m.sayIn(lang, "discord.notice.session.not_checkpointable", params), true
+	case contracts.CodeHostOffline:
+		return m.sayIn(lang, "discord.notice.host.offline", params), true
+	case contracts.CodeHostExists:
+		return m.sayIn(lang, "discord.notice.host.exists", params), true
+	case contracts.CodeHostKeyMismatch:
+		return m.sayIn(lang, "discord.notice.host.key_mismatch", params), true
+	case contracts.CodeHostKeyWeak:
+		return m.sayIn(lang, "discord.notice.host.key_weak", params), true
+	case contracts.CodeHostProvisionFailed:
+		return m.sayIn(lang, "discord.notice.host.provision_failed", params), true
+	case contracts.CodeHostKeyStoreFailed:
+		return m.sayIn(lang, "discord.notice.host.key_store_failed", params), true
+	case contracts.CodeHostRegisterFailed:
+		return m.sayIn(lang, "discord.notice.host.register_failed", params), true
+	case contracts.CodeQuotaLow:
+		return m.sayIn(lang, "discord.notice.quota.low", params), true
+	case contracts.CodeSkillPending:
+		return m.sayIn(lang, "discord.notice.skill.pending", params), true
+	case contracts.CodeSessionChecksRed:
+		return m.sayIn(lang, "discord.notice.session.checks_red", params), true
+	case contracts.CodeMCPImportTracked:
+		return m.sayIn(lang, "discord.notice.mcp.import_tracked", params), true
+	case contracts.CodeApprovalReminder:
+		return m.sayIn(lang, "discord.notice.approval.reminder", params), true
+	case contracts.CodeMemoryCeiling:
+		return m.sayIn(lang, "discord.notice.memory.ceiling", params), true
+	case contracts.CodeMemoryCeilingLimit:
+		return m.sayIn(lang, "discord.notice.memory.ceiling_limit", params), true
+	case contracts.CodeHeldNoticesLost:
+		return m.sayIn(lang, "discord.notice.notices.held_lost", params), true
+	case contracts.CodeIssueTaskUndelivered:
+		return m.sayIn(lang, "discord.notice.issue.task_undelivered", params), true
+	case contracts.CodeNoticesUndelivered:
+		return m.sayIn(lang, "discord.notice.notices.undelivered", params), true
 	case contracts.CodeUnexpected:
 		return "", false
 	}
