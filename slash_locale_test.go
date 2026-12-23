@@ -16,14 +16,13 @@ import (
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
-func slashCommandBuilders(lab labelSet) []*dctl.Command {
-	return []*dctl.Command{
-		commandSet(lab),
-		commandSession(lab),
-		commandService(lab),
-		commandStop(lab),
-		commandVerbosity(lab),
+func registeredCommands(t *testing.T) []*dctl.Command {
+	t.Helper()
+	commands := interactionSlash(t, &recordingTransport{}).reg.Commands()
+	if len(commands) == 0 {
+		t.Fatal("no slash command is registered")
 	}
+	return commands
 }
 
 func catalogTexts(lang i18n.Language) map[string]bool {
@@ -45,7 +44,7 @@ func newLocaleCheck() localeCheck {
 
 func TestSlashCommandsCarryFrenchLocalizations(t *testing.T) {
 	check := newLocaleCheck()
-	for _, cmd := range slashCommandBuilders(newLabels(testMessages())) {
+	for _, cmd := range registeredCommands(t) {
 		raw, err := json.Marshal(cmd.JSON())
 		if err != nil {
 			t.Fatal(err)
@@ -92,6 +91,40 @@ func requireFrench(t *testing.T, node map[string]any, field, localized, where st
 	}
 	if !check.french[french] || check.english[french] {
 		t.Errorf("%s: %s = %q, want the French catalogue text", where, localized, french)
+	}
+}
+
+type declaredOption struct {
+	Name     string           `json:"name"`
+	Required bool             `json:"required"`
+	Options  []declaredOption `json:"options"`
+}
+
+func TestSlashCommandsDeclareRequiredOptionsFirst(t *testing.T) {
+	for _, cmd := range registeredCommands(t) {
+		raw, err := json.Marshal(cmd.JSON())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var root declaredOption
+		if err := json.Unmarshal(raw, &root); err != nil {
+			t.Fatal(err)
+		}
+		checkRequiredFirst(t, root, "/"+root.Name)
+	}
+}
+
+func checkRequiredFirst(t *testing.T, node declaredOption, where string) {
+	t.Helper()
+	optional := ""
+	for _, option := range node.Options {
+		if option.Required && optional != "" {
+			t.Errorf("%s: required option %q comes after optional %q, Discord refuses the whole command", where, option.Name, optional)
+		}
+		if !option.Required {
+			optional = option.Name
+		}
+		checkRequiredFirst(t, option, where+" "+option.Name)
 	}
 }
 
