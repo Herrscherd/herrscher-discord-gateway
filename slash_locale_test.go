@@ -335,3 +335,30 @@ func TestFrenchInteractionDispatchEditsTheResponseInFrench(t *testing.T) {
 	s.dispatch(context.Background(), frenchInteraction(), []string{"status"})
 	requireReplies(t, tr, frenchReply(t, "discord.run.done"))
 }
+
+func TestVerbosityOffersEachLevelWithItsLabel(t *testing.T) {
+	raw, err := json.Marshal(commandVerbosity(newLabels(testMessages())).JSON())
+	requireNoError(t, err)
+	var command struct {
+		Options []struct {
+			Choices []struct {
+				Name  string `json:"name"`
+				Value string `json:"value"`
+			} `json:"choices"`
+		} `json:"options"`
+	}
+	requireNoError(t, json.Unmarshal(raw, &command))
+	if len(command.Options) != 1 {
+		t.Fatalf("options = %d, want one", len(command.Options))
+	}
+	var offered []string
+	for _, choice := range command.Options[0].Choices {
+		if choice.Name == "" || strings.HasPrefix(choice.Name, "discord.") {
+			t.Errorf("choice %q is labelled %q, want a text", choice.Value, choice.Name)
+		}
+		offered = append(offered, choice.Value)
+	}
+	if want := []string{"silent", "quiet", "actions", "full"}; !slices.Equal(offered, want) {
+		t.Fatalf("offered levels = %v, want %v", offered, want)
+	}
+}

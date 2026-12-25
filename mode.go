@@ -31,7 +31,7 @@ func (m channelMode) String() string {
 
 func (m channelMode) isSet() bool { return m != 0 }
 
-func (m channelMode) MarshalText() ([]byte, error) { return []byte(m.String()), nil }
+func (m channelMode) MarshalText() ([]byte, error) { return storedWord(m), nil }
 
 func (m *channelMode) UnmarshalText(text []byte) error {
 	*m, _ = parseWord(string(text), channelModes())

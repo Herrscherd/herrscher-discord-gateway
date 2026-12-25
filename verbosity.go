@@ -35,7 +35,7 @@ func (v verbosity) isSet() bool { return v != 0 }
 
 func (v verbosity) rendersProgress() bool { return v != levelSilent }
 
-func (v verbosity) MarshalText() ([]byte, error) { return []byte(v.String()), nil }
+func (v verbosity) MarshalText() ([]byte, error) { return storedWord(v), nil }
 
 func (v *verbosity) UnmarshalText(text []byte) error {
 	*v, _ = parseWord(string(text), verbosities())

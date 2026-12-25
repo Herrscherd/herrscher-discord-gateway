@@ -152,6 +152,18 @@ func TestPauseNoticeIsAnnouncedOnceForSeveralUnresolvedSessions(t *testing.T) {
 	}
 }
 
+func TestPauseNoticeOfAKnownSessionIsApartFromTheChannels(t *testing.T) {
+	f := &fakeRender{}
+	s := quietSink(f)
+	s.rooms.boundTo = func(string) []string { return []string{"s1", "s2"} }
+	s.handle(contracts.Event{T: "paused", Text: "cost"})
+	s.handle(pausedOf("cost"))
+
+	if n := countContaining(f.posts, testMessages().pauseText("cost")); n != 2 {
+		t.Fatalf("posts = %v, want one notice for the channel and one for the known session", f.posts)
+	}
+}
+
 func TestPauseNoticeIsAnnouncedAgainAfterAnAbandonedTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
