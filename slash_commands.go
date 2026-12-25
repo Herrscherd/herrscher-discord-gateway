@@ -272,13 +272,14 @@ func commandStop(lab labelSet) *dctl.Command {
 func commandVerbosity(lab labelSet) *dctl.Command {
 	return lab.command("verbosity", "discord.slash.verbosity").
 		Perms(dctl.PermManageGuild).
-		With(
-			lab.str("level", "discord.slash.verbosity.level", true).
-				Choices(
-					lab.choice(levelSilent.String(), "discord.slash.verbosity.level.silent"),
-					lab.choice(levelQuiet.String(), "discord.slash.verbosity.level.quiet"),
-					lab.choice(levelActions.String(), "discord.slash.verbosity.level.actions"),
-					lab.choice(levelFull.String(), "discord.slash.verbosity.level.full"),
-				),
-		)
+		With(lab.str("level", "discord.slash.verbosity.level", true).Choices(verbosityChoices(lab)...))
+}
+
+func verbosityChoices(lab labelSet) []dctl.Choice {
+	levels := verbosities()
+	choices := make([]dctl.Choice, 0, len(levels))
+	for _, level := range levels {
+		choices = append(choices, lab.choice(level.String(), "discord.slash.verbosity.level."+level.String()))
+	}
+	return choices
 }
