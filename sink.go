@@ -141,8 +141,8 @@ func (s *sink) onProject(event contracts.Event) {
 	if event.Project == "" {
 		return
 	}
-	session := s.rooms.nameOf(event.SessionIncarnation)
-	if !s.rooms.isCurrent(s.ch, session, event.SessionIncarnation) {
+	session, bound := s.rooms.current(s.ch, event.SessionIncarnation)
+	if !bound {
 		return
 	}
 	fresh, err := s.rooms.rememberProject(s.ch, event.Project)

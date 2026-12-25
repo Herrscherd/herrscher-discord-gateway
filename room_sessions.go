@@ -20,9 +20,10 @@ func (r roomSessions) speaking(conv, incarnation string) string {
 	return bound[0]
 }
 
-func (r roomSessions) isCurrent(conv, session, incarnation string) bool {
+func (r roomSessions) current(conv, incarnation string) (string, bool) {
+	session := r.nameOf(incarnation)
 	if session == "" || incarnation == "" {
-		return false
+		return "", false
 	}
-	return slices.Contains(r.boundTo(conv), session) && r.incarnationOf(session) == incarnation
+	return session, slices.Contains(r.boundTo(conv), session) && r.incarnationOf(session) == incarnation
 }
