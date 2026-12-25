@@ -28,7 +28,7 @@ type accessSettings struct {
 	channels idSet
 	ignored  idSet
 	allowAll bool
-	bots     string
+	bots     botPolicy
 }
 
 type router struct {
@@ -89,7 +89,7 @@ func newRouter(ctrl func() contracts.SessionControl, api client, binds *bindStor
 	}
 }
 
-func (r *router) chatType(conv string, direct bool) string {
+func (r *router) chatKind(conv string, direct bool) chatKind {
 	switch {
 	case direct:
 		return chatDM
@@ -100,7 +100,7 @@ func (r *router) chatType(conv string, direct bool) string {
 	}
 }
 
-func (r *router) mode(conv, parent string) string {
+func (r *router) mode(conv, parent string) channelMode {
 	mode := r.storedMode(conv, parent)
 	if mode == ambientMode && r.cfg.agent == "" {
 		return offMode
@@ -108,12 +108,11 @@ func (r *router) mode(conv, parent string) string {
 	return mode
 }
 
-func (r *router) storedMode(conv, parent string) string {
-	if v := r.binds.Mode(addressOf(conv).channel); v != "" {
-		return v
-	}
-	if parent != "" {
-		return r.binds.Mode(parent)
+func (r *router) storedMode(conv, parent string) channelMode {
+	for _, channel := range []string{addressOf(conv).channel, parent} {
+		if mode := r.binds.Mode(channel); mode.isSet() {
+			return mode
+		}
 	}
 	return normalMode
 }
@@ -144,15 +143,15 @@ func (r *router) onMessage(ctx context.Context, msg messageCreate) {
 	if !r.answersAsHouse(msg, parent) {
 		return
 	}
-	chatType := r.chatType(msg.ChannelID, msg.direct())
-	slot := r.cfg.scope.slot(chatType, msg.ChannelID, msg.Author.ID)
+	kind := r.chatKind(msg.ChannelID, msg.direct())
+	slot := r.cfg.scope.slot(kind, msg.ChannelID, msg.Author.ID)
 	unlock := r.slots.lock(slot)
 	defer unlock()
 	if session := r.binds.Session(slot); session != "" {
 		if r.fork(ctx, ctrl, session, msg) {
 			return
 		}
-		if r.sendToBound(ctx, ctrl, session, msg.ChannelID, msg, r.cfg.scope.multiUser(chatType)) {
+		if r.sendToBound(ctx, ctrl, session, msg.ChannelID, msg, r.cfg.scope.multiUser(kind)) {
 			return
 		}
 		r.sinks.turns.forgetPlaybook(session)
@@ -169,8 +168,8 @@ func (r *router) admittedBeforeRouting(msg messageCreate, parent string) bool {
 
 func (r *router) answersAsHouse(msg messageCreate, parent string) bool {
 	mode := r.mode(msg.ChannelID, parent)
-	chatType := r.chatType(msg.ChannelID, msg.direct())
-	if mode != ambientMode && !r.cfg.address.addressed(msg, chatType, parent) {
+	kind := r.chatKind(msg.ChannelID, msg.direct())
+	if mode != ambientMode && !r.cfg.address.addressed(msg, kind, parent) {
 		return false
 	}
 	return r.acl.permits(msg, parent, r.cfg.address.mentioned(msg))
@@ -328,7 +327,7 @@ func (r *router) sessionOf(ctrl contracts.SessionControl, conv, user string, dir
 }
 
 func (r *router) boundSession(ctrl contracts.SessionControl, conv, user string, direct bool) string {
-	if s := r.binds.Session(r.cfg.scope.slot(r.chatType(conv, direct), conv, user)); s != "" {
+	if s := r.binds.Session(r.cfg.scope.slot(r.chatKind(conv, direct), conv, user)); s != "" {
 		return s
 	}
 	if s := r.binds.Session(conv); s != "" {

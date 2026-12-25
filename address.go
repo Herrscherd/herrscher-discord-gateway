@@ -23,14 +23,14 @@ func (p addressPolicy) repliesToSelf(m messageCreate) bool {
 	return p.appID != "" && m.Referenced != nil && m.Referenced.Author.ID == p.appID
 }
 
-func (p addressPolicy) addressed(msg messageCreate, chatType, parent string) bool {
+func (p addressPolicy) addressed(msg messageCreate, kind chatKind, parent string) bool {
 	if p.mentioned(msg) || p.repliesToSelf(msg) {
 		return true
 	}
-	if chatType == chatDM {
+	if kind == chatDM {
 		return true
 	}
-	if chatType == chatThread && !p.threadRequireMention {
+	if kind == chatThread && !p.threadRequireMention {
 		return true
 	}
 	if p.free.matches(msg.ChannelID, parent) {

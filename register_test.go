@@ -39,9 +39,9 @@ func TestNoGuildSettingIsDeclared(t *testing.T) {
 }
 
 func TestVerbositySettingFallsBackToSilent(t *testing.T) {
-	for _, v := range []string{levelSilent, levelQuiet, levelActions, levelFull} {
-		if got := verbositySetting(v); got != v {
-			t.Errorf("verbositySetting(%q) = %q, want it kept", v, got)
+	for word, want := range map[string]verbosity{"silent": levelSilent, "quiet": levelQuiet, "actions": levelActions, "full": levelFull} {
+		if got := verbositySetting(word); got != want {
+			t.Errorf("verbositySetting(%q) = %q, want it kept", word, got)
 		}
 	}
 	for _, v := range []string{"", "FULL", "verbose", "1"} {

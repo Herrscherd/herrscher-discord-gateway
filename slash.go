@@ -231,14 +231,15 @@ func (s *slash) handleVerbosity(ctx context.Context, interaction dctl.Interactio
 	return dctl.Response{}, nil
 }
 
-func (s *slash) setVerbosity(texts messages, channel, level string) string {
-	if !knownLevel(level) {
-		return texts.say("discord.verbosity.unknown", map[string]any{"Level": neutralise(level)})
+func (s *slash) setVerbosity(texts messages, channel, word string) string {
+	level, ok := parseWord(word, verbosities())
+	if !ok {
+		return texts.say("discord.verbosity.unknown", map[string]any{"Level": neutralise(word)})
 	}
 	if s.binds == nil {
 		return texts.say("discord.store.unavailable", nil)
 	}
-	return s.saveNote(texts, s.binds.SetLevel(channel, level), "bind store", texts.say("discord.verbosity.set", map[string]any{"Level": neutralise(level)}))
+	return s.saveNote(texts, s.binds.SetLevel(channel, level), "bind store", texts.say("discord.verbosity.set", map[string]any{"Level": neutralise(level.String())}))
 }
 
 func (s *slash) autoSession(ctx context.Context, ix dctl.Interaction) ([]dctl.AutocompleteChoice, error) {

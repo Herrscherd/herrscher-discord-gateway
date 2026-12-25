@@ -64,14 +64,14 @@ func TestTurnPlaceOfADirectMessageHasNoRoomName(t *testing.T) {
 }
 
 func TestRoomKindFollowsTheChatType(t *testing.T) {
-	cases := map[string]string{
+	cases := map[chatKind]string{
 		chatDM:      contracts.RoomDirect,
 		chatThread:  contracts.RoomThread,
 		chatChannel: contracts.RoomChannel,
 	}
 	for chat, want := range cases {
 		if got := roomKindOf(chat); got != want {
-			t.Fatalf("roomKindOf(%q) = %q, want %q", chat, got, want)
+			t.Fatalf("roomKindOf(%d) = %q, want %q", chat, got, want)
 		}
 	}
 }

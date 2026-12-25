@@ -117,7 +117,7 @@ func TestSinkProgressSpeaksTheSessionLanguage(t *testing.T) {
 	f := &fakeRender{}
 	ctrl := newFakeCtrl()
 	sessionLanguageOf(ctrl, "chanA", i18n.French)
-	set := newSinks(testRun(), f, staticLevels("full"), "", false, testMessages(), testLog())
+	set := newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())
 	set.langs = sessionLanguages{
 		ctrl:  func() contracts.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
@@ -147,7 +147,7 @@ func TestSessionLanguageIsResolvedOncePerTurn(t *testing.T) {
 	f := &fakeRender{}
 	ctrl := &countingCtrl{fakeCtrl: newFakeCtrl()}
 	sessionLanguageOf(ctrl.fakeCtrl, "chanA", i18n.French)
-	set := newSinks(testRun(), f, staticLevels("full"), "", false, testMessages(), testLog())
+	set := newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())
 	set.langs = sessionLanguages{
 		ctrl:  func() contracts.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
@@ -170,7 +170,7 @@ func TestSessionLanguageChangedBetweenTurnsProgressFollows(t *testing.T) {
 	f := &fakeRender{}
 	ctrl := newFakeCtrl()
 	sessionLanguageOf(ctrl, "chanA", i18n.French)
-	set := newSinks(testRun(), f, staticLevels("full"), "", false, testMessages(), testLog())
+	set := newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())
 	set.langs = sessionLanguages{
 		ctrl:  func() contracts.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
@@ -196,7 +196,7 @@ func TestSessionLanguageRefreshedWhenANewHumanArrivesBeforeTheEnd(t *testing.T) 
 	f := &fakeRender{}
 	ctrl := newFakeCtrl()
 	sessionLanguageOf(ctrl, "chanA", i18n.French)
-	set := newSinks(testRun(), f, staticLevels("full"), "", false, testMessages(), testLog())
+	set := newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())
 	set.langs = sessionLanguages{
 		ctrl:  func() contracts.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
@@ -220,7 +220,7 @@ func TestSessionLanguageCountStaysOnePerTurnAcrossTurns(t *testing.T) {
 	f := &fakeRender{}
 	ctrl := &countingCtrl{fakeCtrl: newFakeCtrl()}
 	sessionLanguageOf(ctrl.fakeCtrl, "chanA", i18n.French)
-	set := newSinks(testRun(), f, staticLevels("full"), "", false, testMessages(), testLog())
+	set := newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())
 	set.langs = sessionLanguages{
 		ctrl:  func() contracts.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),

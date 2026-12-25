@@ -208,10 +208,10 @@ func TestRenderedVerbosityReplyFollowsItsLanguage(t *testing.T) {
 	s := &slash{log: testLog(), msgs: testMessages(), binds: binds}
 
 	french := testMessages().in(i18n.French)
-	if got, want := s.setVerbosity(french, "c1", levelFull), "verbosité de ce salon : "+levelFull; got != want {
+	if got, want := s.setVerbosity(french, "c1", "full"), "verbosité de ce salon : full"; got != want {
 		t.Fatalf("french verbosity reply = %q, want %q", got, want)
 	}
-	if got, want := s.setVerbosity(testMessages(), "c2", levelFull), "verbosity of this channel: "+levelFull; got != want {
+	if got, want := s.setVerbosity(testMessages(), "c2", "full"), "verbosity of this channel: full"; got != want {
 		t.Fatalf("english verbosity reply = %q, want %q", got, want)
 	}
 }

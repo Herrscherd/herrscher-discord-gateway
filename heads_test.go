@@ -260,7 +260,7 @@ func TestDisabledAckHeadAddsNoReaction(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := &fakeRender{channel: "c1"}
-	s := newSink(testRun(), f, "c1", staticLevel("full"), "", false, msgs, testLog())
+	s := newSink(testRun(), f, "c1", staticLevel(levelFull), "", false, msgs, testLog())
 	s.noteUser(context.Background(), "c1", "u1", "42")
 	s.handle(contracts.Event{T: "human", Who: "alice", Text: "hi"})
 	s.handle(contracts.Event{T: "reply", Text: "done", Done: true})

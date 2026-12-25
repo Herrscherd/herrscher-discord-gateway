@@ -88,7 +88,7 @@ func newTestSink(f *fakeRender) *sink {
 	if ch == "" {
 		ch = "c1"
 	}
-	s := newSink(testRun(), f, ch, staticLevel("full"), "", false, testMessages(), testLog())
+	s := newSink(testRun(), f, ch, staticLevel(levelFull), "", false, testMessages(), testLog())
 	s.nameOf = testSessionNames
 	return s
 }
@@ -99,14 +99,14 @@ func armTurn(s *sink, ref msgRef) contracts.Event {
 }
 
 func TestSinkDefaultsToSilent(t *testing.T) {
-	if s := newSink(testRun(), &fakeRender{}, "c1", staticLevel(""), "", false, testMessages(), testLog()); s.level() != levelSilent {
+	if s := newSink(testRun(), &fakeRender{}, "c1", nil, "", false, testMessages(), testLog()); s.level() != levelSilent {
 		t.Fatalf("default level = %q, want %q", s.level(), levelSilent)
 	}
 }
 
 func TestSinkLevelIsResolvedPerTurn(t *testing.T) {
 	level := levelSilent
-	s := newSink(testRun(), &fakeRender{channel: "c1"}, "c1", func() string { return level }, "", false, testMessages(), testLog())
+	s := newSink(testRun(), &fakeRender{channel: "c1"}, "c1", func() verbosity { return level }, "", false, testMessages(), testLog())
 
 	s.handle(contracts.Event{T: "human"})
 	if s.pv != nil {
@@ -197,7 +197,7 @@ func TestEmptyReplyStillAnswers(t *testing.T) {
 
 func TestSinksRenderPerConversationIndependently(t *testing.T) {
 	f := &fakeRender{}
-	set := newSinks(testRun(), f, staticLevels("full"), "", false, testMessages(), testLog())
+	set := newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())
 
 	set.at("chanA").noteUser(context.Background(), "chanA", "mA", "42")
 	set.at("chanB").noteUser(context.Background(), "chanB", "mB", "42")
@@ -219,7 +219,7 @@ func TestSinksRenderPerConversationIndependently(t *testing.T) {
 
 func TestGatewayEmitToRoutesByConversation(t *testing.T) {
 	f := &fakeRender{}
-	g := &Gateway{sinks: newSinks(testRun(), f, staticLevels("full"), "", false, testMessages(), testLog())}
+	g := &Gateway{sinks: newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())}
 
 	g.EmitTo(contracts.Conversation{ID: "chanA"}, contracts.Event{T: "reply", Text: "hello A", Done: true})
 	g.Emit(contracts.Event{T: "reply", Text: "orphan", Done: true})

@@ -6,10 +6,12 @@ import (
 	"strings"
 )
 
+type chatKind uint8
+
 const (
-	chatDM      = "dm"
-	chatThread  = "thread"
-	chatChannel = "channel"
+	chatDM chatKind = iota + 1
+	chatThread
+	chatChannel
 )
 
 type sessionScope struct {
@@ -19,29 +21,29 @@ type sessionScope struct {
 
 func defaultScope() sessionScope { return sessionScope{groupPerUser: true} }
 
-func (s sessionScope) isolatesUser(chatType string) bool {
-	switch chatType {
+func (s sessionScope) isolatesUser(kind chatKind) bool {
+	switch kind {
 	case chatDM:
 		return false
 	case chatThread:
 		return s.threadPerUser
-	default:
-		return s.groupPerUser
+	case chatChannel:
 	}
+	return s.groupPerUser
 }
 
-func (s sessionScope) multiUser(chatType string) bool {
-	if chatType == chatDM {
+func (s sessionScope) multiUser(kind chatKind) bool {
+	if kind == chatDM {
 		return false
 	}
-	return !s.isolatesUser(chatType)
+	return !s.isolatesUser(kind)
 }
 
-func (s sessionScope) slot(chatType, conv, user string) string {
+func (s sessionScope) slot(kind chatKind, conv, user string) string {
 	if conv == "" {
 		return ""
 	}
-	if s.isolatesUser(chatType) && user != "" {
+	if s.isolatesUser(kind) && user != "" {
 		return conv + ":" + user
 	}
 	return conv

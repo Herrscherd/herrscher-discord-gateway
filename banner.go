@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
@@ -22,15 +23,31 @@ const (
 	bannerProjectParam   = "Project"
 )
 
-type bannerStyle string
+type bannerStyle uint8
 
 const (
-	bannerShort bannerStyle = "short"
-	bannerFull  bannerStyle = "full"
-	bannerOff   bannerStyle = "off"
+	bannerShort bannerStyle = iota + 1
+	bannerFull
+	bannerOff
 
 	defaultBannerStyle = bannerShort
 )
+
+func bannerStyles() []bannerStyle {
+	return []bannerStyle{bannerShort, bannerFull, bannerOff}
+}
+
+func (s bannerStyle) String() string {
+	switch s {
+	case bannerShort:
+		return "short"
+	case bannerFull:
+		return "full"
+	case bannerOff:
+		return offWord
+	}
+	return strconv.Itoa(int(s))
+}
 
 func sessionBannerCodes() []contracts.Code {
 	return []contracts.Code{
@@ -50,11 +67,11 @@ func sessionBannerCodes() []contracts.Code {
 }
 
 func bannerSetting(raw string, log *slog.Logger) bannerStyle {
-	style := bannerStyle(strings.ToLower(strings.TrimSpace(raw)))
-	switch style {
-	case "":
+	word := strings.ToLower(strings.TrimSpace(raw))
+	if word == "" {
 		return defaultBannerStyle
-	case bannerShort, bannerFull, bannerOff:
+	}
+	if style, ok := parseWord(word, bannerStyles()); ok {
 		return style
 	}
 	log.Warn("DISCORD_BANNER is not short, full or off, the session banner stays short", "value", raw)

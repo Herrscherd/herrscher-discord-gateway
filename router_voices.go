@@ -33,8 +33,8 @@ func (v voiceRoute) mayMatterBlank(msg messageCreate, parent string) bool {
 }
 
 func (r *router) blankMayMatter(ctrl contracts.SessionControl, msg messageCreate, parent string) bool {
-	chatType := r.chatType(msg.ChannelID, msg.direct())
-	if r.mode(msg.ChannelID, parent) == ambientMode || r.cfg.address.addressed(msg, chatType, parent) {
+	kind := r.chatKind(msg.ChannelID, msg.direct())
+	if r.mode(msg.ChannelID, parent) == ambientMode || r.cfg.address.addressed(msg, kind, parent) {
 		return true
 	}
 	for _, route := range r.voiceRoutes(ctrl) {
@@ -258,9 +258,9 @@ func (r *router) answerAs(ctx context.Context, ctrl contracts.SessionControl, ro
 	}
 	conv := voiced(bare, route.agent)
 	msg.ChannelID = conv
-	chatType := r.chatType(conv, msg.direct())
-	slot := r.cfg.scope.slot(chatType, conv, msg.Author.ID)
-	shared := r.cfg.scope.multiUser(chatType)
+	kind := r.chatKind(conv, msg.direct())
+	slot := r.cfg.scope.slot(kind, conv, msg.Author.ID)
+	shared := r.cfg.scope.multiUser(kind)
 	if session := r.binds.Session(slot); session != "" {
 		if r.sendToBound(ctx, ctrl, session, conv, msg, shared) {
 			return

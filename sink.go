@@ -26,7 +26,7 @@ type sink struct {
 	run       lifetime
 	rc        renderClient
 	ch        string
-	level     func() string
+	level     func() verbosity
 	owner     string
 	tidy      bool
 	base      messages
@@ -51,9 +51,9 @@ type sink struct {
 
 type msgRef struct{ ch, id, author string }
 
-func newSink(run lifetime, renderer renderClient, channel string, level func() string, owner string, tidy bool, msgs messages, log *slog.Logger) *sink {
+func newSink(run lifetime, renderer renderClient, channel string, level func() verbosity, owner string, tidy bool, msgs messages, log *slog.Logger) *sink {
 	if level == nil {
-		level = staticLevel("")
+		level = staticLevel(defaultLevel)
 	}
 	return &sink{run: run, rc: renderer, ch: channel, level: level, owner: owner, tidy: tidy, base: msgs, msgs: msgs, log: log, turns: newTurnBook()}
 }
@@ -73,20 +73,18 @@ func (s *sink) endTurn() {
 	s.localized = false
 }
 
-func staticLevel(level string) func() string {
-	level = verbositySetting(level)
-	return func() string { return level }
+func staticLevel(level verbosity) func() verbosity {
+	return func() verbosity { return level }
 }
 
-func staticLevels(level string) func(string) string {
-	level = verbositySetting(level)
-	return func(string) string { return level }
+func staticLevels(level verbosity) func(string) verbosity {
+	return func(string) verbosity { return level }
 }
 
 type sinks struct {
 	run   lifetime
 	rc    renderClient
-	level func(conv string) string
+	level func(conv string) verbosity
 	owner string
 	tidy  bool
 	msgs  messages
@@ -103,9 +101,9 @@ type sinks struct {
 	m  map[string]*sink
 }
 
-func newSinks(run lifetime, renderer renderClient, level func(conv string) string, owner string, tidy bool, msgs messages, log *slog.Logger) *sinks {
+func newSinks(run lifetime, renderer renderClient, level func(conv string) verbosity, owner string, tidy bool, msgs messages, log *slog.Logger) *sinks {
 	if level == nil {
-		level = staticLevels("")
+		level = staticLevels(defaultLevel)
 	}
 	return &sinks{run: run, rc: renderer, level: level, owner: owner, tidy: tidy, msgs: msgs, log: log, turns: newTurnBook(), m: make(map[string]*sink)}
 }
@@ -116,7 +114,7 @@ func (s *sinks) at(convID string) *sink {
 	if v := s.m[convID]; v != nil {
 		return v
 	}
-	created := newSink(s.run, s.rc, convID, func() string { return s.level(convID) }, s.owner, s.tidy, s.msgs, s.log)
+	created := newSink(s.run, s.rc, convID, func() verbosity { return s.level(convID) }, s.owner, s.tidy, s.msgs, s.log)
 	created.langs = s.langs
 	created.turns = s.turns
 	created.nameOf = s.nameOf
@@ -265,7 +263,7 @@ func (s *sink) apply(ctx context.Context, event contracts.Event) {
 }
 
 func (s *sink) onHuman(ctx context.Context, trigger msgRef) {
-	if level := s.level(); rendersProgress(level) {
+	if level := s.level(); level.rendersProgress() {
 		s.pv = newProgressView(s.upsertStatus, level, time.Now(), s.msgs, s.log)
 		s.pv.maxLen = s.rc.TextLimit(s.ch)
 	}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"sort"
 	"sync"
 )
@@ -15,14 +16,14 @@ type bindStore struct {
 	locked  error
 	write   func(path string, data []byte) error
 
-	Channels           map[string]string `json:"channels"`
-	Threads            map[string]bool   `json:"threads,omitempty"`
-	Levels             map[string]string `json:"levels,omitempty"`
-	Modes              map[string]string `json:"modes,omitempty"`
-	Repos              map[string]string `json:"repos,omitempty"`
-	Parents            map[string]string `json:"parents,omitempty"`
-	Openers            map[string]string `json:"openers,omitempty"`
-	OpenerIncarnations map[string]string `json:"openerIncarnations,omitempty"`
+	Channels           map[string]string      `json:"channels"`
+	Threads            map[string]bool        `json:"threads,omitempty"`
+	Levels             map[string]verbosity   `json:"levels,omitempty"`
+	Modes              map[string]channelMode `json:"modes,omitempty"`
+	Repos              map[string]string      `json:"repos,omitempty"`
+	Parents            map[string]string      `json:"parents,omitempty"`
+	Openers            map[string]string      `json:"openers,omitempty"`
+	OpenerIncarnations map[string]string      `json:"openerIncarnations,omitempty"`
 
 	people map[string]map[string]map[string]bool
 }
@@ -35,12 +36,13 @@ func newBindStore(path string, log *slog.Logger) *bindStore {
 		log.Warn("bind store unreadable or corrupt, binding is refused until the file is repaired", "path", path, "err", err)
 	}
 	store.ensureMaps()
+	store.dropUnknownWords()
 	return store
 }
 
 func (s *bindStore) resetMaps() {
-	s.Channels, s.Threads, s.Levels = make(map[string]string), make(map[string]bool), make(map[string]string)
-	s.Modes, s.Repos, s.Parents = make(map[string]string), make(map[string]string), make(map[string]string)
+	s.Channels, s.Threads, s.Levels = make(map[string]string), make(map[string]bool), make(map[string]verbosity)
+	s.Modes, s.Repos, s.Parents = make(map[string]channelMode), make(map[string]string), make(map[string]string)
 	s.Openers = make(map[string]string)
 	s.OpenerIncarnations = make(map[string]string)
 }
@@ -53,10 +55,10 @@ func (s *bindStore) ensureMaps() {
 		s.Threads = make(map[string]bool)
 	}
 	if s.Levels == nil {
-		s.Levels = make(map[string]string)
+		s.Levels = make(map[string]verbosity)
 	}
 	if s.Modes == nil {
-		s.Modes = make(map[string]string)
+		s.Modes = make(map[string]channelMode)
 	}
 	if s.Repos == nil {
 		s.Repos = make(map[string]string)
@@ -70,6 +72,11 @@ func (s *bindStore) ensureMaps() {
 	if s.OpenerIncarnations == nil {
 		s.OpenerIncarnations = make(map[string]string)
 	}
+}
+
+func (s *bindStore) dropUnknownWords() {
+	maps.DeleteFunc(s.Levels, func(_ string, level verbosity) bool { return !level.isSet() })
+	maps.DeleteFunc(s.Modes, func(_ string, mode channelMode) bool { return !mode.isSet() })
 }
 
 func (s *bindStore) persist(mutate func()) error {
@@ -126,15 +133,15 @@ func (s *bindStore) Parent(conv string) string {
 	return s.Parents[conv]
 }
 
-func (s *bindStore) Level(channel string) string {
+func (s *bindStore) Level(channel string) verbosity {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.Levels[channel]
 }
 
-func (s *bindStore) SetLevel(channel, level string) error {
+func (s *bindStore) SetLevel(channel string, level verbosity) error {
 	return s.persist(func() {
-		if level == "" {
+		if !level.isSet() {
 			delete(s.Levels, channel)
 			return
 		}
@@ -142,13 +149,13 @@ func (s *bindStore) SetLevel(channel, level string) error {
 	})
 }
 
-func (s *bindStore) Mode(channel string) string {
+func (s *bindStore) Mode(channel string) channelMode {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.Modes[channel]
 }
 
-func (s *bindStore) channelsInMode(mode string) []string {
+func (s *bindStore) channelsInMode(mode channelMode) []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var channels []string
@@ -161,9 +168,9 @@ func (s *bindStore) channelsInMode(mode string) []string {
 	return channels
 }
 
-func (s *bindStore) SetMode(channel, mode string) error {
+func (s *bindStore) SetMode(channel string, mode channelMode) error {
 	return s.persist(func() {
-		if mode == "" {
+		if !mode.isSet() {
 			delete(s.Modes, channel)
 			return
 		}
