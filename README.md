@@ -46,6 +46,10 @@ interchangeable.
 | `heads_file` | `DISCORD_HEADS_FILE` | built-in heads | JSON file overriding the emoji heads, see below |
 | | `DCTL_STATE_DIR` | `~/.config/dctl` | where the router and allow stores live |
 
+`allow_bots`, `verbosity` and `banner` take one word out of a list, whatever its case
+and the spaces around it. Any other word logs a warning in the daemon log, in the
+operator's language, and the gateway uses the default.
+
 Ports implemented: `Gateway`, `EventSink`, `RoutedEventSink`,
 `SessionControlReceiver`, `ChannelReader`, `MenuRouter`, `ChannelAdmin`,
 `Prober`, `CommandSource`, `MessageEditor`, `NoticeSink`.
@@ -112,8 +116,7 @@ When a session opens, the host posts a banner into its channel. `DISCORD_BANNER`
 The details are not lost under `short` or `off`. A `/session new` typed in
 Discord answers the person who typed it, ephemerally, with the full description of
 the session, so under `short` the channel stays readable and the paths, branch,
-command and model go only to the requester. An unknown value logs a warning in the
-daemon log and the gateway uses `short`.
+command and model go only to the requester.
 
 ## Who it answers, and when
 

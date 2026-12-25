@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
@@ -43,14 +44,14 @@ func init() {
 		{Key: "allowed_channels", Env: "DISCORD_ALLOWED_CHANNELS", Help: "discord.setting.allowed_channels"},
 		{Key: "ignored_channels", Env: "DISCORD_IGNORED_CHANNELS", Help: "discord.setting.ignored_channels"},
 		{Key: "allow_all_users", Env: "DISCORD_ALLOW_ALL_USERS", Help: "discord.setting.allow_all_users"},
-		{Key: "allow_bots", Env: "DISCORD_ALLOW_BOTS", Help: "discord.setting.allow_bots"},
+		{Key: botsSettingKey, Env: botsSettingEnv, Help: "discord.setting.allow_bots"},
 		{Key: "require_mention", Env: "DISCORD_REQUIRE_MENTION", Help: "discord.setting.require_mention"},
 		{Key: "thread_require_mention", Env: "DISCORD_THREAD_REQUIRE_MENTION", Help: "discord.setting.thread_require_mention"},
 		{Key: "free_response_channels", Env: "DISCORD_FREE_RESPONSE_CHANNELS", Help: "discord.setting.free_response_channels"},
 		{Key: "sessions_per_user", Env: "DISCORD_SESSIONS_PER_USER", Help: "discord.setting.sessions_per_user"},
 		{Key: "thread_sessions_per_user", Env: "DISCORD_THREAD_SESSIONS_PER_USER", Help: "discord.setting.thread_sessions_per_user"},
 		{Key: "agent", Env: "DISCORD_AGENT", Help: "discord.setting.agent"},
-		{Key: "verbosity", Env: "DISCORD_VERBOSITY", Help: "discord.setting.verbosity"},
+		{Key: verbositySettingKey, Env: verbositySettingEnv, Help: "discord.setting.verbosity"},
 		{Key: bannerSettingKey, Env: bannerSettingEnv, Help: "discord.setting.banner"},
 		{Key: "context_messages", Env: "DISCORD_CONTEXT_MESSAGES", Help: "discord.setting.context_messages"},
 		{Key: "playbook", Env: "DISCORD_PLAYBOOK", Help: "discord.setting.playbook"},
@@ -128,7 +129,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 	binds := newBindStore(bindPath, log)
 	plat.binds = binds
 
-	level := verbositySetting(cfg.Get("verbosity"))
+	level := verbositySetting().read(cfg.Get(verbositySettingKey), msgs)
 	gateway.langs = sessionLanguages{ctrl: func() contracts.SessionControl { return gateway.slash.ctrl }, binds: binds}
 	sinks := newSinks(sinkWiring{
 		run:   run,
@@ -158,7 +159,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 	}
 
 	gateway.deletes = switchSetting(cfg.Get("message_deletes"), false)
-	gateway.banner = bannerSetting(cfg.Get(bannerSettingKey), log)
+	gateway.banner = bannerSetting().read(cfg.Get(bannerSettingKey), msgs)
 	gateway.selfID = appID
 	plat.selfID = appID
 
@@ -199,7 +200,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 				channels: newIDSet(cfg.Get("allowed_channels")),
 				ignored:  newIDSet(cfg.Get("ignored_channels")),
 				allowAll: switchSetting(cfg.Get("allow_all_users"), false),
-				bots:     botsSetting(cfg.Get("allow_bots")),
+				bots:     botsSetting().read(cfg.Get(botsSettingKey), msgs),
 			},
 			address: address,
 			scope:   scope,
@@ -245,7 +246,7 @@ func storePath(name string) (string, error) {
 }
 
 func intSetting(v string, def int) int {
-	number, err := strconv.Atoi(v)
+	number, err := strconv.Atoi(strings.TrimSpace(v))
 	if err != nil || number < 0 {
 		return def
 	}

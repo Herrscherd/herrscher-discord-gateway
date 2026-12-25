@@ -6,6 +6,11 @@ import (
 	"sync"
 )
 
+const (
+	botsSettingKey = "allow_bots"
+	botsSettingEnv = "DISCORD_ALLOW_BOTS"
+)
+
 type botPolicy uint8
 
 const (
@@ -41,11 +46,8 @@ func (b botPolicy) admits(mentioned bool) bool {
 	return false
 }
 
-func botsSetting(raw string) botPolicy {
-	if policy, ok := parseWord(settingWord(raw), botPolicies()); ok {
-		return policy
-	}
-	return botsNone
+func botsSetting() wordSetting[botPolicy] {
+	return wordSetting[botPolicy]{env: botsSettingEnv, known: botPolicies(), fallback: botsNone}
 }
 
 type accessPolicy struct {
