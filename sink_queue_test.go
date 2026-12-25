@@ -83,7 +83,6 @@ func TestSinkRunsEventsInSubmissionOrder(t *testing.T) {
 		s.rooms.nameOf = testSessionNames
 		var wg sync.WaitGroup
 
-		s.noteUser(context.Background(), "c1", "m1", "42")
 		wg.Go(func() { s.handle(armTurn(s, msgRef{ch: "c1", id: "m1", author: "42"})) })
 		synctest.Wait()
 		wg.Go(func() { s.ack(context.Background(), "c1", "m2", "42") })
@@ -175,34 +174,6 @@ func TestSinkWaiterLeavesWhenItsContextEndsDuringARenderCall(t *testing.T) {
 		want := []string{"post:" + englishHead(headFail) + " a", "late"}
 		if !slices.Equal(g.calls, want) {
 			t.Fatalf("render calls = %q, want %q: a step whose waiter gave up must still run, in order", g.calls, want)
-		}
-	})
-}
-
-func TestSinkCancelledNoteDoesNotHideTheNextHumanAck(t *testing.T) {
-	runSinkBubble(t, func(t *testing.T) {
-		t.Helper()
-		g := newGatedRender()
-		s := newSink(testWiring(g), newTurnBook(), "c1", staticLevel(levelSilent))
-		s.rooms.nameOf = testSessionNames
-		var wg sync.WaitGroup
-
-		wg.Go(func() { s.fail(context.Background(), "a") })
-		synctest.Wait()
-		wg.Go(func() { s.noteUser(context.Background(), "c1", "m1", "42") })
-		synctest.Wait()
-
-		cancelled, cancel := context.WithCancel(context.Background())
-		cancel()
-		s.noteUser(cancelled, "c1", "m2", "42")
-
-		close(g.release)
-		wg.Wait()
-		s.handle(armTurn(s, msgRef{ch: "c1", id: "m2", author: "42"}))
-
-		want := []string{"post:" + englishHead(headFail) + " a", "react:m2:" + englishHead(headAck)}
-		if !slices.Equal(g.calls, want) {
-			t.Fatalf("render calls = %q, want %q: the human ack must target m2, the last message noted", g.calls, want)
 		}
 	})
 }

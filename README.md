@@ -296,7 +296,7 @@ deliberately narrow.
 - **Only for a turn that produced an answer.** A turn that died keeps its ping. It
   is the only remaining record of what was wanted.
 - **Only for a message the configured owner wrote.** A turn can be acked on
-  somebody else's message, since the channel reader records the last non-bot one
+  somebody else's message, since the ack goes on the message that opened the turn
   whoever sent it, and deleting that is not tidying, it is moderating.
 - **Only for a ping written in the very conversation the answer landed in.** This
   is not caution but correctness: a support channel starts its thread **on** the

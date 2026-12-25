@@ -89,15 +89,18 @@ func TestTidyFallsBackToClearingTheAckWhenDeleteFails(t *testing.T) {
 func TestTidyKeepsAPingThatArrivedMidTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := tidySink(f, "c1")
-	s.ack(context.Background(), "c1", "m1", "42")
-	s.noteUser(context.Background(), "c1", "m2", "42")
+	s.rooms.nameOf = testSessionNames
+	opening := armTurn(s, msgRef{ch: "c1", id: "m1", author: "42"})
+	s.handle(opening)
+	next := armTurn(s, msgRef{ch: "c1", id: "m2", author: "42"})
 	s.handle(contracts.Event{T: "reply", Done: true, Text: "voilà"})
 
 	if len(f.deleted) != 1 || f.deleted[0].id != "m1" {
 		t.Fatalf("deleted = %+v, want only the ping this turn answered", f.deleted)
 	}
-	if s.lastUser != (msgRef{ch: "c1", id: "m2", author: "42"}) {
-		t.Fatalf("lastUser = %+v, want the mid-turn ping still queued for its ack", s.lastUser)
+	s.handle(next)
+	if s.acked.id != "m2" {
+		t.Fatalf("acked = %+v, want the mid-turn ping acked when its own turn starts", s.acked)
 	}
 }
 

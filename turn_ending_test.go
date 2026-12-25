@@ -1,7 +1,6 @@
 package discord
 
 import (
-	"context"
 	"slices"
 	"strings"
 	"testing"
@@ -12,7 +11,6 @@ import (
 func turnWithReply(outcome contracts.TurnOutcome, text string) *fakeRender {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
-	s.noteUser(context.Background(), "c1", "u1", "42")
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Read envfile.go"})
 	s.handle(contracts.Event{T: "reply", Text: text, Done: true, Outcome: outcome})
@@ -106,7 +104,6 @@ func tidyTurn(outcome contracts.TurnOutcome, text string) *fakeRender {
 	wiring.owner, wiring.tidy = "42", true
 	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
 	s.rooms.nameOf = testSessionNames
-	s.noteUser(context.Background(), "c1", "u1", "42")
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "reply", Text: text, Done: true, Outcome: outcome})
 	return f

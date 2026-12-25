@@ -125,7 +125,6 @@ func TestSilentLevelPostsOnlyTheAnswer(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newSink(testWiring(f), newTurnBook(), "c1", staticLevel(levelSilent))
 	s.rooms.nameOf = testSessionNames
-	s.noteUser(context.Background(), "c1", "u1", "42")
 
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Bash go test ./..."})
@@ -147,7 +146,6 @@ func TestSilentLevelClearsTheAckOnAbandon(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newSink(testWiring(f), newTurnBook(), "c1", staticLevel(levelSilent))
 	s.rooms.nameOf = testSessionNames
-	s.noteUser(context.Background(), "c1", "u1", "42")
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Read x"})
 	s.handle(contracts.Event{T: "abandoned"})
@@ -207,8 +205,6 @@ func TestSinksRenderPerConversationIndependently(t *testing.T) {
 	f := &fakeRender{}
 	set := newSinks(testWiring(f), staticLevels(levelFull))
 
-	set.at("chanA").noteUser(context.Background(), "chanA", "mA", "42")
-	set.at("chanB").noteUser(context.Background(), "chanB", "mB", "42")
 	set.at("chanA").handle(contracts.Event{T: "human"})
 	set.at("chanB").handle(contracts.Event{T: "human"})
 	set.at("chanA").handle(contracts.Event{T: "reply", Text: "answer A", Done: true})
@@ -243,7 +239,6 @@ func TestGatewayEmitToRoutesByConversation(t *testing.T) {
 func TestSinkAcksHumanAndSummarizesReply(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
-	s.noteUser(context.Background(), "c1", "u1", "42")
 
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	if len(f.reacted) != 1 || f.reacted[0] != englishHead(headAck) {
@@ -267,7 +262,6 @@ func TestSinkAcksHumanAndSummarizesReply(t *testing.T) {
 func TestSinkAbandonedClearsAck(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
-	s.noteUser(context.Background(), "c1", "u1", "42")
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Read x"})
 	s.handle(contracts.Event{T: "status", Text: "Edit y"})
@@ -302,7 +296,6 @@ func TestSinkChunksLongReply(t *testing.T) {
 func TestSinkResetDiscardsAndContinues(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
-	s.noteUser(context.Background(), "c1", "u1", "42")
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Read x"})
 	s.handle(contracts.Event{T: "reset"})

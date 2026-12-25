@@ -43,9 +43,8 @@ type sink struct {
 	msgs      messages
 	localized bool
 
-	pv       *progressView
-	lastUser msgRef
-	acked    msgRef
+	pv    *progressView
+	acked msgRef
 }
 
 type msgRef struct{ ch, id, author string }
@@ -109,17 +108,9 @@ func (s *sinks) drop(convID string) {
 	s.mu.Unlock()
 }
 
-func (s *sink) noteUser(ctx context.Context, channelID, messageID, author string) {
-	ref := msgRef{ch: channelID, id: messageID, author: author}
-	s.steps.dispatch(ctx, "note", func() {
-		s.lastUser = ref
-	})
-}
-
 func (s *sink) ack(ctx context.Context, channelID, messageID, author string) {
 	ref := msgRef{ch: channelID, id: messageID, author: author}
 	s.steps.dispatch(ctx, "ack", func() {
-		s.lastUser = ref
 		if messageID == "" || s.acked == ref {
 			return
 		}
@@ -384,11 +375,7 @@ func (s *sink) tidyPing(ctx context.Context, channelID string) bool {
 		s.log.Warn("delete the opening ping failed", "err", err)
 		return false
 	}
-	gone := s.acked
 	s.acked = msgRef{}
-	if s.lastUser == gone {
-		s.lastUser = msgRef{}
-	}
 	return true
 }
 
