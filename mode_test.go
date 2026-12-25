@@ -5,10 +5,7 @@ import (
 )
 
 func TestAThreadInheritsItsChannelsMode(t *testing.T) {
-	r, _ := newGuildRouter(t, nil)
-	if err := r.binds.SetMode("c1", ambientMode); err != nil {
-		t.Fatal(err)
-	}
+	r, _ := newGuildRouterOn(t, bindStoreInMode(t, ambientMode), nil)
 	if err := r.binds.BindThread("t1", "t1", "c1", "ch-t1"); err != nil {
 		t.Fatal(err)
 	}

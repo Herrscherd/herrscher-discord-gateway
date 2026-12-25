@@ -60,8 +60,7 @@ func TestBlankMessageWhoseContentCannotBeReadIsIgnored(t *testing.T) {
 				bots.expect([]string{tc.agent})
 			}
 			voices := []contracts.AgentVoice{{Agent: tc.agent, Reply: contracts.ReplyOnMention}}
-			r, ctrl := newVoiceRouter(t, voices, bots)
-			requireNoError(t, r.binds.SetMode("c1", ambientMode))
+			r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, bots)
 			r.c = tc.client
 
 			r.onMessage(context.Background(), guildPing("u1", "", false))
@@ -109,10 +108,7 @@ func TestBlankMessageIsReadOnlyWhenItCanMatter(t *testing.T) {
 			if tc.setup != nil {
 				tc.setup(bots)
 			}
-			r, _ := newVoiceRouter(t, tc.voices, bots)
-			if tc.ambient {
-				requireNoError(t, r.binds.SetMode("c1", ambientMode))
-			}
+			r, _ := newVoiceRouterOn(t, bindStoreInMode(t, ambientOrNormal(tc.ambient)), tc.voices, bots)
 			counter := &readCounter{fakeClient: &fakeClient{}}
 			r.c = counter
 
@@ -183,8 +179,7 @@ func TestBlankSystemMessageIsDroppedBeforeAnyRead(t *testing.T) {
 	for _, tc := range routes {
 		t.Run(tc.name, func(t *testing.T) {
 			voices := []contracts.AgentVoice{{Agent: "alice", Reply: contracts.ReplyOnMention}}
-			r, ctrl := newVoiceRouter(t, voices, newVoiceBots(nil))
-			requireNoError(t, r.binds.SetMode("c1", ambientMode))
+			r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, newVoiceBots(nil))
 			counter := &readCounter{fakeClient: &fakeClient{}}
 			r.c = counter
 			msg := guildPing("u1", "", false)

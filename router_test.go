@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -125,14 +124,23 @@ func (f *fakeCtrl) Repos(context.Context) ([]contracts.RepoRef, error) { return 
 
 func newTestRouter(t *testing.T) (*router, *fakeCtrl, *fakeClient) {
 	t.Helper()
-	r, ctrl, c, _ := newTestRouterRendering(t)
+	return newTestRouterOn(t, emptyBindStore(t))
+}
+
+func newTestRouterOn(t *testing.T, binds *bindStore) (*router, *fakeCtrl, *fakeClient) {
+	t.Helper()
+	r, ctrl, c, _ := newTestRouterRenderingOn(t, binds)
 	return r, ctrl, c
 }
 
 func newTestRouterRendering(t *testing.T) (*router, *fakeCtrl, *fakeClient, *fakeRender) {
 	t.Helper()
+	return newTestRouterRenderingOn(t, emptyBindStore(t))
+}
+
+func newTestRouterRenderingOn(t *testing.T, binds *bindStore) (*router, *fakeCtrl, *fakeClient, *fakeRender) {
+	t.Helper()
 	ctrl, c, f := newFakeCtrl(), &fakeClient{}, &fakeRender{}
-	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	sinks := newSinks(testWiring(f), staticLevels(levelFull))
 	names := &incarnationNames{}
 	sinks.rooms.rememberProject = binds.RememberProject
@@ -203,7 +211,7 @@ func TestOpeningTurnOfAProjectlessRoomNamesTheChooseProjectSkill(t *testing.T) {
 
 func TestOpeningTurnOfARoomWithAProjectNamesTheConfiguredPlaybook(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 
 	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 
@@ -237,7 +245,7 @@ func TestAckResolvesToAFailureWhenTheSessionCannotBeCreated(t *testing.T) {
 	r, ctrl, _, f := newTestRouterRendering(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
 	ctrl.createErr = errors.New("no home set")
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 
 	r.onMessage(context.Background(), ownerPing("répare le login sur herrscher"))
 
@@ -251,7 +259,7 @@ func TestAckResolvesToAFailureWhenTheSessionCannotBeCreated(t *testing.T) {
 
 func TestBoundRoomOpensItsSessionOnItsProject(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 
 	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 
@@ -453,11 +461,10 @@ func TestNextSessionInARoomUsesTheProjectTheSessionChose(t *testing.T) {
 func TestAmbientRoomWithoutPersonaIsRefusedAndLogged(t *testing.T) {
 	var logs bytes.Buffer
 	log := slog.New(slog.NewTextHandler(&logs, nil))
-	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), log)
-	requireNoError(t, binds.SetMode("c1", ambientMode))
+	binds := bindStoreInMode(t, ambientMode)
 	ctrl, c := newFakeCtrl(), &fakeClient{}
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, binds, "c1")
 	wiring := testWiring(&fakeRender{})
 	wiring.log = log
 	sinks := newSinks(wiring, staticLevels(levelSilent))
@@ -475,9 +482,8 @@ func TestAmbientRoomWithoutPersonaIsRefusedAndLogged(t *testing.T) {
 }
 
 func TestAmbientRoomWithAPersonaAnswersWithoutBeingAddressed(t *testing.T) {
-	r, ctrl := newGuildRouter(t, func(c *routerConfig) { c.agent = "persona" })
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
-	requireNoError(t, r.binds.SetMode("c1", ambientMode))
+	r, ctrl := newGuildRouterOn(t, bindStoreInMode(t, ambientMode), func(c *routerConfig) { c.agent = "persona" })
+	rememberProject(t, r.binds, "c1")
 
 	r.onMessage(context.Background(), guildPing("u1", "bonjour à tous", false))
 

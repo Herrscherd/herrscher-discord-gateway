@@ -15,7 +15,7 @@ import (
 func TestThreadWithoutLiveSessionTakesTheParentProject(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	requireNoError(t, r.binds.MarkThread("t1", "c1"))
 
 	msg := ownerPing("corrige le webhook")
@@ -33,7 +33,7 @@ func TestThreadWithoutLiveSessionTakesTheParentProject(t *testing.T) {
 func TestForkingIntoAThreadSaysWhereTheWorkWent(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	c.nextThreadID = "t1"
 
 	r.onMessage(context.Background(), ownerPing("ouvre un thread privé pour herrscher"))
@@ -52,7 +52,7 @@ func TestForkingIntoAThreadSaysWhereTheWorkWent(t *testing.T) {
 func TestThreadRequestOpensAPrivateThreadAndWorksThere(t *testing.T) {
 	r, ctrl, c, f := newTestRouterRendering(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	c.nextThreadID = "t1"
 
 	r.onMessage(context.Background(), ownerPing("ouvre un thread et corrige herrscher"))
@@ -84,7 +84,7 @@ func TestThreadRequestOpensAPrivateThreadAndWorksThere(t *testing.T) {
 func TestThreadInheritsTheChannelRenderLevel(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	c.nextThreadID = "t1"
 	if err := r.binds.SetLevel("c1", levelFull); err != nil {
 		t.Fatal(err)
@@ -134,7 +134,7 @@ func TestBlankedThreadMessageIsReadBack(t *testing.T) {
 func TestThreadFailureFallsBackToTheChannelOutLoud(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	c.threadErr = errors.New("missing permission")
 
 	r.onMessage(context.Background(), ownerPing("en privé stp, herrscher"))
@@ -150,7 +150,7 @@ func TestThreadFailureFallsBackToTheChannelOutLoud(t *testing.T) {
 func TestThreadWithoutItsMemberIsNotUsed(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	c.memberErr = errors.New("forbidden")
 
 	r.onMessage(context.Background(), ownerPing("dans un fil, herrscher"))
@@ -163,7 +163,7 @@ func TestThreadWithoutItsMemberIsNotUsed(t *testing.T) {
 func TestThreadWithoutItsMemberIsDeleted(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	c.memberErr = errors.New("forbidden")
 
 	r.onMessage(context.Background(), ownerPing("dans un fil, herrscher"))
@@ -178,7 +178,7 @@ func TestOrphanThreadSurvivesAFailedDelete(t *testing.T) {
 	var logs bytes.Buffer
 	r.log = bufferLog(&logs)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	c.memberErr = errors.New("forbidden")
 	c.deleteChanErr = errors.New("missing permission")
 
@@ -198,7 +198,7 @@ func TestOrphanThreadSurvivesAFailedDelete(t *testing.T) {
 func TestRebindingInsideAThreadStaysInIt(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	if err := r.binds.BindThread("t1", "t1", "c1", "ch-t1"); err != nil {
 		t.Fatal(err)
 	}
@@ -301,13 +301,10 @@ func TestThreadWordInsideAThreadDoesNotForkAgain(t *testing.T) {
 }
 
 func TestASupportChannelOpensAThreadPerPing(t *testing.T) {
-	r, ctrl, c := newTestRouter(t)
+	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	if err := r.binds.SetMode("c1", supportMode); err != nil {
-		t.Fatal(err)
-	}
 
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
 	r.onMessage(context.Background(), supportPing("m2", "et herrscher plante au boot"))
 
@@ -328,13 +325,10 @@ func TestASupportChannelOpensAThreadPerPing(t *testing.T) {
 }
 
 func TestTheSupportRoomUsesItsBoundProject(t *testing.T) {
-	r, ctrl, c := newTestRouter(t)
+	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	if err := r.binds.SetMode("c1", supportMode); err != nil {
-		t.Fatal(err)
-	}
 
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
 	r.onMessage(context.Background(), supportPing("m2", "ça plante au boot"))
 
@@ -347,13 +341,10 @@ func TestTheSupportRoomUsesItsBoundProject(t *testing.T) {
 }
 
 func TestASupportThreadThatCannotOpenAnswersInTheChannelOutLoud(t *testing.T) {
-	r, ctrl, c := newTestRouter(t)
+	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	c.publicErr = errors.New("403: Missing Permissions")
-	if err := r.binds.SetMode("c1", supportMode); err != nil {
-		t.Fatal(err)
-	}
 
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
 
@@ -366,12 +357,9 @@ func TestASupportThreadThatCannotOpenAnswersInTheChannelOutLoud(t *testing.T) {
 }
 
 func TestAPingInsideASupportThreadStaysThere(t *testing.T) {
-	r, ctrl, c := newTestRouter(t)
+	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
-	if err := r.binds.SetMode("c1", supportMode); err != nil {
-		t.Fatal(err)
-	}
+	rememberProject(t, r.binds, "c1")
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
 	thread := ctrl.created[0].ChannelID
 	opened := len(c.public)
@@ -390,16 +378,13 @@ func TestAPingInsideASupportThreadStaysThere(t *testing.T) {
 }
 
 func TestASupportThreadInheritsTheChannelRenderLevel(t *testing.T) {
-	r, ctrl, _ := newTestRouter(t)
+	r, ctrl, _ := newTestRouterOn(t, bindStoreInMode(t, supportMode))
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	if err := r.binds.SetMode("c1", supportMode); err != nil {
-		t.Fatal(err)
-	}
 	if err := r.binds.SetLevel("c1", levelSilent); err != nil {
 		t.Fatal(err)
 	}
 
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
 
 	if got := r.binds.Level(ctrl.created[0].ChannelID); got != levelSilent {

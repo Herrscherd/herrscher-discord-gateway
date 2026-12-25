@@ -28,12 +28,9 @@ func sentTo(c *fakeClient, channel, content string) bool {
 
 func supportThreadDenied(t *testing.T, language i18n.Language) (*router, *fakeCtrl, *fakeClient) {
 	t.Helper()
-	r, ctrl, c := newTestRouter(t)
+	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
 	c.publicErr = errors.New("403: Missing Permissions")
-	if err := r.binds.SetMode("c1", supportMode); err != nil {
-		t.Fatal(err)
-	}
 	sessionLanguageOf(ctrl, "c1", language)
 	return r, ctrl, c
 }

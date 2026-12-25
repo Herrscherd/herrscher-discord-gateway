@@ -2,7 +2,6 @@ package discord
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 
 	"github.com/Herrscherd/dctl"
@@ -19,9 +18,13 @@ func (d directoryCtrl) AgentVoices(string) []contracts.AgentVoice { return d.voi
 
 func newVoiceRouter(t *testing.T, voices []contracts.AgentVoice, bots *voiceBots) (*router, *fakeCtrl) {
 	t.Helper()
+	return newVoiceRouterOn(t, emptyBindStore(t), voices, bots)
+}
+
+func newVoiceRouterOn(t *testing.T, binds *bindStore, voices []contracts.AgentVoice, bots *voiceBots) (*router, *fakeCtrl) {
+	t.Helper()
 	fake := newFakeCtrl()
 	fake.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
-	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	cfg := routerConfig{
 		appID:           "app1",
 		agent:           "persona",
@@ -34,7 +37,7 @@ func newVoiceRouter(t *testing.T, voices []contracts.AgentVoice, bots *voiceBots
 	ctrl := directoryCtrl{fakeCtrl: fake, voices: voices}
 	r := newRouter(func() contracts.SessionControl { return ctrl }, &fakeClient{}, binds,
 		newSinks(testWiring(&fakeRender{}), staticLevels(levelSilent)), testMessages(), testLog(), cfg)
-	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
+	rememberProject(t, r.binds, "c1")
 	return r, fake
 }
 
@@ -101,7 +104,7 @@ func TestAgentBotAnswersADirectMessageOnItsOwnSocket(t *testing.T) {
 	bots.register("bob", nil, "bot-app")
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
-	requireNoError(t, r.binds.SetRepo("dm1", "local:herrscher"))
+	rememberProject(t, r.binds, "dm1")
 
 	dm := messageCreate{ID: "m1", ChannelID: "dm1", Content: "fix the login bug", Author: dctl.Author{ID: "u1", Username: "u1"}}
 	r.onAgentMessage(context.Background(), "bob", dm, true)
@@ -116,7 +119,7 @@ func TestAgentBotNamesTheAuthorToTheCore(t *testing.T) {
 	bots.register("bob", nil, "bot-app")
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
-	requireNoError(t, r.binds.SetRepo("dm1", "local:herrscher"))
+	rememberProject(t, r.binds, "dm1")
 
 	dm := messageCreate{ID: "m1", ChannelID: "dm1", Content: "fix the login bug", Author: dctl.Author{ID: "u1", Username: "u1"}}
 	r.onAgentMessage(context.Background(), "bob", dm, true)
@@ -331,8 +334,7 @@ func TestBlankedMessageNamingAPendingAgentIsHeldInAmbientMode(t *testing.T) {
 	bots := newVoiceBots(nil)
 	bots.expect([]string{"bob"})
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
-	r, ctrl := newVoiceRouter(t, voices, bots)
-	requireNoError(t, r.binds.SetMode("c1", ambientMode))
+	r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, bots)
 	r.c = &fakeClient{read: []dctl.Message{{ID: "m-u1", ChannelID: "c1", Content: "@bob what changed"}}}
 
 	r.onMessage(context.Background(), guildPing("u1", "", false))
@@ -344,8 +346,7 @@ func TestBlankedMessageNamingAPendingAgentIsHeldInAmbientMode(t *testing.T) {
 
 func TestBlankedMessageNamingAReadyTokenlessAgentIsAnsweredByIt(t *testing.T) {
 	voices := []contracts.AgentVoice{{Agent: "alice", Reply: contracts.ReplyOnMention}}
-	r, ctrl := newVoiceRouter(t, voices, newVoiceBots(nil))
-	requireNoError(t, r.binds.SetMode("c1", ambientMode))
+	r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, newVoiceBots(nil))
 	r.c = &fakeClient{read: []dctl.Message{{ID: "m-u1", ChannelID: "c1", Content: "@alice what changed"}}}
 
 	r.onMessage(context.Background(), guildPing("u1", "", false))
@@ -359,9 +360,8 @@ func TestPendingWildcardChannelsAgentHoldsTheHouseUntilItSettles(t *testing.T) {
 	bots := newVoiceBots(nil)
 	bots.expect([]string{"bob"})
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyInChannels, Channels: []string{"*"}}}
-	r, ctrl := newVoiceRouter(t, voices, bots)
+	r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, bots)
 	r.setHouseContent(true)
-	requireNoError(t, r.binds.SetMode("c1", ambientMode))
 
 	r.onMessage(context.Background(), guildPing("u1", "no mention, while bob resolves", false))
 	if len(ctrl.created) != 0 {

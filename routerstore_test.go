@@ -113,25 +113,15 @@ func TestUnbindKeepsTheThreadFlag(t *testing.T) {
 	}
 }
 
-func TestAStoreFromBeforeModesReadsAndWrites(t *testing.T) {
+func TestBindStoreKeepsARememberedProjectAndItsSessionAcrossARestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "router.json")
-	if err := os.WriteFile(path, []byte(`{"channels":{"c1":"ch-c1"}}`), 0o600); err != nil {
-		t.Fatal(err)
-	}
-
 	s := newBindStore(path, testLog())
-	if got := s.Mode("c1"); got != 0 {
-		t.Fatalf("mode(c1) = %q, want the ordinary channel", got)
-	}
-	if err := s.SetMode("c1", supportMode); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.SetRepo("c1", "local:herrscher"); err != nil {
-		t.Fatal(err)
-	}
-	if got := newBindStore(path, testLog()); got.Mode("c1") != supportMode || got.Repo("c1") != "local:herrscher" {
-		t.Fatalf("mode = %q, repo = %q, want both persisted alongside the old binding",
-			got.Mode("c1"), got.Repo("c1"))
+	requireNoError(t, s.Bind("c1", "ch-c1"))
+	rememberProject(t, s, "c1")
+
+	reopened := newBindStore(path, testLog())
+	if project, session := knownProject(reopened.Repo("c1")), reopened.Session("c1"); project != "herrscher" || session != "ch-c1" {
+		t.Fatalf("project = %q, session = %q, want both read back from the file", project, session)
 	}
 }
 
