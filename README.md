@@ -351,11 +351,7 @@ recreated under the same name does not hand its opener's rights to the new one. 
 people who spoke to a session are kept per session name and per salon in memory.
 Unbinding a salon forgets the people heard in that salon only, and the session's
 people are released when it is no longer bound anywhere or when it is closed, so
-after a restart only the people heard since then count. A bind store written before
-`openerIncarnations` existed has no incarnation for its sessions: their opener loses
-the right to DM them until the session is bound again, which records the opener
-afresh. The gateway does not rebuild it from older data, since that would hand the
-opener's rights to a session recreated under the same name.
+after a restart only the people heard since then count.
 
 A session may DM each recipient at most once per turn, and at most three messages
 per turn in total (`discord.dm.recipient_limit` and `discord.dm.turn_limit` are the
