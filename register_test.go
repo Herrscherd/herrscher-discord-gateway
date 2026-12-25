@@ -54,6 +54,15 @@ func TestVerbositySettingFallsBackToSilent(t *testing.T) {
 	}
 }
 
+func TestSwitchSettingIgnoresCaseAndSpaces(t *testing.T) {
+	if !switchSetting(" YES ", false) {
+		t.Error("a yes in capitals with spaces is read as unset, want it on")
+	}
+	if switchSetting("Off ", true) {
+		t.Error("an off with a capital and a space is read as unset, want it off")
+	}
+}
+
 func TestPluginShipsItsSkill(t *testing.T) {
 	var p *contracts.Plugin
 	for _, cand := range contracts.Default.Plugins() {
