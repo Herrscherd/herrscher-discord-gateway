@@ -161,30 +161,10 @@ func (s *bindStore) channelsInMode(mode channelMode) []string {
 	return channels
 }
 
-func (s *bindStore) SetMode(channel string, mode channelMode) error {
-	return s.persist(func() {
-		if !mode.isSet() {
-			delete(s.Modes, channel)
-			return
-		}
-		s.Modes[channel] = mode
-	})
-}
-
 func (s *bindStore) Repo(channel string) string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.Repos[channel]
-}
-
-func (s *bindStore) SetRepo(channel, value string) error {
-	return s.persist(func() {
-		if value == "" {
-			delete(s.Repos, channel)
-			return
-		}
-		s.Repos[channel] = value
-	})
 }
 
 func (s *bindStore) RememberProject(channel, project string) (bool, error) {

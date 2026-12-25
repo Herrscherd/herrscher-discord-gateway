@@ -141,10 +141,7 @@ func TestAPendingAgentsTextMentionIsDroppedInEveryChatKind(t *testing.T) {
 			bots := newVoiceBots(nil)
 			bots.expect([]string{"bob"})
 			voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
-			r, ctrl := newVoiceRouter(t, voices, bots)
-			if tc.ambient {
-				requireNoError(t, r.binds.SetMode("c1", ambientMode))
-			}
+			r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientOrNormal(tc.ambient)), voices, bots)
 			if tc.thread {
 				requireNoError(t, r.binds.BindThread("t1", "t1", "c1", "ch-t1"))
 			}
@@ -207,9 +204,8 @@ func TestAPendingChannelsAgentHoldsItsChannelFromTheHouse(t *testing.T) {
 	bots := newVoiceBots(nil)
 	bots.expect([]string{"bob"})
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyInChannels, Channels: []string{"c1"}}}
-	r, ctrl := newVoiceRouter(t, voices, bots)
+	r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, bots)
 	r.setHouseContent(true)
-	requireNoError(t, r.binds.SetMode("c1", ambientMode))
 
 	r.onMessage(context.Background(), guildPing("u1", "what changed", false))
 
@@ -222,8 +218,7 @@ func TestAPendingChannelsAgentHoldsAThreadOfItsChannelFromTheHouse(t *testing.T)
 	bots := newVoiceBots(nil)
 	bots.expect([]string{"bob"})
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyInChannels, Channels: []string{"c1"}}}
-	r, ctrl := newVoiceRouter(t, voices, bots)
-	requireNoError(t, r.binds.SetMode("c1", ambientMode))
+	r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, bots)
 	requireNoError(t, r.binds.BindThread("t1", "t1", "c1", "ch-t1"))
 
 	r.onMessage(context.Background(), messageCreate{ID: "m1", ChannelID: "t1", GuildID: "g1", Content: "what changed", Author: dctl.Author{ID: "u1", Username: "u1"}})
@@ -250,8 +245,7 @@ func TestAPendingNeverAgentDoesNotHoldTheHouseBack(t *testing.T) {
 	bots := newVoiceBots(nil)
 	bots.expect([]string{"bob"})
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyNever}}
-	r, ctrl := newVoiceRouter(t, voices, bots)
-	requireNoError(t, r.binds.SetMode("c1", ambientMode))
+	r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, bots)
 
 	r.onMessage(context.Background(), guildPing("u1", "@bob hi", false))
 
