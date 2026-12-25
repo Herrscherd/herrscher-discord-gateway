@@ -117,6 +117,25 @@ func TestEveryValueOfAListArgumentShowsInEachLanguage(t *testing.T) {
 	}
 }
 
+func TestConnectorNoticeEscapesMarkdown(t *testing.T) {
+	text := "*gras* _italique_ `code` @everyone [lien](x) ~~barre~~ |"
+	notice := contracts.Notice{Code: contracts.CodeConnectorNotice, Args: []contracts.Arg{contracts.Text("Text", text)}}
+	for _, lang := range []i18n.Language{i18n.English, i18n.French} {
+		got := renderNoticeText(t, lang, notice)
+		for _, raw := range []string{"*gras*", "_italique_", "[lien](x)", "~~barre~~"} {
+			if strings.Contains(got, raw) {
+				t.Errorf("%v: connector text %q kept Markdown %q unescaped in %q", lang, text, raw, got)
+			}
+		}
+		if strings.Contains(got, "@everyone") {
+			t.Errorf("%v: connector text kept @everyone mention live in %q", lang, got)
+		}
+		if got != neutralise(text) {
+			t.Errorf("%v: connector text = %q, want %q", lang, got, neutralise(text))
+		}
+	}
+}
+
 func renderNoticeText(t *testing.T, lang i18n.Language, notice contracts.Notice) string {
 	t.Helper()
 	msgs, err := newMessages(lang, slog.New(slog.DiscardHandler))
