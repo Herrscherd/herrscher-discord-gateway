@@ -43,7 +43,7 @@ func (v *verbosity) UnmarshalText(text []byte) error {
 }
 
 func verbositySetting(raw string) verbosity {
-	if level, ok := parseWord(raw, verbosities()); ok {
+	if level, ok := parseWord(settingWord(raw), verbosities()); ok {
 		return level
 	}
 	return defaultLevel

@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 
 	"github.com/Herrscherd/dctl"
 	contracts "github.com/Herrscherd/herrscher-contracts"
@@ -254,7 +253,7 @@ func intSetting(v string, def int) int {
 }
 
 func switchSetting(v string, def bool) bool {
-	switch strings.ToLower(strings.TrimSpace(v)) {
+	switch settingWord(v) {
 	case "1", "true", "yes", "on":
 		return true
 	case "0", "false", "no", offWord:

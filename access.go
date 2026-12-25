@@ -3,7 +3,6 @@ package discord
 import (
 	"log/slog"
 	"strconv"
-	"strings"
 	"sync"
 )
 
@@ -43,7 +42,7 @@ func (b botPolicy) admits(mentioned bool) bool {
 }
 
 func botsSetting(raw string) botPolicy {
-	if policy, ok := parseWord(strings.ToLower(strings.TrimSpace(raw)), botPolicies()); ok {
+	if policy, ok := parseWord(settingWord(raw), botPolicies()); ok {
 		return policy
 	}
 	return botsNone
