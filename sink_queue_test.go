@@ -527,6 +527,22 @@ func TestSinkOrphanedStepsRunWithoutANextSubmit(t *testing.T) {
 	})
 }
 
+func TestSinkRunsAStepSubmittedAfterTheQueueEmptied(t *testing.T) {
+	runSinkBubble(t, func(t *testing.T) {
+		t.Helper()
+		s := newSink(testWiring(&fakeRender{}), newTurnBook(), "c1", staticLevel(levelSilent))
+		for round := 1; round <= 2; round++ {
+			runs := 0
+			ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+			err := s.steps.submit(ctx, "step", func() { runs++ })
+			cancel()
+			if err != nil || runs != 1 {
+				t.Fatalf("submit %d: err = %v, runs = %d, want the step run once on an empty queue", round, err, runs)
+			}
+		}
+	})
+}
+
 func submitAbandoned(t *testing.T, s *sink, n int, order *[]int) {
 	t.Helper()
 	gone, cancel := context.WithCancel(context.Background())
