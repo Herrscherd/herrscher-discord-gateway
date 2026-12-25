@@ -27,6 +27,22 @@ func TestBindStoreReadsAnUnknownWordAsUnset(t *testing.T) {
 	}
 }
 
+func TestBindStoreSavesAnUnknownWordAsEmpty(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "router.json")
+	stored := `{"levels":{"c1":"loud"},"modes":{"c1":"loud"}}`
+	requireNoError(t, os.WriteFile(path, []byte(stored), 0o600))
+
+	s := newBindStore(path, testLog())
+	requireNoError(t, s.SetLevel("c2", levelQuiet))
+	saved := readSavedWords(t, path)
+	if want := map[string]string{"c1": "", "c2": "quiet"}; !maps.Equal(saved.Levels, want) {
+		t.Errorf("saved levels = %v, want %v", saved.Levels, want)
+	}
+	if want := map[string]string{"c1": ""}; !maps.Equal(saved.Modes, want) {
+		t.Errorf("saved modes = %v, want %v", saved.Modes, want)
+	}
+}
+
 func TestBindStoreKeepsModesAndLevelsAsWords(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "router.json")
 	stored := `{"levels":{"c1":"full"},"modes":{"c1":"support","c3":"off","c4":"ambient","c5":"normal"}}`
@@ -40,17 +56,25 @@ func TestBindStoreKeepsModesAndLevelsAsWords(t *testing.T) {
 	}
 
 	requireNoError(t, s.SetLevel("c3", levelQuiet))
-	data, err := os.ReadFile(path)
-	requireNoError(t, err)
-	var saved struct {
-		Levels map[string]string `json:"levels"`
-		Modes  map[string]string `json:"modes"`
-	}
-	requireNoError(t, json.Unmarshal(data, &saved))
+	saved := readSavedWords(t, path)
 	if want := map[string]string{"c1": "full", "c3": "quiet"}; !maps.Equal(saved.Levels, want) {
 		t.Errorf("saved levels = %v, want %v", saved.Levels, want)
 	}
 	if want := map[string]string{"c1": "support", "c3": "off", "c4": "ambient", "c5": "normal"}; !maps.Equal(saved.Modes, want) {
 		t.Errorf("saved modes = %v, want %v", saved.Modes, want)
 	}
+}
+
+type savedWords struct {
+	Levels map[string]string `json:"levels"`
+	Modes  map[string]string `json:"modes"`
+}
+
+func readSavedWords(t *testing.T, path string) savedWords {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	requireNoError(t, err)
+	var saved savedWords
+	requireNoError(t, json.Unmarshal(data, &saved))
+	return saved
 }
