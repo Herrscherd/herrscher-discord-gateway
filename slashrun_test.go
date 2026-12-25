@@ -223,7 +223,7 @@ func TestConcurrentBindAndCloseLeaveNoRuntimeRunning(t *testing.T) {
 			if err := <-closed; err != nil {
 				t.Fatalf("Close() = %v, want nil", err)
 			}
-			if running := g.slashRunning; running != nil {
+			if running := g.surface.running; running != nil {
 				select {
 				case <-running.done:
 				default:

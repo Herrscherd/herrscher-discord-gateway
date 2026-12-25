@@ -21,8 +21,10 @@ func TestPauseNoticeIsTranslatedInEachLanguage(t *testing.T) {
 		}
 		for _, reason := range []string{"cost", "tokens", "cohort_cost", "cohort_tokens"} {
 			f := &fakeRender{}
-			s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "", false, msgs, testLog())
-			s.nameOf = testSessionNames
+			wiring := testWiring(f)
+			wiring.base = msgs
+			s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
+			s.rooms.nameOf = testSessionNames
 			s.handle(pausedOf(reason))
 
 			if len(f.posts) != 1 || !strings.Contains(f.posts[0], msgs.pauseText(reason)) {
@@ -98,8 +100,8 @@ func TestAbandonedOpenTurnFailsItsTrigger(t *testing.T) {
 	for _, quiet := range []bool{false, true} {
 		f := &fakeRender{}
 		r := &idRender{fakeRender: f}
-		s := newSink(testRun(), r, "c1", staticLevel(levelActions), "", false, testMessages(), testLog())
-		s.nameOf = testSessionNames
+		s := newSink(testWiring(r), newTurnBook(), "c1", staticLevel(levelActions))
+		s.rooms.nameOf = testSessionNames
 		startTurnOn(s, pendingOf("m1"))
 		if quiet {
 			s.turns.silence("s1")
@@ -125,8 +127,8 @@ func countContaining(posts []string, part string) int {
 func TestAbandonedQueuedTriggerGetsTheFailMark(t *testing.T) {
 	f := &fakeRender{}
 	r := &idRender{fakeRender: f}
-	s := newSink(testRun(), r, "c1", staticLevel(levelActions), "", false, testMessages(), testLog())
-	s.nameOf = testSessionNames
+	s := newSink(testWiring(r), newTurnBook(), "c1", staticLevel(levelActions))
+	s.rooms.nameOf = testSessionNames
 	startTurnOn(s, pendingOf("m1"))
 	s.turns.queueTrigger("s1", pendingOf("m2"))
 	s.handle(sessionReply("inc1", "done"))
@@ -140,7 +142,7 @@ func TestAbandonedQueuedTriggerGetsTheFailMark(t *testing.T) {
 func TestPauseNoticeIsAnnouncedOnceForSeveralUnresolvedSessions(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
-	s.sessionsIn = func(string) []string { return []string{"s1", "s2", "s3"} }
+	s.rooms.boundTo = func(string) []string { return []string{"s1", "s2", "s3"} }
 	for range 3 {
 		s.handle(contracts.Event{T: "paused", Text: "cost"})
 	}

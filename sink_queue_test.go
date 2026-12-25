@@ -79,8 +79,8 @@ func TestSinkRunsEventsInSubmissionOrder(t *testing.T) {
 	runSinkBubble(t, func(t *testing.T) {
 		t.Helper()
 		g := newGatedRender()
-		s := newSink(testRun(), g, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
-		s.nameOf = testSessionNames
+		s := newSink(testWiring(g), newTurnBook(), "c1", staticLevel(levelSilent))
+		s.rooms.nameOf = testSessionNames
 		var wg sync.WaitGroup
 
 		s.noteUser(context.Background(), "c1", "m1", "42")
@@ -117,14 +117,14 @@ func TestSinkRunsEventsInSubmissionOrder(t *testing.T) {
 type stamp struct{ producer, seq int }
 
 func TestSinkKeepsEachProducersOrderUnderConcurrentSubmits(t *testing.T) {
-	s := newSink(testRun(), &fakeRender{}, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+	s := newSink(testWiring(&fakeRender{}), newTurnBook(), "c1", staticLevel(levelSilent))
 	const producers, perProducer = 4, 50
 	var order []stamp
 	var wg sync.WaitGroup
 	for p := range producers {
 		wg.Go(func() {
 			for i := range perProducer {
-				if err := s.submit(context.Background(), "order", func() {
+				if err := s.steps.submit(context.Background(), "order", func() {
 					order = append(order, stamp{producer: p, seq: i})
 				}); err != nil {
 					t.Errorf("submit: %v", err)
@@ -150,7 +150,7 @@ func TestSinkWaiterLeavesWhenItsContextEndsDuringARenderCall(t *testing.T) {
 	runSinkBubble(t, func(t *testing.T) {
 		t.Helper()
 		g := newGatedRender()
-		s := newSink(testRun(), g, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+		s := newSink(testWiring(g), newTurnBook(), "c1", staticLevel(levelSilent))
 		var wg sync.WaitGroup
 		wg.Go(func() { s.fail(context.Background(), "a") })
 		synctest.Wait()
@@ -159,7 +159,7 @@ func TestSinkWaiterLeavesWhenItsContextEndsDuringARenderCall(t *testing.T) {
 		cancel()
 		waiter := make(chan error, 1)
 		go func() {
-			waiter <- s.submit(ctx, "late", func() { g.gate("late") })
+			waiter <- s.steps.submit(ctx, "late", func() { g.gate("late") })
 		}()
 		select {
 		case err := <-waiter:
@@ -183,8 +183,8 @@ func TestSinkCancelledNoteDoesNotHideTheNextHumanAck(t *testing.T) {
 	runSinkBubble(t, func(t *testing.T) {
 		t.Helper()
 		g := newGatedRender()
-		s := newSink(testRun(), g, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
-		s.nameOf = testSessionNames
+		s := newSink(testWiring(g), newTurnBook(), "c1", staticLevel(levelSilent))
+		s.rooms.nameOf = testSessionNames
 		var wg sync.WaitGroup
 
 		wg.Go(func() { s.fail(context.Background(), "a") })
@@ -211,7 +211,7 @@ func TestSinkCancelledAckStillReactsOnItsMessage(t *testing.T) {
 	runSinkBubble(t, func(t *testing.T) {
 		t.Helper()
 		g := newGatedRender()
-		s := newSink(testRun(), g, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+		s := newSink(testWiring(g), newTurnBook(), "c1", staticLevel(levelSilent))
 		var wg sync.WaitGroup
 
 		wg.Go(func() { s.fail(context.Background(), "a") })
@@ -235,7 +235,7 @@ func TestSinkCancelledFailStillClosesTheOpenAck(t *testing.T) {
 	runSinkBubble(t, func(t *testing.T) {
 		t.Helper()
 		g := newGatedRender()
-		s := newSink(testRun(), g, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+		s := newSink(testWiring(g), newTurnBook(), "c1", staticLevel(levelSilent))
 		var wg sync.WaitGroup
 
 		wg.Go(func() { s.ack(context.Background(), "c1", "m1", "42") })
@@ -266,7 +266,7 @@ func TestSinkCancelledFailStillClosesTheOpenAck(t *testing.T) {
 func TestSinkHandsOverWhenItsContextEndsBetweenSteps(t *testing.T) {
 	runSinkBubble(t, func(t *testing.T) {
 		t.Helper()
-		s := newSink(testRun(), &fakeRender{}, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+		s := newSink(testWiring(&fakeRender{}), newTurnBook(), "c1", staticLevel(levelSilent))
 		release := make(chan struct{})
 		var order []int
 		var leaderErr error
@@ -275,7 +275,7 @@ func TestSinkHandsOverWhenItsContextEndsBetweenSteps(t *testing.T) {
 
 		leadCtx, cancelLead := context.WithCancel(context.Background())
 		wg.Go(func() {
-			leaderErr = s.submit(leadCtx, "lead", func() {
+			leaderErr = s.steps.submit(leadCtx, "lead", func() {
 				<-release
 				order = append(order, 0)
 			})
@@ -283,7 +283,7 @@ func TestSinkHandsOverWhenItsContextEndsBetweenSteps(t *testing.T) {
 		})
 		synctest.Wait()
 		wg.Go(func() {
-			if err := s.submit(context.Background(), "next", func() {
+			if err := s.steps.submit(context.Background(), "next", func() {
 				<-leaderDone
 				order = append(order, 1)
 			}); err != nil {
@@ -312,7 +312,9 @@ func TestSinkDropsQueuedWorkOnceTheLifetimeEnds(t *testing.T) {
 		g := newGatedRender()
 		var logs bytes.Buffer
 		log := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-		s := newSink(lifetimeFrom(ctx), g, "c1", staticLevel(levelSilent), "", false, testMessages(), log)
+		wiring := testWiring(g)
+		wiring.run, wiring.log = lifetimeFrom(ctx), log
+		s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
 		var wg sync.WaitGroup
 
 		wg.Go(func() { s.fail(context.Background(), "a") })
@@ -350,7 +352,7 @@ func budgetStep(i int, release, hold <-chan struct{}, order *[]int) func() {
 func TestSinkHandsTheDrainOverAfterItsBudget(t *testing.T) {
 	runSinkBubble(t, func(t *testing.T) {
 		t.Helper()
-		s := newSink(testRun(), &fakeRender{}, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+		s := newSink(testWiring(&fakeRender{}), newTurnBook(), "c1", staticLevel(levelSilent))
 		release := make(chan struct{})
 		hold := make(chan struct{})
 		const jobs = sinkDrainBudget + 4
@@ -359,12 +361,12 @@ func TestSinkHandsTheDrainOverAfterItsBudget(t *testing.T) {
 		leaderDone := make(chan struct{})
 
 		wg.Go(func() {
-			s.dispatch(context.Background(), "job", budgetStep(0, release, hold, &order))
+			s.steps.dispatch(context.Background(), "job", budgetStep(0, release, hold, &order))
 			close(leaderDone)
 		})
 		synctest.Wait()
 		for i := 1; i < jobs; i++ {
-			wg.Go(func() { s.dispatch(context.Background(), "job", budgetStep(i, release, hold, &order)) })
+			wg.Go(func() { s.steps.dispatch(context.Background(), "job", budgetStep(i, release, hold, &order)) })
 			synctest.Wait()
 		}
 
@@ -388,7 +390,9 @@ func TestSinkRecoversFromAPanickingStep(t *testing.T) {
 		t.Helper()
 		var logs bytes.Buffer
 		log := slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
-		s := newSink(testRun(), &fakeRender{}, "c1", staticLevel(levelSilent), "", false, testMessages(), log)
+		wiring := testWiring(&fakeRender{})
+		wiring.log = log
+		s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
 		release := make(chan struct{})
 		var recovered any
 		var queuedRan, afterRan bool
@@ -397,14 +401,14 @@ func TestSinkRecoversFromAPanickingStep(t *testing.T) {
 
 		wg.Go(func() {
 			defer func() { recovered = recover() }()
-			s.dispatch(context.Background(), "panic", func() {
+			s.steps.dispatch(context.Background(), "panic", func() {
 				<-release
 				panic("step failed")
 			})
 		})
 		synctest.Wait()
 		wg.Go(func() {
-			queuedErr = s.submit(context.Background(), "queued", func() { queuedRan = true })
+			queuedErr = s.steps.submit(context.Background(), "queued", func() { queuedRan = true })
 		})
 		synctest.Wait()
 
@@ -420,7 +424,7 @@ func TestSinkRecoversFromAPanickingStep(t *testing.T) {
 			t.Errorf("the discarded step was not logged at Warn with its kind: %s", logs.String())
 		}
 
-		if err := s.submit(context.Background(), "after", func() { afterRan = true }); err != nil {
+		if err := s.steps.submit(context.Background(), "after", func() { afterRan = true }); err != nil {
 			t.Fatalf("submit after the panic returned %v", err)
 		}
 		if !afterRan {
@@ -432,7 +436,7 @@ func TestSinkRecoversFromAPanickingStep(t *testing.T) {
 func TestSinkHandOverRunsTheStepOfAWaiterThatGaveUp(t *testing.T) {
 	runSinkBubble(t, func(t *testing.T) {
 		t.Helper()
-		s := newSink(testRun(), &fakeRender{}, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+		s := newSink(testWiring(&fakeRender{}), newTurnBook(), "c1", staticLevel(levelSilent))
 		release := make(chan struct{})
 		var order []int
 		var leaderErr, gaveUpErr, lateErr error
@@ -440,7 +444,7 @@ func TestSinkHandOverRunsTheStepOfAWaiterThatGaveUp(t *testing.T) {
 
 		leadCtx, cancelLead := context.WithCancel(context.Background())
 		wg.Go(func() {
-			leaderErr = s.submit(leadCtx, "lead", func() {
+			leaderErr = s.steps.submit(leadCtx, "lead", func() {
 				<-release
 				order = append(order, 0)
 			})
@@ -449,13 +453,13 @@ func TestSinkHandOverRunsTheStepOfAWaiterThatGaveUp(t *testing.T) {
 
 		gaveUp, cancelGaveUp := context.WithCancel(context.Background())
 		cancelGaveUp()
-		gaveUpErr = s.submit(gaveUp, "gave-up", func() { order = append(order, 1) })
+		gaveUpErr = s.steps.submit(gaveUp, "gave-up", func() { order = append(order, 1) })
 
 		cancelLead()
 		close(release)
 		wg.Wait()
 
-		lateErr = s.submit(context.Background(), "late", func() { order = append(order, 2) })
+		lateErr = s.steps.submit(context.Background(), "late", func() { order = append(order, 2) })
 		if !errors.Is(gaveUpErr, context.Canceled) {
 			t.Errorf("waiter returned %v, want context.Canceled", gaveUpErr)
 		}
@@ -475,7 +479,7 @@ func TestSinkPromotedWaiterThatGivesUpStillHandsOver(t *testing.T) {
 	for range 20 {
 		runSinkBubble(t, func(t *testing.T) {
 			t.Helper()
-			s := newSink(testRun(), &fakeRender{}, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+			s := newSink(testWiring(&fakeRender{}), newTurnBook(), "c1", staticLevel(levelSilent))
 			release := make(chan struct{})
 			var order []int
 			var wg sync.WaitGroup
@@ -483,7 +487,7 @@ func TestSinkPromotedWaiterThatGivesUpStillHandsOver(t *testing.T) {
 			leadCtx, cancelLead := context.WithCancel(context.Background())
 			waiterCtx, cancelWaiter := context.WithCancel(context.Background())
 			wg.Go(func() {
-				if err := s.submit(leadCtx, "lead", func() {
+				if err := s.steps.submit(leadCtx, "lead", func() {
 					<-release
 					order = append(order, 0)
 					cancelWaiter()
@@ -494,7 +498,7 @@ func TestSinkPromotedWaiterThatGivesUpStillHandsOver(t *testing.T) {
 			})
 			synctest.Wait()
 			wg.Go(func() {
-				if err := s.submit(waiterCtx, "waiter", func() { order = append(order, 1) }); err != nil && !errors.Is(err, context.Canceled) {
+				if err := s.steps.submit(waiterCtx, "waiter", func() { order = append(order, 1) }); err != nil && !errors.Is(err, context.Canceled) {
 					t.Errorf("waiter submit: %v", err)
 				}
 			})
@@ -513,14 +517,14 @@ func TestSinkPromotedWaiterThatGivesUpStillHandsOver(t *testing.T) {
 func TestSinkOrphanedStepsRunWithoutANextSubmit(t *testing.T) {
 	runSinkBubble(t, func(t *testing.T) {
 		t.Helper()
-		s := newSink(testRun(), &fakeRender{}, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
+		s := newSink(testWiring(&fakeRender{}), newTurnBook(), "c1", staticLevel(levelSilent))
 		release := make(chan struct{})
 		var order []int
 		var wg sync.WaitGroup
 
 		leadCtx, cancelLead := context.WithCancel(context.Background())
 		wg.Go(func() {
-			if err := s.submit(leadCtx, "lead", func() {
+			if err := s.steps.submit(leadCtx, "lead", func() {
 				<-release
 				order = append(order, 0)
 			}); err != nil {
@@ -543,9 +547,9 @@ func TestSinkOrphanedStepsRunWithoutANextSubmit(t *testing.T) {
 		if !slices.Equal(order, want) {
 			t.Fatalf("steps ran in order %v without any later submit, want %v: an orphaned step must never wait for a next event", order, want)
 		}
-		s.mu.Lock()
-		queued, draining := len(s.queue), s.draining
-		s.mu.Unlock()
+		s.steps.mu.Lock()
+		queued, draining := len(s.steps.jobs), s.steps.draining
+		s.steps.mu.Unlock()
 		if queued != 0 || draining {
 			t.Fatalf("queue length = %d, draining = %v after the hand-off, want 0 and false", queued, draining)
 		}
@@ -558,7 +562,7 @@ func submitAbandoned(t *testing.T, s *sink, n int, order *[]int) {
 	cancel()
 	for i := 1; i <= n; i++ {
 		step := i
-		if err := s.submit(gone, "gone", func() { *order = append(*order, step) }); !errors.Is(err, context.Canceled) {
+		if err := s.steps.submit(gone, "gone", func() { *order = append(*order, step) }); !errors.Is(err, context.Canceled) {
 			t.Fatalf("abandoned submit returned %v, want context.Canceled", err)
 		}
 	}

@@ -56,39 +56,53 @@ var (
 // the slash surface (SessionControlReceiver) and renders the live turn stream
 // (EventSink).
 type Gateway struct {
-	owner string
 	c     client
 	run   lifetime
 	log   *slog.Logger
-	slash *slash
-	sinks *sinks
 	msgs  messages
 	langs sessionLanguages
+	slash *slash
+	sinks *sinks
+	dms   dmOpener
 
+	owner   string
+	selfID  string
+	deletes bool
+	banner  bannerStyle
+
+	files        fileLimits
+	voices       *voiceBots
+	agents       agentConnector
 	incarnations incarnationNames
+	surface      slashSurface
+}
 
-	deletes    bool
-	banner     bannerStyle
-	selfID     string
-	fileLimit  int64
-	batchLimit int64
+type fileLimits struct {
+	single int64
+	batch  int64
+}
 
-	voices *voiceBots
+func defaultFileLimits() fileLimits {
+	return fileLimits{single: maxFileBytes, batch: maxBatchBytes}
+}
+
+type agentConnector struct {
 	wsURL  string
 	newBot func(token string) *dctl.Client
-	dms    dmOpener
+}
 
-	slashMu      sync.Mutex
-	bound        bool
-	slashClosed  bool
-	slashRunning *slashRuntime
+type slashSurface struct {
+	mu      sync.Mutex
+	bound   bool
+	closed  bool
+	running *slashRuntime
 }
 
 // NewGateway returns a Gateway that sends through c, runs its slash surface on the
 // lifetime run, renders its notices with msgs and logs to log. It starts no work: that begins when the host calls
 // BindSessionControl.
 func NewGateway(c client, run lifetime, msgs messages, log *slog.Logger) *Gateway {
-	return &Gateway{c: c, run: run, msgs: msgs, log: log, banner: defaultBannerStyle, fileLimit: maxFileBytes, batchLimit: maxBatchBytes}
+	return &Gateway{c: c, run: run, msgs: msgs, log: log, banner: defaultBannerStyle, files: defaultFileLimits()}
 }
 
 // BindSessionControl receives the daemon's session controller and starts the
@@ -99,13 +113,13 @@ func (g *Gateway) BindSessionControl(ctrl contracts.SessionControl) {
 	if g.slash == nil {
 		return
 	}
-	g.slashMu.Lock()
-	if g.slashClosed || g.bound {
-		g.slashMu.Unlock()
+	g.surface.mu.Lock()
+	if g.surface.closed || g.surface.bound {
+		g.surface.mu.Unlock()
 		return
 	}
-	g.bound = true
-	g.slashMu.Unlock()
+	g.surface.bound = true
+	g.surface.mu.Unlock()
 
 	voices := directoryVoices(ctrl)
 	g.slash.ctrl = ctrl
@@ -118,13 +132,13 @@ func (g *Gateway) BindSessionControl(ctrl contracts.SessionControl) {
 		g.slash.router.setHouseContent(contentHouse)
 	}
 
-	g.slashMu.Lock()
-	defer g.slashMu.Unlock()
-	if g.slashClosed {
+	g.surface.mu.Lock()
+	defer g.surface.mu.Unlock()
+	if g.surface.closed {
 		return
 	}
 	g.expectAgents(voices)
-	g.slashRunning = startSlashRuntime(g.run(), g.slash)
+	g.surface.running = startSlashRuntime(g.run(), g.slash)
 }
 
 func (g *Gateway) expectAgents(voices []contracts.AgentVoice) {
@@ -216,7 +230,7 @@ func (g *Gateway) agentSocket(agent resolvedAgent) *ws {
 	onMessage := func(ctx context.Context, msg messageCreate) {
 		g.slash.router.onAgentMessage(ctx, name, msg, content)
 	}
-	socket := newWS(g.socketURL(), agent.voice.Token.Secret(), g.log, nil, onMessage, nil)
+	socket := newWS(g.agents.socketURL(), agent.voice.Token.Secret(), g.log, nil, onMessage, nil)
 	if content {
 		socket.intents |= intentMessageContent
 	}
@@ -255,7 +269,7 @@ func (g *Gateway) warnInvalidAgentNames(voices []contracts.AgentVoice) {
 
 func (g *Gateway) resolveAgent(ctx context.Context, voice contracts.AgentVoice) *resolvedAgent {
 	defer g.voices.settle(voice.Agent)
-	bot := g.botFor(voice.Token.Secret())
+	bot := g.agents.botFor(voice.Token.Secret())
 	appID, err := appIDOf(ctx, bot)
 	if err != nil {
 		if ctx.Err() == nil {
@@ -273,16 +287,16 @@ func appIDOf(ctx context.Context, bot *dctl.Client) (string, error) {
 	return bot.Interactions().AppID(ctx)
 }
 
-func (g *Gateway) botFor(token string) *dctl.Client {
-	if g.newBot != nil {
-		return g.newBot(token)
+func (a agentConnector) botFor(token string) *dctl.Client {
+	if a.newBot != nil {
+		return a.newBot(token)
 	}
 	return dctl.New(token, "")
 }
 
-func (g *Gateway) socketURL() string {
-	if g.wsURL != "" {
-		return g.wsURL
+func (a agentConnector) socketURL() string {
+	if a.wsURL != "" {
+		return a.wsURL
 	}
 	return gatewayURL
 }
@@ -291,10 +305,10 @@ func (g *Gateway) socketURL() string {
 // goroutines to return, bounded by ctx. It returns nil when no runtime was started.
 // Once closed, the gateway never starts a runtime again.
 func (g *Gateway) Close(ctx context.Context) error {
-	g.slashMu.Lock()
-	g.slashClosed = true
-	running := g.slashRunning
-	g.slashMu.Unlock()
+	g.surface.mu.Lock()
+	g.surface.closed = true
+	running := g.surface.running
+	g.surface.mu.Unlock()
 	if running == nil {
 		return nil
 	}

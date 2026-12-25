@@ -126,7 +126,7 @@ const opsHeader = "**ops\\_bot**\n"
 
 func voiceGateway(house *sendRecorder) *Gateway {
 	bots := newVoiceBots(house.client())
-	return &Gateway{c: voicedClient{bots}, voices: bots, log: testLog(), msgs: testMessages(), fileLimit: maxFileBytes, batchLimit: maxBatchBytes}
+	return &Gateway{c: voicedClient{bots}, voices: bots, log: testLog(), msgs: testMessages(), files: defaultFileLimits()}
 }
 
 func bodiesWithoutHeader(t *testing.T, calls []sentCall) string {
@@ -161,7 +161,7 @@ func TestHeaderedSendFilesSplitsWithinTheLimit(t *testing.T) {
 func TestHeaderedPostSplitsWithinTheLimit(t *testing.T) {
 	house := &sendRecorder{}
 	bots := newVoiceBots(house.client())
-	s := newSink(testRun(), renderAdapter{&Platform{bots: bots}}, "c1@ops_bot", nil, "", false, testMessages(), testLog())
+	s := newSink(testWiring(renderAdapter{&Platform{bots: bots}}), newTurnBook(), "c1@ops_bot", staticLevel(defaultLevel))
 
 	s.postParts(context.Background(), "c1@ops_bot", strings.Repeat("a", gatewayMaxLen))
 
@@ -298,7 +298,9 @@ func TestTidyPingIsDeletedByTheHouseBot(t *testing.T) {
 	house, own := &requestLog{}, &requestLog{}
 	bots := newVoiceBots(house.client())
 	bots.register("bob", own.client(), "bot-app")
-	s := newSink(testRun(), renderAdapter{&Platform{bots: bots}}, "c1@bob", nil, "u1", true, testMessages(), testLog())
+	wiring := testWiring(renderAdapter{&Platform{bots: bots}})
+	wiring.owner, wiring.tidy = "u1", true
+	s := newSink(wiring, newTurnBook(), "c1@bob", staticLevel(defaultLevel))
 	s.acked = msgRef{ch: "c1@bob", id: "m9", author: "u1"}
 
 	if !s.tidyPing(context.Background(), "c1@bob") {

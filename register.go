@@ -130,19 +130,27 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 	plat.binds = binds
 
 	level := verbositySetting(cfg.Get("verbosity"))
-	sinks := newSinks(run, renderAdapter{plat}, func(conv string) verbosity {
+	gateway.langs = sessionLanguages{ctrl: func() contracts.SessionControl { return gateway.slash.ctrl }, binds: binds}
+	sinks := newSinks(sinkWiring{
+		run:   run,
+		rc:    renderAdapter{plat},
+		owner: owner,
+		tidy:  switchSetting(cfg.Get("tidy_pings"), false),
+		base:  msgs,
+		langs: gateway.langs,
+		rooms: roomSessions{
+			nameOf:          gateway.sessionNameOf,
+			incarnationOf:   gateway.incarnationOf,
+			boundTo:         binds.SessionsIn,
+			rememberProject: binds.RememberProject,
+		},
+		log: log,
+	}, func(conv string) verbosity {
 		if stored := binds.Level(conv); stored.isSet() {
 			return stored
 		}
 		return level
-	}, owner, switchSetting(cfg.Get("tidy_pings"), false), msgs, log)
-	sinks.nameOf = gateway.sessionNameOf
-	sinks.incarnationOf = gateway.incarnationOf
-	sinks.sessionsIn = binds.SessionsIn
-	sinks.projectSet = binds.RememberProject
-	langs := sessionLanguages{ctrl: func() contracts.SessionControl { return gateway.slash.ctrl }, binds: binds}
-	gateway.langs = langs
-	sinks.langs = langs
+	})
 	gateway.sinks = sinks
 	plat.sinks = sinks
 

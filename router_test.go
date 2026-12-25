@@ -133,12 +133,12 @@ func newTestRouterRendering(t *testing.T) (*router, *fakeCtrl, *fakeClient, *fak
 	t.Helper()
 	ctrl, c, f := newFakeCtrl(), &fakeClient{}, &fakeRender{}
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
-	sinks := newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())
+	sinks := newSinks(testWiring(f), staticLevels(levelFull))
 	names := &incarnationNames{}
-	sinks.projectSet = binds.RememberProject
-	sinks.sessionsIn = binds.SessionsIn
-	sinks.nameOf = func(incarnation string) string { return names.nameOf(incarnation, ctrl.Sessions) }
-	sinks.incarnationOf = func(session string) string { return incarnationNamed(ctrl, session) }
+	sinks.rooms.rememberProject = binds.RememberProject
+	sinks.rooms.boundTo = binds.SessionsIn
+	sinks.rooms.nameOf = func(incarnation string) string { return names.nameOf(incarnation, ctrl.Sessions) }
+	sinks.rooms.incarnationOf = func(session string) string { return incarnationNamed(ctrl, session) }
 	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds, sinks,
 		testMessages(), testLog(),
 		routerConfig{owner: "owner1", appID: "app1", contextMessages: 5, playbook: "pr-job"})
@@ -458,7 +458,9 @@ func TestAmbientRoomWithoutPersonaIsRefusedAndLogged(t *testing.T) {
 	ctrl, c := newFakeCtrl(), &fakeClient{}
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
 	requireNoError(t, binds.SetRepo("c1", "local:herrscher"))
-	sinks := newSinks(testRun(), &fakeRender{}, staticLevels(levelSilent), "", false, testMessages(), log)
+	wiring := testWiring(&fakeRender{})
+	wiring.log = log
+	sinks := newSinks(wiring, staticLevels(levelSilent))
 	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds, sinks, testMessages(), log,
 		routerConfig{appID: "app1", access: accessSettings{users: newIDSet("*")}, address: defaultAddress("app1"), scope: defaultScope()})
 

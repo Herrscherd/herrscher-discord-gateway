@@ -2,11 +2,13 @@ package discord
 
 import (
 	"context"
+	"log/slog"
+	"sync"
 )
 
 const sinkDrainBudget = 16
 
-type sinkJob struct {
+type queuedStep struct {
 	kind     string
 	step     func()
 	done     chan struct{}
@@ -16,43 +18,53 @@ type sinkJob struct {
 	finished bool
 }
 
-func (s *sink) submit(ctx context.Context, kind string, step func()) error {
-	job := &sinkJob{kind: kind, step: step, done: make(chan struct{}), lead: make(chan struct{}, 1), waiting: true}
-	s.mu.Lock()
-	s.queue = append(s.queue, job)
-	leads := !s.draining
-	s.draining = true
-	s.mu.Unlock()
-	if leads && s.drain(ctx, job) {
-		return s.stoppedOutcome(ctx, job)
-	}
-	return s.await(ctx, job)
+type stepQueue struct {
+	run     lifetime
+	log     *slog.Logger
+	prepare func(kind string)
+
+	mu       sync.Mutex
+	jobs     []*queuedStep
+	draining bool
 }
 
-func (s *sink) dispatch(ctx context.Context, kind string, step func()) {
-	if err := s.submit(ctx, kind, step); err != nil {
-		s.log.Debug("sink waiter gave up, its step still runs in order", "step", kind, "err", err)
+func (q *stepQueue) submit(ctx context.Context, kind string, step func()) error {
+	job := &queuedStep{kind: kind, step: step, done: make(chan struct{}), lead: make(chan struct{}, 1), waiting: true}
+	q.mu.Lock()
+	q.jobs = append(q.jobs, job)
+	leads := !q.draining
+	q.draining = true
+	q.mu.Unlock()
+	if leads && q.drain(ctx, job) {
+		return q.stoppedOutcome(ctx, job)
+	}
+	return q.await(ctx, job)
+}
+
+func (q *stepQueue) dispatch(ctx context.Context, kind string, step func()) {
+	if err := q.submit(ctx, kind, step); err != nil {
+		q.log.Debug("sink waiter gave up, its step still runs in order", "step", kind, "err", err)
 	}
 }
 
-func (s *sink) await(ctx context.Context, job *sinkJob) error {
+func (q *stepQueue) await(ctx context.Context, job *queuedStep) error {
 	for {
 		select {
 		case <-job.done:
 			return nil
 		case <-job.lead:
-			s.mu.Lock()
+			q.mu.Lock()
 			job.promoted = false
 			finished := job.finished
-			s.mu.Unlock()
+			q.mu.Unlock()
 			if finished {
 				return nil
 			}
-			if s.drain(ctx, job) {
-				return s.stoppedOutcome(ctx, job)
+			if q.drain(ctx, job) {
+				return q.stoppedOutcome(ctx, job)
 			}
 		case <-ctx.Done():
-			if s.leave(job) {
+			if q.leave(job) {
 				return nil
 			}
 			return ctx.Err()
@@ -60,139 +72,136 @@ func (s *sink) await(ctx context.Context, job *sinkJob) error {
 	}
 }
 
-func (s *sink) stoppedOutcome(ctx context.Context, job *sinkJob) error {
-	s.mu.Lock()
+func (q *stepQueue) stoppedOutcome(ctx context.Context, job *queuedStep) error {
+	q.mu.Lock()
 	finished := job.finished
-	s.mu.Unlock()
+	q.mu.Unlock()
 	if finished {
 		return nil
 	}
 	return ctx.Err()
 }
 
-func (s *sink) leave(job *sinkJob) bool {
-	s.mu.Lock()
+func (q *stepQueue) leave(job *queuedStep) bool {
+	q.mu.Lock()
 	job.waiting = false
 	finished := job.finished
 	pending := job.promoted && !finished
 	job.promoted = false
-	s.mu.Unlock()
+	q.mu.Unlock()
 	if pending {
 		<-job.lead
-		s.handOff()
+		q.handOff()
 	}
 	return finished
 }
 
-func (s *sink) drain(ctx context.Context, own *sinkJob) bool {
+func (q *stepQueue) drain(ctx context.Context, own *queuedStep) bool {
 	clean := false
 	defer func() {
 		if !clean {
-			s.abort()
+			q.abort()
 		}
 	}()
 	for range sinkDrainBudget {
 		if ctx.Err() != nil {
-			s.stepDown(own)
+			q.stepDown(own)
 			clean = true
 			return true
 		}
-		job := s.take()
+		job := q.take()
 		if job == nil {
 			clean = true
 			return false
 		}
-		s.execute(job)
+		q.execute(job)
 	}
-	s.handOff()
+	q.handOff()
 	clean = true
 	return false
 }
 
-func (s *sink) stepDown(own *sinkJob) {
-	s.mu.Lock()
+func (q *stepQueue) stepDown(own *queuedStep) {
+	q.mu.Lock()
 	own.waiting = false
-	s.mu.Unlock()
-	s.handOff()
+	q.mu.Unlock()
+	q.handOff()
 }
 
-func (s *sink) take() *sinkJob {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if len(s.queue) == 0 {
-		s.draining = false
+func (q *stepQueue) take() *queuedStep {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.jobs) == 0 {
+		q.draining = false
 		return nil
 	}
-	return s.pop()
+	return q.pop()
 }
 
-func (s *sink) handOff() {
+func (q *stepQueue) handOff() {
 	clean := false
 	defer func() {
 		if !clean {
-			s.abort()
+			q.abort()
 		}
 	}()
 	for {
-		s.mu.Lock()
-		if len(s.queue) == 0 {
-			s.draining = false
-			s.mu.Unlock()
+		q.mu.Lock()
+		if len(q.jobs) == 0 {
+			q.draining = false
+			q.mu.Unlock()
 			clean = true
 			return
 		}
-		head := s.queue[0]
+		head := q.jobs[0]
 		if head.waiting {
 			head.promoted = true
 			head.lead <- struct{}{}
-			s.mu.Unlock()
+			q.mu.Unlock()
 			clean = true
 			return
 		}
-		s.pop()
-		s.mu.Unlock()
-		s.execute(head)
+		q.pop()
+		q.mu.Unlock()
+		q.execute(head)
 	}
 }
 
-func (s *sink) abort() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, job := range s.queue {
-		s.log.Warn("sink step dropped after a panic", "step", job.kind)
-		s.settleLocked(job)
+func (q *stepQueue) abort() {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, job := range q.jobs {
+		q.log.Warn("sink step dropped after a panic", "step", job.kind)
+		q.settleLocked(job)
 	}
-	s.queue = nil
-	s.draining = false
+	q.jobs = nil
+	q.draining = false
 }
 
-func (s *sink) pop() *sinkJob {
-	job := s.queue[0]
-	s.queue[0] = nil
-	s.queue = s.queue[1:]
+func (q *stepQueue) pop() *queuedStep {
+	job := q.jobs[0]
+	q.jobs[0] = nil
+	q.jobs = q.jobs[1:]
 	return job
 }
 
-func (s *sink) execute(job *sinkJob) {
-	defer s.settle(job)
-	if s.run().Err() != nil {
-		s.log.Debug("sink step dropped, lifetime ended", "step", job.kind)
+func (q *stepQueue) execute(job *queuedStep) {
+	defer q.settle(job)
+	if q.run().Err() != nil {
+		q.log.Debug("sink step dropped, lifetime ended", "step", job.kind)
 		return
 	}
-	if job.kind == humanKind {
-		s.endTurn()
-	}
-	s.localize()
+	q.prepare(job.kind)
 	job.step()
 }
 
-func (s *sink) settle(job *sinkJob) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.settleLocked(job)
+func (q *stepQueue) settle(job *queuedStep) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.settleLocked(job)
 }
 
-func (s *sink) settleLocked(job *sinkJob) {
+func (q *stepQueue) settleLocked(job *queuedStep) {
 	if job.finished {
 		return
 	}

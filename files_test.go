@@ -212,7 +212,7 @@ func TestSendFiles(t *testing.T) {
 			fc := &fakeClient{}
 			g := NewGateway(fc, testRun(), testMessages(), testLog())
 			if tc.limit > 0 {
-				g.fileLimit = tc.limit
+				g.files.single = tc.limit
 			}
 			id, err := g.SendFiles(context.Background(), conv, tc.replyTo, tc.text, tc.setup(t, outboxDir(t)))
 			requireNoError(t, err)
@@ -271,7 +271,7 @@ func TestSendFilesKeepsSendingAfterAFailedBatch(t *testing.T) {
 func TestSendFilesSplitsBatchesByTotalSize(t *testing.T) {
 	fc := &fakeClient{}
 	g := NewGateway(fc, testRun(), testMessages(), testLog())
-	g.batchLimit = 5
+	g.files.batch = 5
 	dir := outboxDir(t)
 	files := []contracts.OutboundFile{writeOutbound(t, dir, "a.txt", "abc"), writeOutbound(t, dir, "b.txt", "def"), writeOutbound(t, dir, "c.txt", "gh")}
 	_, err := g.SendFiles(context.Background(), contracts.Conversation{Gateway: "discord", ID: "c1"}, "", "", files)

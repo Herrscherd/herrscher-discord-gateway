@@ -33,7 +33,7 @@ func TestAgentBotsResolveInParallel(t *testing.T) {
 		}
 		return nil, errors.New("unexpected token")
 	})
-	g := &Gateway{log: testLog(), voices: newVoiceBots(nil), newBot: botsWith(transport)}
+	g := &Gateway{log: testLog(), voices: newVoiceBots(nil), agents: agentConnector{newBot: botsWith(transport)}}
 	voices := []contracts.AgentVoice{
 		{Agent: "bob", Token: botToken(t, "first")},
 		{Agent: "carol", Token: botToken(t, "second")},
