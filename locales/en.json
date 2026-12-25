@@ -578,6 +578,11 @@
     "other": "add the `message delete` verb, so an agent can delete messages this bot sent (off by default, the verb is absent until this is on, and even then it refuses any message written by another author)"
   },
   {
+    "id": "discord.setting.unknown_word",
+    "description": "Detail of the log warning written when a setting that takes one word out of a list holds another one",
+    "other": "{{.Setting}} accepts only {{.Known}}. The gateway uses {{.Default}} until the value is fixed and the daemon restarted."
+  },
+  {
     "description": "A session named in a command does not exist",
     "other": "no session named {{.Name}}",
     "id": "discord.notice.session.not_found"

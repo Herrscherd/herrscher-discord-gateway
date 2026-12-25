@@ -2,7 +2,6 @@ package discord
 
 import (
 	"fmt"
-	"log/slog"
 	"slices"
 	"strconv"
 
@@ -65,16 +64,8 @@ func sessionBannerCodes() []contracts.Code {
 	}
 }
 
-func bannerSetting(raw string, log *slog.Logger) bannerStyle {
-	word := settingWord(raw)
-	if word == "" {
-		return defaultBannerStyle
-	}
-	if style, ok := parseWord(word, bannerStyles()); ok {
-		return style
-	}
-	log.Warn("DISCORD_BANNER is not short, full or off, the session banner stays short", "value", raw)
-	return defaultBannerStyle
+func bannerSetting() wordSetting[bannerStyle] {
+	return wordSetting[bannerStyle]{env: bannerSettingEnv, known: bannerStyles(), fallback: defaultBannerStyle}
 }
 
 func isSessionBanner(code contracts.Code) bool {

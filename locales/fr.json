@@ -579,6 +579,11 @@
     "other": "ajouter le verbe `message delete`, pour qu'un agent puisse supprimer les messages envoyés par ce bot (désactivé par défaut, le verbe est absent tant que ce n'est pas activé, et même alors il refuse tout message écrit par un autre auteur)"
   },
   {
+    "id": "discord.setting.unknown_word",
+    "description": "Detail of the log warning written when a setting that takes one word out of a list holds another one",
+    "other": "{{.Setting}} n'accepte que {{.Known}}. La passerelle utilise {{.Default}} jusqu'à ce que la valeur soit corrigée et le démon relancé."
+  },
+  {
     "description": "Une session nommée dans une commande n'existe pas",
     "other": "session « {{.Name}} » introuvable",
     "id": "discord.notice.session.not_found"

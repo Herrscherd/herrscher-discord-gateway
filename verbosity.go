@@ -2,6 +2,11 @@ package discord
 
 import "strconv"
 
+const (
+	verbositySettingKey = "verbosity"
+	verbositySettingEnv = "DISCORD_VERBOSITY"
+)
+
 type verbosity uint8
 
 const (
@@ -42,9 +47,6 @@ func (v *verbosity) UnmarshalText(text []byte) error {
 	return nil
 }
 
-func verbositySetting(raw string) verbosity {
-	if level, ok := parseWord(settingWord(raw), verbosities()); ok {
-		return level
-	}
-	return defaultLevel
+func verbositySetting() wordSetting[verbosity] {
+	return wordSetting[verbosity]{env: verbositySettingEnv, known: verbosities(), fallback: defaultLevel}
 }

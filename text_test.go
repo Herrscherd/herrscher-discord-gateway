@@ -78,6 +78,7 @@ func plainMessages() map[string][]string {
 		"discord.setting.tidy_pings":                        {},
 		"discord.setting.heads_file":                        {},
 		"discord.setting.message_deletes":                   {},
+		"discord.setting.unknown_word":                      {"Setting", "Known", "Default"},
 		"discord.help.channel_read":                         {},
 		"discord.help.channel_post":                         {},
 		"discord.help.user_dm":                              {},

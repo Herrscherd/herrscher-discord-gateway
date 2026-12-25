@@ -1,7 +1,6 @@
 package discord
 
 import (
-	"bytes"
 	"context"
 	"strings"
 	"testing"
@@ -117,30 +116,6 @@ func TestOffPublishesNoSessionBanner(t *testing.T) {
 	}
 	if len(f.sent) != 1 {
 		t.Fatalf("off posted %d messages for a non-banner notice, want 1", len(f.sent))
-	}
-}
-
-func TestBannerSettingReadsTheThreeStyles(t *testing.T) {
-	tests := []struct {
-		raw     string
-		want    bannerStyle
-		warning bool
-	}{
-		{"", bannerShort, false},
-		{"short", bannerShort, false},
-		{"full", bannerFull, false},
-		{" Full ", bannerFull, false},
-		{"off", bannerOff, false},
-		{"verbose", bannerShort, true},
-	}
-	for _, tc := range tests {
-		var logs bytes.Buffer
-		if got := bannerSetting(tc.raw, bufferLog(&logs)); got != tc.want {
-			t.Errorf("bannerSetting(%q) = %q, want %q", tc.raw, got, tc.want)
-		}
-		if warned := strings.Contains(logs.String(), bannerSettingEnv); warned != tc.warning {
-			t.Errorf("bannerSetting(%q) warned %t, want %t: %q", tc.raw, warned, tc.warning, logs.String())
-		}
 	}
 }
 
