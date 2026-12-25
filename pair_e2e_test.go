@@ -25,7 +25,7 @@ func newPairRig(t *testing.T) pairRig {
 	ctrl, c, f := newFakeCtrl(), &fakeClient{}, &fakeRender{}
 	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
-	sinks := newSinks(testRun(), f, staticLevels(levelSilent), "", false, testMessages(), testLog())
+	sinks := newSinks(testWiring(f), staticLevels(levelSilent))
 	cfg := routerConfig{
 		appID:   "app1",
 		access:  accessSettings{users: newIDSet("*")},
@@ -37,8 +37,8 @@ func newPairRig(t *testing.T) pairRig {
 	g := dmGateway(c, opener)
 	g.slash = &slash{binds: binds, ctrl: ctrl}
 	g.sinks = sinks
-	sinks.nameOf = g.sessionNameOf
-	sinks.sessionsIn = binds.SessionsIn
+	sinks.rooms.nameOf = g.sessionNameOf
+	sinks.rooms.boundTo = binds.SessionsIn
 	return pairRig{r: r, ctrl: ctrl, binds: binds, client: c, f: f, opener: opener, g: g}
 }
 

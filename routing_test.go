@@ -26,7 +26,7 @@ func newGuildRouter(t *testing.T, tune func(*routerConfig)) (*router, *fakeCtrl)
 		tune(&cfg)
 	}
 	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds,
-		newSinks(testRun(), &fakeRender{}, staticLevels(levelSilent), "", false, testMessages(), testLog()), testMessages(), testLog(), cfg)
+		newSinks(testWiring(&fakeRender{}), staticLevels(levelSilent)), testMessages(), testLog(), cfg)
 	return r, ctrl
 }
 

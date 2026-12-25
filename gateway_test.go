@@ -307,7 +307,7 @@ func TestGatewayEditsAndDeletes(t *testing.T) {
 func TestGatewayEmitToForwardsToTheConversationSink(t *testing.T) {
 	f := &fakeRender{}
 	g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
-	g.sinks = newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())
+	g.sinks = newSinks(testWiring(f), staticLevels(levelFull))
 	conv := contracts.Conversation{ID: "c1"}
 	g.EmitTo(conv, contracts.Event{T: "human"})
 	g.EmitTo(conv, contracts.Event{T: "reply", Text: "ok", Done: true})

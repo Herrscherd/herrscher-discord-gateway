@@ -64,7 +64,7 @@ func TestAPendingAgentBotThatFailsStopsBlockingItsMentions(t *testing.T) {
 		{Agent: "bob", Token: botToken(t, "bad")},
 		{Agent: "dave", Reply: contracts.ReplyInChannels, Channels: []string{"c1"}},
 	}
-	g := &Gateway{log: testLog(), voices: bots, newBot: botsWith(tokenAppIDs{known: "good"})}
+	g := &Gateway{log: testLog(), voices: bots, agents: agentConnector{newBot: botsWith(tokenAppIDs{known: "good"})}}
 	g.expectAgents(voices)
 	g.bindAgents(context.Background(), voices)
 
@@ -94,7 +94,7 @@ func TestAPendingAgentWithItsOwnTokenIsNeverAnsweredAsTokenless(t *testing.T) {
 	release := make(chan struct{})
 	bots := newVoiceBots(nil)
 	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention, Token: botToken(t, "slow")}}
-	g := &Gateway{log: testLog(), voices: bots, newBot: botsWith(slowAppID{release})}
+	g := &Gateway{log: testLog(), voices: bots, agents: agentConnector{newBot: botsWith(slowAppID{release})}}
 	g.expectAgents(voices)
 	bindDone := make(chan struct{})
 	go func() {

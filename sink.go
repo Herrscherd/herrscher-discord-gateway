@@ -3,7 +3,6 @@ package discord
 import (
 	"context"
 	"log/slog"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -22,40 +21,46 @@ type renderClient interface {
 	Delete(ctx context.Context, channelID, messageID string) error
 }
 
+type sinkWiring struct {
+	run   lifetime
+	rc    renderClient
+	owner string
+	tidy  bool
+	base  messages
+	langs sessionLanguages
+	rooms roomSessions
+	log   *slog.Logger
+}
+
 type sink struct {
-	run       lifetime
-	rc        renderClient
-	ch        string
-	level     func() verbosity
-	owner     string
-	tidy      bool
-	base      messages
+	sinkWiring
+
+	ch    string
+	level func() verbosity
+	turns *turnBook
+	steps *stepQueue
+
 	msgs      messages
 	localized bool
-	langs     sessionLanguages
-	log       *slog.Logger
 
-	mu       sync.Mutex
-	queue    []*sinkJob
-	draining bool
-
-	pv            *progressView
-	lastUser      msgRef
-	acked         msgRef
-	turns         *turnBook
-	nameOf        func(incarnation string) string
-	incarnationOf func(session string) string
-	sessionsIn    func(conv string) []string
-	projectSet    func(conv, project string) (bool, error)
+	pv       *progressView
+	lastUser msgRef
+	acked    msgRef
 }
 
 type msgRef struct{ ch, id, author string }
 
-func newSink(run lifetime, renderer renderClient, channel string, level func() verbosity, owner string, tidy bool, msgs messages, log *slog.Logger) *sink {
-	if level == nil {
-		level = staticLevel(defaultLevel)
+func newSink(wiring sinkWiring, turns *turnBook, channel string, level func() verbosity) *sink {
+	created := &sink{sinkWiring: wiring, turns: turns, ch: channel, level: level, msgs: wiring.base}
+	created.steps = &stepQueue{run: wiring.run, log: wiring.log, prepare: created.prepareStep}
+	return created
+}
+
+func (s *sink) prepareStep(kind string) {
+	if kind == humanKind {
+		s.endTurn()
 	}
-	return &sink{run: run, rc: renderer, ch: channel, level: level, owner: owner, tidy: tidy, base: msgs, msgs: msgs, log: log, turns: newTurnBook()}
+	s.localize()
 }
 
 func (s *sink) localize() {
@@ -73,39 +78,18 @@ func (s *sink) endTurn() {
 	s.localized = false
 }
 
-func staticLevel(level verbosity) func() verbosity {
-	return func() verbosity { return level }
-}
-
-func staticLevels(level verbosity) func(string) verbosity {
-	return func(string) verbosity { return level }
-}
-
 type sinks struct {
-	run   lifetime
-	rc    renderClient
-	level func(conv string) verbosity
-	owner string
-	tidy  bool
-	msgs  messages
-	langs sessionLanguages
-	log   *slog.Logger
-	turns *turnBook
+	sinkWiring
 
-	nameOf        func(incarnation string) string
-	incarnationOf func(session string) string
-	sessionsIn    func(conv string) []string
-	projectSet    func(conv, project string) (bool, error)
+	level func(conv string) verbosity
+	turns *turnBook
 
 	mu sync.Mutex
 	m  map[string]*sink
 }
 
-func newSinks(run lifetime, renderer renderClient, level func(conv string) verbosity, owner string, tidy bool, msgs messages, log *slog.Logger) *sinks {
-	if level == nil {
-		level = staticLevels(defaultLevel)
-	}
-	return &sinks{run: run, rc: renderer, level: level, owner: owner, tidy: tidy, msgs: msgs, log: log, turns: newTurnBook(), m: make(map[string]*sink)}
+func newSinks(wiring sinkWiring, level func(conv string) verbosity) *sinks {
+	return &sinks{sinkWiring: wiring, level: level, turns: newTurnBook(), m: make(map[string]*sink)}
 }
 
 func (s *sinks) at(convID string) *sink {
@@ -114,13 +98,7 @@ func (s *sinks) at(convID string) *sink {
 	if v := s.m[convID]; v != nil {
 		return v
 	}
-	created := newSink(s.run, s.rc, convID, func() verbosity { return s.level(convID) }, s.owner, s.tidy, s.msgs, s.log)
-	created.langs = s.langs
-	created.turns = s.turns
-	created.nameOf = s.nameOf
-	created.incarnationOf = s.incarnationOf
-	created.sessionsIn = s.sessionsIn
-	created.projectSet = s.projectSet
+	created := newSink(s.sinkWiring, s.turns, convID, func() verbosity { return s.level(convID) })
 	s.m[convID] = created
 	return created
 }
@@ -133,14 +111,14 @@ func (s *sinks) drop(convID string) {
 
 func (s *sink) noteUser(ctx context.Context, channelID, messageID, author string) {
 	ref := msgRef{ch: channelID, id: messageID, author: author}
-	s.dispatch(ctx, "note", func() {
+	s.steps.dispatch(ctx, "note", func() {
 		s.lastUser = ref
 	})
 }
 
 func (s *sink) ack(ctx context.Context, channelID, messageID, author string) {
 	ref := msgRef{ch: channelID, id: messageID, author: author}
-	s.dispatch(ctx, "ack", func() {
+	s.steps.dispatch(ctx, "ack", func() {
 		s.lastUser = ref
 		if messageID == "" || s.acked == ref {
 			return
@@ -163,20 +141,20 @@ func (s *sink) addAck(ctx context.Context, ref msgRef) {
 }
 
 func (s *sink) fail(ctx context.Context, reason string) {
-	s.dispatch(ctx, "fail", func() {
+	s.steps.dispatch(ctx, "fail", func() {
 		s.applyFail(ctx, reason)
 	})
 }
 
 func (s *sink) onProject(event contracts.Event) {
-	if s.projectSet == nil || event.Project == "" {
+	if event.Project == "" {
 		return
 	}
-	session := s.sessionOf(event)
-	if !s.boundHere(session) || !s.isCurrentIncarnation(session, event.SessionIncarnation) {
+	session := s.rooms.nameOf(event.SessionIncarnation)
+	if !s.rooms.isCurrent(s.ch, session, event.SessionIncarnation) {
 		return
 	}
-	fresh, err := s.projectSet(s.ch, event.Project)
+	fresh, err := s.rooms.rememberProject(s.ch, event.Project)
 	if err != nil {
 		s.log.Warn("remember room project failed", "err", err)
 		return
@@ -184,20 +162,6 @@ func (s *sink) onProject(event contracts.Event) {
 	if fresh {
 		s.turns.armPlaybook(session)
 	}
-}
-
-func (s *sink) boundHere(session string) bool {
-	if session == "" || s.sessionsIn == nil {
-		return false
-	}
-	return slices.Contains(s.sessionsIn(s.ch), session)
-}
-
-func (s *sink) isCurrentIncarnation(session, incarnation string) bool {
-	if incarnation == "" || s.incarnationOf == nil {
-		return false
-	}
-	return s.incarnationOf(session) == incarnation
 }
 
 func (s *sink) applyFail(ctx context.Context, reason string) {
@@ -230,7 +194,7 @@ const humanKind = "event:human"
 
 func (s *sink) handle(event contracts.Event) {
 	ctx := s.run()
-	s.dispatch(ctx, "event:"+event.T, func() {
+	s.steps.dispatch(ctx, "event:"+event.T, func() {
 		s.apply(ctx, event)
 	})
 }
@@ -367,25 +331,8 @@ func (s *sink) finishProgress(event contracts.Event, ending turnEnding) {
 	s.pv = nil
 }
 
-func (s *sink) sessionOf(event contracts.Event) string {
-	if s.nameOf == nil {
-		return ""
-	}
-	return s.nameOf(event.SessionIncarnation)
-}
-
 func (s *sink) turnSession(event contracts.Event) string {
-	if session := s.sessionOf(event); session != "" {
-		return session
-	}
-	if s.sessionsIn == nil {
-		return ""
-	}
-	bound := s.sessionsIn(s.ch)
-	if len(bound) != 1 {
-		return ""
-	}
-	return bound[0]
+	return s.rooms.speaking(s.ch, event.SessionIncarnation)
 }
 
 func (s *sink) discardProgress(ctx context.Context, channel string) {

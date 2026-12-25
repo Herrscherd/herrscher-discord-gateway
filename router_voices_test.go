@@ -33,7 +33,7 @@ func newVoiceRouter(t *testing.T, voices []contracts.AgentVoice, bots *voiceBots
 	}
 	ctrl := directoryCtrl{fakeCtrl: fake, voices: voices}
 	r := newRouter(func() contracts.SessionControl { return ctrl }, &fakeClient{}, binds,
-		newSinks(testRun(), &fakeRender{}, staticLevels(levelSilent), "", false, testMessages(), testLog()), testMessages(), testLog(), cfg)
+		newSinks(testWiring(&fakeRender{}), staticLevels(levelSilent)), testMessages(), testLog(), cfg)
 	requireNoError(t, r.binds.SetRepo("c1", "local:herrscher"))
 	return r, fake
 }

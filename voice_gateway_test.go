@@ -30,11 +30,11 @@ func TestCloseStopsTheAgentWebsockets(t *testing.T) {
 	g, _, _ := gatewayWithTeardown(releasedTeardown())
 	g.log = testLog()
 	g.voices = newVoiceBots(nil)
-	g.wsURL = url
-	g.newBot = botsWith(tokenAppIDs{known: "good"})
+	g.agents.wsURL = url
+	g.agents.newBot = botsWith(tokenAppIDs{known: "good"})
 	voices := []contracts.AgentVoice{{Agent: "bob", Token: botToken(t, "good")}}
 	g.slash.attach = func(ctx context.Context) { g.attachAgents(ctx, voices) }
-	g.slashRunning = startSlashRuntime(g.run(), g.slash)
+	g.surface.running = startSlashRuntime(g.run(), g.slash)
 
 	select {
 	case <-connected:

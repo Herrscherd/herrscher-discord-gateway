@@ -77,7 +77,7 @@ func (g *Gateway) openFiles(files []contracts.OutboundFile) splitFiles {
 			split.refused = append(split.refused, out.Name)
 			continue
 		}
-		opened, err := openOutbound(out, g.fileLimit)
+		opened, err := openOutbound(out, g.files.single)
 		if err != nil {
 			g.log.Warn("outbound file not sent", "file", out.Name, "err", err)
 			split.refused = append(split.refused, out.Name)
@@ -240,7 +240,7 @@ func (g *Gateway) replyOne(ctx context.Context, conv contracts.Conversation, rep
 func (g *Gateway) sendBatches(ctx context.Context, conv contracts.Conversation, replyTo contracts.MessageID, text string, files []openFile) (contracts.MessageID, error) {
 	var first contracts.MessageID
 	var failed error
-	for _, batch := range batchFiles(files, g.batchLimit) {
+	for _, batch := range batchFiles(files, g.files.batch) {
 		sentID, err := g.sendFileBatch(ctx, conv, replyTo, text, batch)
 		if err != nil {
 			failed = errors.Join(failed, err)

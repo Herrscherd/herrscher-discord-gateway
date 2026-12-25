@@ -139,7 +139,7 @@ func waitForIdentify(t *testing.T, identify <-chan identified, want func(identif
 func TestAgentWithATokenGetsItsOwnSocketAndAFailedOneIsSkipped(t *testing.T) {
 	identify := make(chan identified, 4)
 	url := identifyingGateway(t, identify)
-	g := &Gateway{log: testLog(), voices: newVoiceBots(nil), wsURL: url, newBot: botsWith(tokenAppIDs{known: "good"})}
+	g := &Gateway{log: testLog(), voices: newVoiceBots(nil), agents: agentConnector{wsURL: url, newBot: botsWith(tokenAppIDs{known: "good"})}}
 	voices := []contracts.AgentVoice{
 		{Agent: "bob", Token: botToken(t, "good")},
 		{Agent: "carol", Token: botToken(t, "bad")},
@@ -170,7 +170,7 @@ func TestCloseDoesNotWaitForAnAgentBotToIdentify(t *testing.T) {
 	g := gatewayOver(transport)
 	g.log = testLog()
 	g.voices = newVoiceBots(nil)
-	g.newBot = botsWith(transport)
+	g.agents.newBot = botsWith(transport)
 	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []contracts.AgentVoice{{Agent: "bob", Token: botToken(t, "t")}}}
 
 	g.BindSessionControl(ctrl)
@@ -195,7 +195,7 @@ func TestCloseDoesNotWaitForAnAgentBotToIdentify(t *testing.T) {
 
 	close(release)
 	select {
-	case <-g.slashRunning.done:
+	case <-g.surface.running.done:
 	case <-time.After(5 * time.Second):
 		t.Fatal("the slash runtime kept running after Close")
 	}
@@ -209,7 +209,7 @@ func TestTheHouseStartsWhileAnAgentAppIDCallBlocks(t *testing.T) {
 	g := gatewayOver(transport)
 	g.log = testLog()
 	g.voices = newVoiceBots(nil)
-	g.newBot = botsWith(transport)
+	g.agents.newBot = botsWith(transport)
 	g.slash.socket.url = identifyingGateway(t, identify)
 	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []contracts.AgentVoice{{Agent: "bob", Token: botToken(t, "agent-token")}}}
 
@@ -233,7 +233,7 @@ func TestRejectedChannelsVoiceRestartsTheHouseWithTheContentIntent(t *testing.T)
 	g := gatewayOver(tokenAppIDs{known: "good"})
 	g.log = testLog()
 	g.voices = newVoiceBots(nil)
-	g.newBot = botsWith(tokenAppIDs{known: "good"})
+	g.agents.newBot = botsWith(tokenAppIDs{known: "good"})
 	g.slash.socket.url = identifyingGateway(t, identify)
 	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []contracts.AgentVoice{
 		{Agent: "bob", Token: botToken(t, "bad"), Reply: contracts.ReplyInChannels, Channels: []string{"c1"}},

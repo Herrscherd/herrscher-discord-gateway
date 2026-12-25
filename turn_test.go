@@ -47,8 +47,8 @@ func (r *idRender) reactedOn(emoji string) []string {
 }
 
 func quietSink(r renderClient) *sink {
-	s := newSink(testRun(), r, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
-	s.nameOf = testSessionNames
+	s := newSink(testWiring(r), newTurnBook(), "c1", staticLevel(levelSilent))
+	s.rooms.nameOf = testSessionNames
 	return s
 }
 
@@ -217,7 +217,7 @@ func TestTurnStartKeepsTheQuietFlagAndQueuesTheNextTrigger(t *testing.T) {
 func TestReplyWithoutIncarnationClosesTheOnlySessionsTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
-	s.sessionsIn = func(string) []string { return []string{"s1"} }
+	s.rooms.boundTo = func(string) []string { return []string{"s1"} }
 	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "reply", Done: true, Text: "secret"})
@@ -231,7 +231,7 @@ func TestReplyWithoutIncarnationClosesTheOnlySessionsTurn(t *testing.T) {
 func TestReplyWithoutIncarnationWithTwoSessionsClosesNoTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
-	s.sessionsIn = func(string) []string { return []string{"s1", "s2"} }
+	s.rooms.boundTo = func(string) []string { return []string{"s1", "s2"} }
 	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "reply", Done: true, Text: "ambigu"})
@@ -247,7 +247,7 @@ func TestReplyWithoutIncarnationWithTwoSessionsClosesNoTurn(t *testing.T) {
 func TestAbandonedWithoutIncarnationClosesTheOnlySessionsTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
-	s.sessionsIn = func(string) []string { return []string{"s1"} }
+	s.rooms.boundTo = func(string) []string { return []string{"s1"} }
 	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "abandoned"})
@@ -260,7 +260,7 @@ func TestAbandonedWithoutIncarnationClosesTheOnlySessionsTurn(t *testing.T) {
 func TestAbandonedWithoutIncarnationWithTwoSessionsClosesNoTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
-	s.sessionsIn = func(string) []string { return []string{"s1", "s2"} }
+	s.rooms.boundTo = func(string) []string { return []string{"s1", "s2"} }
 	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "abandoned"})
@@ -311,7 +311,7 @@ func TestQuietTurnThroughTheRouterIsSilencedForItsSessionOnly(t *testing.T) {
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
 	g.slash = &slash{binds: r.binds, ctrl: ctrl}
 	g.sinks = r.sinks
-	r.sinks.nameOf = g.sessionNameOf
+	r.sinks.rooms.nameOf = g.sessionNameOf
 
 	r.onMessage(context.Background(), ownerPing("fais vite"))
 	r.sinks.at("c1").handle(contracts.Event{T: "human", SessionIncarnation: "inc1"})
@@ -327,8 +327,8 @@ func TestQuietTurnThroughTheRouterIsSilencedForItsSessionOnly(t *testing.T) {
 
 func TestQuietTurnDeletesItsProgressCardWithoutSummary(t *testing.T) {
 	f := &fakeRender{}
-	s := newSink(testRun(), f, "c1", staticLevel(levelActions), "", false, testMessages(), testLog())
-	s.nameOf = testSessionNames
+	s := newSink(testWiring(f), newTurnBook(), "c1", staticLevel(levelActions))
+	s.rooms.nameOf = testSessionNames
 	ctx := context.Background()
 	s.noteUser(ctx, "c1", "m1", "u1")
 	s.handle(humanOf("m1"))
@@ -349,8 +349,8 @@ func TestQuietTurnDeletesItsProgressCardWithoutSummary(t *testing.T) {
 
 func TestQuietTurnFailureKeepsItsProgressCard(t *testing.T) {
 	f := &fakeRender{}
-	s := newSink(testRun(), f, "c1", staticLevel(levelActions), "", false, testMessages(), testLog())
-	s.nameOf = testSessionNames
+	s := newSink(testWiring(f), newTurnBook(), "c1", staticLevel(levelActions))
+	s.rooms.nameOf = testSessionNames
 	ctx := context.Background()
 	s.noteUser(ctx, "c1", "m1", "u1")
 	s.handle(humanOf("m1"))

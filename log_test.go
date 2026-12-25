@@ -56,3 +56,16 @@ func TestEmbeddedSkillsTreeShips(t *testing.T) {
 		t.Fatal("the embedded skills tree is empty")
 	}
 }
+
+func testWiring(renderer renderClient) sinkWiring {
+	return sinkWiring{run: testRun(), rc: renderer, base: testMessages(), rooms: noRooms(), log: testLog()}
+}
+
+func noRooms() roomSessions {
+	return roomSessions{
+		nameOf:          func(string) string { return "" },
+		incarnationOf:   func(string) string { return "" },
+		boundTo:         func(string) []string { return nil },
+		rememberProject: func(string, string) (bool, error) { return false, nil },
+	}
+}

@@ -48,8 +48,8 @@ func withOpener(t *testing.T, g *Gateway, userID string) {
 		t.Fatalf("SetOpener: %v", err)
 	}
 	g.slash = &slash{binds: store, ctrl: &fakeCtrl{sessions: []contracts.SessionInfo{{Name: "s1", Incarnation: "inc1"}}}}
-	g.sinks = newSinks(testRun(), &fakeRender{}, nil, "", false, testMessages(), testLog())
-	g.sinks.nameOf = g.sessionNameOf
+	g.sinks = newSinks(testWiring(&fakeRender{}), staticLevels(defaultLevel))
+	g.sinks.rooms.nameOf = g.sessionNameOf
 }
 
 func withSessions(g *Gateway, f *fakeRender, sessions ...contracts.SessionInfo) {
@@ -57,8 +57,8 @@ func withSessions(g *Gateway, f *fakeRender, sessions ...contracts.SessionInfo) 
 		g.slash = &slash{}
 	}
 	g.slash.ctrl = &fakeCtrl{sessions: sessions}
-	g.sinks = newSinks(testRun(), f, nil, "", false, testMessages(), testLog())
-	g.sinks.nameOf = g.sessionNameOf
+	g.sinks = newSinks(testWiring(f), staticLevels(defaultLevel))
+	g.sinks.rooms.nameOf = g.sessionNameOf
 }
 
 func requireRefused(t *testing.T, err error) {

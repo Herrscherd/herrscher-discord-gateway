@@ -83,13 +83,21 @@ func (f *fakeRender) postsTo(ch string) []string {
 	return out
 }
 
+func staticLevel(level verbosity) func() verbosity {
+	return func() verbosity { return level }
+}
+
+func staticLevels(level verbosity) func(string) verbosity {
+	return func(string) verbosity { return level }
+}
+
 func newTestSink(f *fakeRender) *sink {
 	ch := f.channel
 	if ch == "" {
 		ch = "c1"
 	}
-	s := newSink(testRun(), f, ch, staticLevel(levelFull), "", false, testMessages(), testLog())
-	s.nameOf = testSessionNames
+	s := newSink(testWiring(f), newTurnBook(), ch, staticLevel(levelFull))
+	s.rooms.nameOf = testSessionNames
 	return s
 }
 
@@ -98,15 +106,9 @@ func armTurn(s *sink, ref msgRef) contracts.Event {
 	return contracts.Event{T: "human", Who: "alice", Text: "hi", SessionIncarnation: "inc1"}
 }
 
-func TestSinkDefaultsToSilent(t *testing.T) {
-	if s := newSink(testRun(), &fakeRender{}, "c1", nil, "", false, testMessages(), testLog()); s.level() != levelSilent {
-		t.Fatalf("default level = %q, want %q", s.level(), levelSilent)
-	}
-}
-
 func TestSinkLevelIsResolvedPerTurn(t *testing.T) {
 	level := levelSilent
-	s := newSink(testRun(), &fakeRender{channel: "c1"}, "c1", func() verbosity { return level }, "", false, testMessages(), testLog())
+	s := newSink(testWiring(&fakeRender{channel: "c1"}), newTurnBook(), "c1", func() verbosity { return level })
 
 	s.handle(contracts.Event{T: "human"})
 	if s.pv != nil {
@@ -121,8 +123,8 @@ func TestSinkLevelIsResolvedPerTurn(t *testing.T) {
 
 func TestSilentLevelPostsOnlyTheAnswer(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
-	s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
-	s.nameOf = testSessionNames
+	s := newSink(testWiring(f), newTurnBook(), "c1", staticLevel(levelSilent))
+	s.rooms.nameOf = testSessionNames
 	s.noteUser(context.Background(), "c1", "u1", "42")
 
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
@@ -143,8 +145,8 @@ func TestSilentLevelPostsOnlyTheAnswer(t *testing.T) {
 
 func TestSilentLevelClearsTheAckOnAbandon(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
-	s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "", false, testMessages(), testLog())
-	s.nameOf = testSessionNames
+	s := newSink(testWiring(f), newTurnBook(), "c1", staticLevel(levelSilent))
+	s.rooms.nameOf = testSessionNames
 	s.noteUser(context.Background(), "c1", "u1", "42")
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{T: "status", Text: "Read x"})
@@ -160,7 +162,9 @@ func TestSilentLevelClearsTheAckOnAbandon(t *testing.T) {
 
 func TestReplyPingsTheOwner(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
-	s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "42", false, testMessages(), testLog())
+	wiring := testWiring(f)
+	wiring.owner = "42"
+	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
 	s.handle(contracts.Event{T: "human"})
 	s.handle(contracts.Event{T: "reply", Text: "c'est corrigé", Done: true})
 
@@ -171,7 +175,9 @@ func TestReplyPingsTheOwner(t *testing.T) {
 
 func TestReplyPingKeepsChunksWithinTheLimit(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
-	s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "42", false, testMessages(), testLog())
+	wiring := testWiring(f)
+	wiring.owner = "42"
+	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
 	s.handle(contracts.Event{T: "reply", Text: strings.Repeat("x", gatewayMaxLen), Done: true})
 
 	for i, p := range f.posts {
@@ -186,7 +192,9 @@ func TestReplyPingKeepsChunksWithinTheLimit(t *testing.T) {
 
 func TestEmptyReplyStillAnswers(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
-	s := newSink(testRun(), f, "c1", staticLevel(levelSilent), "42", false, testMessages(), testLog())
+	wiring := testWiring(f)
+	wiring.owner = "42"
+	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
 	s.handle(contracts.Event{T: "human"})
 	s.handle(contracts.Event{T: "reply", Done: true})
 
@@ -197,7 +205,7 @@ func TestEmptyReplyStillAnswers(t *testing.T) {
 
 func TestSinksRenderPerConversationIndependently(t *testing.T) {
 	f := &fakeRender{}
-	set := newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())
+	set := newSinks(testWiring(f), staticLevels(levelFull))
 
 	set.at("chanA").noteUser(context.Background(), "chanA", "mA", "42")
 	set.at("chanB").noteUser(context.Background(), "chanB", "mB", "42")
@@ -219,7 +227,7 @@ func TestSinksRenderPerConversationIndependently(t *testing.T) {
 
 func TestGatewayEmitToRoutesByConversation(t *testing.T) {
 	f := &fakeRender{}
-	g := &Gateway{sinks: newSinks(testRun(), f, staticLevels(levelFull), "", false, testMessages(), testLog())}
+	g := &Gateway{sinks: newSinks(testWiring(f), staticLevels(levelFull))}
 
 	g.EmitTo(contracts.Conversation{ID: "chanA"}, contracts.Event{T: "reply", Text: "hello A", Done: true})
 	g.Emit(contracts.Event{T: "reply", Text: "orphan", Done: true})
