@@ -68,7 +68,7 @@ func (r *router) turnPlace(ctx context.Context, msg messageCreate) contracts.Tur
 	place := contracts.TurnPlace{
 		Platform:     platformName,
 		PlatformKind: platformKind,
-		RoomKind:     roomKindOf(r.chatKind(msg.ChannelID, msg.direct())),
+		RoomKind:     roomKindOf(r.kindOf(msg.ChannelID, msg.direct())),
 	}
 	namer, ok := r.c.(placeNamer)
 	if !ok {

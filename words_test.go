@@ -16,16 +16,24 @@ func TestBotsSettingReadsEachWord(t *testing.T) {
 	}
 }
 
-func TestBindStoreKeepsModesAndLevelsAsWords(t *testing.T) {
+func TestBindStoreReadsAnUnknownWordAsUnset(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "router.json")
-	stored := `{"channels":{"c1":"ch-c1"},"levels":{"c1":"full","c2":"loud"},"modes":{"c1":"support","c2":"loud","c3":"off","c4":"ambient","c5":"normal"}}`
+	stored := `{"channels":{"c1":"ch-c1"},"levels":{"c1":"loud"},"modes":{"c1":"loud"}}`
 	requireNoError(t, os.WriteFile(path, []byte(stored), 0o600))
 
 	s := newBindStore(path, testLog())
-	if s.Session("c1") != "ch-c1" || s.Level("c1") != levelFull || s.Level("c2").isSet() {
-		t.Fatalf("session = %q, levels = %v, want an unknown level to leave the rest readable", s.Session("c1"), s.Levels)
+	if s.Session("c1") != "ch-c1" || s.Level("c1").isSet() || s.Mode("c1").isSet() {
+		t.Fatalf("session = %q, level = %q, mode = %q, want an unknown word unset and the rest readable", s.Session("c1"), s.Level("c1"), s.Mode("c1"))
 	}
-	for channel, want := range map[string]channelMode{"c1": supportMode, "c2": 0, "c3": offMode, "c4": ambientMode, "c5": normalMode} {
+}
+
+func TestBindStoreKeepsModesAndLevelsAsWords(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "router.json")
+	stored := `{"levels":{"c1":"full"},"modes":{"c1":"support","c3":"off","c4":"ambient","c5":"normal"}}`
+	requireNoError(t, os.WriteFile(path, []byte(stored), 0o600))
+
+	s := newBindStore(path, testLog())
+	for channel, want := range map[string]channelMode{"c1": supportMode, "c3": offMode, "c4": ambientMode, "c5": normalMode} {
 		if got := s.Mode(channel); got != want {
 			t.Errorf("mode(%s) = %q, want %q", channel, got, want)
 		}

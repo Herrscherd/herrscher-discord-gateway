@@ -89,7 +89,7 @@ func newRouter(ctrl func() contracts.SessionControl, api client, binds *bindStor
 	}
 }
 
-func (r *router) chatKind(conv string, direct bool) chatKind {
+func (r *router) kindOf(conv string, direct bool) chatKind {
 	switch {
 	case direct:
 		return chatDM
@@ -143,7 +143,7 @@ func (r *router) onMessage(ctx context.Context, msg messageCreate) {
 	if !r.answersAsHouse(msg, parent) {
 		return
 	}
-	kind := r.chatKind(msg.ChannelID, msg.direct())
+	kind := r.kindOf(msg.ChannelID, msg.direct())
 	slot := r.cfg.scope.slot(kind, msg.ChannelID, msg.Author.ID)
 	unlock := r.slots.lock(slot)
 	defer unlock()
@@ -168,7 +168,7 @@ func (r *router) admittedBeforeRouting(msg messageCreate, parent string) bool {
 
 func (r *router) answersAsHouse(msg messageCreate, parent string) bool {
 	mode := r.mode(msg.ChannelID, parent)
-	kind := r.chatKind(msg.ChannelID, msg.direct())
+	kind := r.kindOf(msg.ChannelID, msg.direct())
 	if mode != ambientMode && !r.cfg.address.addressed(msg, kind, parent) {
 		return false
 	}
@@ -327,7 +327,7 @@ func (r *router) sessionOf(ctrl contracts.SessionControl, conv, user string, dir
 }
 
 func (r *router) boundSession(ctrl contracts.SessionControl, conv, user string, direct bool) string {
-	if s := r.binds.Session(r.cfg.scope.slot(r.chatKind(conv, direct), conv, user)); s != "" {
+	if s := r.binds.Session(r.cfg.scope.slot(r.kindOf(conv, direct), conv, user)); s != "" {
 		return s
 	}
 	if s := r.binds.Session(conv); s != "" {

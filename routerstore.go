@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"maps"
 	"sort"
 	"sync"
 )
@@ -36,7 +35,6 @@ func newBindStore(path string, log *slog.Logger) *bindStore {
 		log.Warn("bind store unreadable or corrupt, binding is refused until the file is repaired", "path", path, "err", err)
 	}
 	store.ensureMaps()
-	store.dropUnknownWords()
 	return store
 }
 
@@ -72,11 +70,6 @@ func (s *bindStore) ensureMaps() {
 	if s.OpenerIncarnations == nil {
 		s.OpenerIncarnations = make(map[string]string)
 	}
-}
-
-func (s *bindStore) dropUnknownWords() {
-	maps.DeleteFunc(s.Levels, func(_ string, level verbosity) bool { return !level.isSet() })
-	maps.DeleteFunc(s.Modes, func(_ string, mode channelMode) bool { return !mode.isSet() })
 }
 
 func (s *bindStore) persist(mutate func()) error {
