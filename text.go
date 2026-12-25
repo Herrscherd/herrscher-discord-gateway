@@ -24,6 +24,7 @@ const (
 	detailMaxRunes       = 1500
 	zeroWidthSpace       = "\u200b"
 	channelMentionFormat = "<#%s>"
+	noticeKeyPrefix      = "discord.notice."
 	unexpectedKey        = "discord.notice.unexpected"
 	noDetailKey          = "discord.notice.no_detail"
 	renderFailedKey      = "discord.notice.render_failed"
@@ -105,11 +106,11 @@ func (m messages) notice(lang i18n.Language, notice contracts.Notice) (string, e
 	if _, err := m.renderer.Render(lang, notice); err != nil {
 		return "", fmt.Errorf("render notice %s: %w", notice.Code.Key(), err)
 	}
-	text, ok := m.noticeIn(lang, notice)
-	if !ok {
-		return "", fmt.Errorf("render notice %s: %w", notice.Code.Key(), errUndeclaredKey)
-	}
-	return text, nil
+	return m.sayIn(lang, noticeKey(notice.Code), noticeParams(lang, notice)), nil
+}
+
+func noticeKey(code contracts.Code) string {
+	return noticeKeyPrefix + code.Key()
 }
 
 func (m messages) noticeText(lang i18n.Language, notice contracts.Notice) string {
