@@ -113,12 +113,15 @@ func TestUnbindKeepsTheThreadFlag(t *testing.T) {
 	}
 }
 
-func TestBindStoreKeepsARememberedProjectAcrossARestart(t *testing.T) {
+func TestBindStoreKeepsARememberedProjectAndItsSessionAcrossARestart(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "router.json")
-	rememberProject(t, newBindStore(path, testLog()), "c1")
+	s := newBindStore(path, testLog())
+	requireNoError(t, s.Bind("c1", "ch-c1"))
+	rememberProject(t, s, "c1")
 
-	if got := knownProject(newBindStore(path, testLog()).Repo("c1")); got != "herrscher" {
-		t.Fatalf("project = %q, want the remembered one read back from the file", got)
+	reopened := newBindStore(path, testLog())
+	if project, session := knownProject(reopened.Repo("c1")), reopened.Session("c1"); project != "herrscher" || session != "ch-c1" {
+		t.Fatalf("project = %q, session = %q, want both read back from the file", project, session)
 	}
 }
 
