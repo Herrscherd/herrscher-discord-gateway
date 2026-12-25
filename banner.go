@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"slices"
 	"strconv"
-	"strings"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
@@ -67,7 +66,7 @@ func sessionBannerCodes() []contracts.Code {
 }
 
 func bannerSetting(raw string, log *slog.Logger) bannerStyle {
-	word := strings.ToLower(strings.TrimSpace(raw))
+	word := settingWord(raw)
 	if word == "" {
 		return defaultBannerStyle
 	}
