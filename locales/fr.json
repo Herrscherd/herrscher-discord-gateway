@@ -581,7 +581,7 @@
   {
     "id": "discord.setting.unknown_word",
     "description": "Detail of the log warning written when a setting that takes one word out of a list holds another one",
-    "other": "{{.Setting}} n'accepte que {{.Known}}. La passerelle utilise {{.Default}} tant que la valeur n'est pas corrigée et le démon relancé."
+    "other": "{{.Setting}} n'accepte que {{.Known}}. La passerelle utilise {{.Default}} jusqu'à ce que la valeur soit corrigée et le démon relancé."
   },
   {
     "description": "Une session nommée dans une commande n'existe pas",

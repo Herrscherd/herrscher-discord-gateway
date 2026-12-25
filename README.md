@@ -47,8 +47,8 @@ interchangeable.
 | | `DCTL_STATE_DIR` | `~/.config/dctl` | where the router and allow stores live |
 
 `allow_bots`, `verbosity` and `banner` take one word out of a list, whatever its case
-and the spaces around it. Any other word logs a warning in the daemon log, in the
-operator's language, and the gateway uses the default.
+and the spaces around it. Any other word logs a warning in the daemon log and the
+gateway uses the default. The warning's `detail` is in the operator's language.
 
 Ports implemented: `Gateway`, `EventSink`, `RoutedEventSink`,
 `SessionControlReceiver`, `ChannelReader`, `MenuRouter`, `ChannelAdmin`,
