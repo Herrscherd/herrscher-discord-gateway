@@ -152,7 +152,6 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 		return level
 	})
 	gateway.sinks = sinks
-	plat.sinks = sinks
 
 	appID, err := bot.Interactions().AppID(ctx)
 	if err != nil {

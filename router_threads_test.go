@@ -73,8 +73,8 @@ func TestThreadRequestOpensAPrivateThreadAndWorksThere(t *testing.T) {
 	if r.binds.Session("t1") != spec.Name || !r.binds.IsThread("t1") {
 		t.Fatal("the thread was not remembered as a bound conversation of ours")
 	}
-	if got := r.sinks.at("t1").lastUser; got != (msgRef{ch: "c1", id: "m1", author: "owner1"}) {
-		t.Fatalf("lastUser = %+v, want the ping in its own channel", got)
+	if got := r.sinks.at("t1").acked; got != (msgRef{ch: "c1", id: "m1", author: "owner1"}) {
+		t.Fatalf("acked = %+v, want the ping in its own channel", got)
 	}
 	if len(f.reacted) != 1 || f.reacted[0] != englishHead(headAck) {
 		t.Fatalf("reacted = %v, want the ping acked", f.reacted)

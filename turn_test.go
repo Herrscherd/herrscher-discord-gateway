@@ -72,7 +72,6 @@ func startTurnOn(s *sink, trigger pendingTrigger) {
 func TestQuietTurnPostsNoReply(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
-	s.noteUser(context.Background(), "c1", "m1", "u1")
 	s.turns.startTurn("s1", "alice", "text")
 	s.turns.silence("s1")
 	s.handle(sessionReply("inc1", "réponse secrète"))
@@ -329,8 +328,6 @@ func TestQuietTurnDeletesItsProgressCardWithoutSummary(t *testing.T) {
 	f := &fakeRender{}
 	s := newSink(testWiring(f), newTurnBook(), "c1", staticLevel(levelActions))
 	s.rooms.nameOf = testSessionNames
-	ctx := context.Background()
-	s.noteUser(ctx, "c1", "m1", "u1")
 	s.handle(humanOf("m1"))
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "status", Text: "Read main.go"})
@@ -351,8 +348,6 @@ func TestQuietTurnFailureKeepsItsProgressCard(t *testing.T) {
 	f := &fakeRender{}
 	s := newSink(testWiring(f), newTurnBook(), "c1", staticLevel(levelActions))
 	s.rooms.nameOf = testSessionNames
-	ctx := context.Background()
-	s.noteUser(ctx, "c1", "m1", "u1")
 	s.handle(humanOf("m1"))
 	s.turns.silence("s1")
 	s.handle(contracts.Event{T: "status", Text: "Read main.go"})
@@ -395,13 +390,10 @@ func abandonedOf(id string) contracts.Event {
 	return contracts.Event{T: "abandoned", Who: "alice", Text: "text " + id, SessionIncarnation: "inc1"}
 }
 
-func TestAckGoesOnTheDequeuedTriggerNotTheLastUser(t *testing.T) {
+func TestAckGoesOnTheDequeuedTriggerNotTheLatestOne(t *testing.T) {
 	f := &fakeRender{}
 	r := &idRender{fakeRender: f}
 	s := quietSink(r)
-	ctx := context.Background()
-	s.noteUser(ctx, "c1", "m1", "u1")
-	s.noteUser(ctx, "c1", "m2", "u1")
 	s.turns.queueTrigger("s1", pendingOf("m1"))
 	s.turns.queueTrigger("s1", pendingOf("m2"))
 	s.handle(humanOf("m1"))

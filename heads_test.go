@@ -263,7 +263,6 @@ func TestDisabledAckHeadAddsNoReaction(t *testing.T) {
 	wiring := testWiring(f)
 	wiring.base = msgs
 	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelFull))
-	s.noteUser(context.Background(), "c1", "u1", "42")
 	s.handle(contracts.Event{T: "human", Who: "alice", Text: "hi"})
 	s.handle(contracts.Event{T: "reply", Text: "done", Done: true})
 	if len(f.reacted) != 0 || len(f.unreacted) != 0 {

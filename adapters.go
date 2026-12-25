@@ -98,15 +98,8 @@ func (a *ChannelAdmin) ChannelRef(id string) string { return "<#" + id + ">" }
 // channel-bootstrap/reaction/status/routed-menu surface).
 type Platform struct {
 	bots   *voiceBots
-	sinks  *sinks
 	binds  *bindStore
 	selfID string
-}
-
-type rawMsg struct {
-	id  string
-	bot bool
-	msg contracts.Message
 }
 
 // NewPlatform returns a Platform that works through the bots of the gateway.
@@ -141,8 +134,8 @@ func (p *Platform) EnsureChannel(ctx context.Context, parentID, name string) (co
 	return contracts.Channel{ID: channel.ID, Name: channel.Name}, nil
 }
 
-func rawMessages(msgs []dctl.Message, owns func(userID string) bool) []rawMsg {
-	out := make([]rawMsg, 0, len(msgs))
+func readMessages(msgs []dctl.Message, owns func(userID string) bool) []contracts.Message {
+	out := make([]contracts.Message, 0, len(msgs))
 	for i := range msgs {
 		msg := msgs[i]
 		if operatorPost(msg, owns) {
@@ -157,27 +150,22 @@ func rawMessages(msgs []dctl.Message, owns func(userID string) bool) []rawMsg {
 				Size:        attachment.Size,
 			})
 		}
-		out = append(out, rawMsg{
-			id:  msg.ID,
-			bot: msg.Author.Bot,
-			msg: contracts.Message{
-				ID:          msg.ID,
-				ChannelID:   msg.ChannelID,
-				Content:     msg.Content,
-				AuthorID:    msg.Author.ID,
-				AuthorName:  msg.Author.Username,
-				AuthorBot:   msg.Author.Bot,
-				Attachments: atts,
-			},
+		out = append(out, contracts.Message{
+			ID:          msg.ID,
+			ChannelID:   msg.ChannelID,
+			Content:     msg.Content,
+			AuthorID:    msg.Author.ID,
+			AuthorName:  msg.Author.Username,
+			AuthorBot:   msg.Author.Bot,
+			Attachments: atts,
 		})
 	}
 	return out
 }
 
-// Read returns recent channel messages and records the id of the last non-bot
-// message so the next turn's ACK reaction lands on it. A channel the router
-// drives by push returns nothing: that channel already has an inbound path, and
-// two would deliver every message twice.
+// Read returns recent channel messages. A channel the router drives by push
+// returns nothing: that channel already has an inbound path, and two would
+// deliver every message twice.
 func (p *Platform) Read(ctx context.Context, channelID string, limit int, after string) ([]contracts.Message, error) {
 	if p.binds != nil && p.binds.Session(channelID) != "" {
 		return nil, nil
@@ -187,30 +175,13 @@ func (p *Platform) Read(ctx context.Context, channelID string, limit int, after 
 	if err != nil {
 		return nil, fmt.Errorf("discord read: %w", err)
 	}
-	raws := rawMessages(msgs, p.ownsAuthor)
-	for idx := range raws {
-		if raws[idx].msg.ChannelID == target.channel {
-			raws[idx].msg.ChannelID = channelID
+	out := readMessages(msgs, p.ownsAuthor)
+	for idx := range out {
+		if out[idx].ChannelID == target.channel {
+			out[idx].ChannelID = channelID
 		}
 	}
-	out := make([]contracts.Message, 0, len(raws))
-	for i := range raws {
-		out = append(out, raws[i].msg)
-	}
-	p.noteHumanReads(ctx, raws)
 	return out, nil
-}
-
-func (p *Platform) noteHumanReads(ctx context.Context, raws []rawMsg) {
-	if p.sinks == nil {
-		return
-	}
-	for i := range raws {
-		raw := raws[i]
-		if !raw.bot {
-			p.sinks.at(raw.msg.ChannelID).noteUser(ctx, raw.msg.ChannelID, raw.id, raw.msg.AuthorID)
-		}
-	}
 }
 
 // Unreact removes the emoji from the message messageID in channelID. It returns an
