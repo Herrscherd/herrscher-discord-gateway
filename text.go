@@ -106,6 +106,9 @@ func (m messages) notice(lang i18n.Language, notice contracts.Notice) (string, e
 	if _, err := m.renderer.Render(lang, notice); err != nil {
 		return "", fmt.Errorf("render notice %s: %w", notice.Code.Key(), err)
 	}
+	if !m.catalog.Has(noticeKey(notice.Code)) {
+		return "", fmt.Errorf("render notice %s: %w", notice.Code.Key(), errUndeclaredKey)
+	}
 	return m.sayIn(lang, noticeKey(notice.Code), noticeParams(lang, notice)), nil
 }
 

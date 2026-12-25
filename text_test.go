@@ -1037,6 +1037,27 @@ func TestUnknownCodeNoticeIsPostedAsAFailure(t *testing.T) {
 	}
 }
 
+func TestNoticeWithoutADiscordTextIsPostedAsAFailure(t *testing.T) {
+	msgs := testMessages()
+	catalog, err := i18n.NewCatalog(testLog(), fstest.MapFS{
+		"en.json": {Data: []byte(`{"discord.notice.render_failed":"failed"}`)},
+		"fr.json": {Data: []byte(`{"discord.notice.render_failed":"échec"}`)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	msgs.catalog = catalog
+	f := &fakeClient{}
+	g := NewGateway(f, testRun(), msgs, testLog())
+	_, err = g.Notify(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, i18n.English, contracts.Notice{Code: contracts.CodeNodeMerged})
+	if !errors.Is(err, contracts.ErrNoticeFallbackPosted) || !errors.Is(err, errUndeclaredKey) {
+		t.Fatalf("Notify returned %v, want ErrNoticeFallbackPosted for the undeclared key", err)
+	}
+	if len(f.sent) != 1 || !strings.HasPrefix(f.sent[0].content, englishHead(headFail)+" ") {
+		t.Fatalf("sent %+v, want the fallback under %s", f.sent, englishHead(headFail))
+	}
+}
+
 func TestLocaleRootIsAFileSystem(t *testing.T) {
 	if err := fstest.TestFS(localeRoot{}, "en.json", "fr.json"); err != nil {
 		t.Fatal(err)
