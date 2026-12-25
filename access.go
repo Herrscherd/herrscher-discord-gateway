@@ -2,21 +2,51 @@ package discord
 
 import (
 	"log/slog"
+	"strconv"
+	"strings"
 	"sync"
 )
 
+type botPolicy uint8
+
 const (
-	botsNone     = "none"
-	botsMentions = "mentions"
-	botsAll      = "all"
+	botsNone botPolicy = iota + 1
+	botsMentions
+	botsAll
 )
 
-func knownBotPolicy(v string) bool {
-	switch v {
-	case botsNone, botsMentions, botsAll:
+func botPolicies() []botPolicy {
+	return []botPolicy{botsNone, botsMentions, botsAll}
+}
+
+func (b botPolicy) String() string {
+	switch b {
+	case botsNone:
+		return "none"
+	case botsMentions:
+		return "mentions"
+	case botsAll:
+		return "all"
+	}
+	return strconv.Itoa(int(b))
+}
+
+func (b botPolicy) admits(mentioned bool) bool {
+	switch b {
+	case botsAll:
 		return true
+	case botsMentions:
+		return mentioned
+	case botsNone:
 	}
 	return false
+}
+
+func botsSetting(raw string) botPolicy {
+	if policy, ok := parseWord(strings.ToLower(strings.TrimSpace(raw)), botPolicies()); ok {
+		return policy
+	}
+	return botsNone
 }
 
 type accessPolicy struct {
@@ -29,7 +59,7 @@ type accessPolicy struct {
 	channels idSet
 	ignored  idSet
 	allowAll bool
-	bots     string
+	bots     botPolicy
 
 	warn sync.Once
 }
@@ -42,16 +72,8 @@ func (p *accessPolicy) permits(msg messageCreate, parent string, mentioned bool)
 	if p.owns(msg.Author.ID) {
 		return false
 	}
-	if msg.Author.Bot {
-		switch p.bots {
-		case botsAll:
-		case botsMentions:
-			if !mentioned {
-				return false
-			}
-		default:
-			return false
-		}
+	if msg.Author.Bot && !p.bots.admits(mentioned) {
+		return false
 	}
 	if p.ignored.matches(msg.ChannelID, parent) {
 		return false

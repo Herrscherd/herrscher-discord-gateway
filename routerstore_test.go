@@ -64,7 +64,7 @@ func TestCorruptBindStoreKeepsNoThreads(t *testing.T) {
 func TestLevelRoundTripsAndResets(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "router.json")
 	s := newBindStore(path, testLog())
-	if got := s.Level("c1"); got != "" {
+	if got := s.Level("c1"); got != 0 {
 		t.Fatalf("empty store returned level %q, want the configured default to win", got)
 	}
 	if err := s.SetLevel("c1", levelFull); err != nil {
@@ -73,10 +73,10 @@ func TestLevelRoundTripsAndResets(t *testing.T) {
 	if got := newBindStore(path, testLog()).Level("c1"); got != levelFull {
 		t.Fatalf("reloaded level = %q, want %q", got, levelFull)
 	}
-	if err := s.SetLevel("c1", ""); err != nil {
+	if err := s.SetLevel("c1", 0); err != nil {
 		t.Fatal(err)
 	}
-	if got := newBindStore(path, testLog()).Level("c1"); got != "" {
+	if got := newBindStore(path, testLog()).Level("c1"); got != 0 {
 		t.Fatalf("reset level = %q, want the override gone", got)
 	}
 }
@@ -120,7 +120,7 @@ func TestAStoreFromBeforeModesReadsAndWrites(t *testing.T) {
 	}
 
 	s := newBindStore(path, testLog())
-	if got := s.Mode("c1"); got != "" {
+	if got := s.Mode("c1"); got != 0 {
 		t.Fatalf("mode(c1) = %q, want the ordinary channel", got)
 	}
 	if err := s.SetMode("c1", supportMode); err != nil {

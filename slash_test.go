@@ -193,13 +193,13 @@ func TestVerbosityRetunesOneConversationOnly(t *testing.T) {
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	s := &slash{log: testLog(), msgs: testMessages(), binds: binds}
 
-	if got := s.setVerbosity(testMessages(), "c1", levelFull); !strings.Contains(got, levelFull) {
+	if got := s.setVerbosity(testMessages(), "c1", "full"); !strings.Contains(got, "full") {
 		t.Fatalf("setVerbosity = %q, want the new level confirmed", got)
 	}
 	if got := binds.Level("c1"); got != levelFull {
 		t.Fatalf("level(c1) = %q, want %q", got, levelFull)
 	}
-	if got := binds.Level("c2"); got != "" {
+	if got := binds.Level("c2"); got != 0 {
 		t.Fatalf("level(c2) = %q, retuning one room changed another", got)
 	}
 }
@@ -211,7 +211,7 @@ func TestVerbosityRefusesAnUnknownLevel(t *testing.T) {
 	if got := s.setVerbosity(testMessages(), "c1", "loud"); !strings.Contains(got, "unknown") {
 		t.Fatalf("setVerbosity = %q, want it refused", got)
 	}
-	if got := binds.Level("c1"); got != "" {
+	if got := binds.Level("c1"); got != 0 {
 		t.Fatalf("level(c1) = %q, want nothing stored", got)
 	}
 }

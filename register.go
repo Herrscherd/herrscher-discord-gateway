@@ -130,9 +130,9 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 	plat.binds = binds
 
 	level := verbositySetting(cfg.Get("verbosity"))
-	sinks := newSinks(run, renderAdapter{plat}, func(conv string) string {
-		if v := binds.Level(conv); v != "" {
-			return v
+	sinks := newSinks(run, renderAdapter{plat}, func(conv string) verbosity {
+		if stored := binds.Level(conv); stored.isSet() {
+			return stored
 		}
 		return level
 	}, owner, switchSetting(cfg.Get("tidy_pings"), false), msgs, log)
@@ -246,36 +246,14 @@ func intSetting(v string, def int) int {
 	return number
 }
 
-func knownLevel(v string) bool {
-	switch v {
-	case levelSilent, levelQuiet, levelActions, levelFull:
-		return true
-	}
-	return false
-}
-
-func verbositySetting(raw string) string {
-	if knownLevel(raw) {
-		return raw
-	}
-	return defaultLevel
-}
-
 func switchSetting(v string, def bool) bool {
 	switch strings.ToLower(strings.TrimSpace(v)) {
 	case "1", "true", "yes", "on":
 		return true
-	case "0", "false", "no", "off":
+	case "0", "false", "no", offWord:
 		return false
 	}
 	return def
-}
-
-func botsSetting(v string) string {
-	if lower := strings.ToLower(strings.TrimSpace(v)); knownBotPolicy(lower) {
-		return lower
-	}
-	return botsNone
 }
 
 func strSetting(value, def string) string {

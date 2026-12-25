@@ -16,22 +16,11 @@ const previewWidth = 120
 
 const progressInterval = 1500 * time.Millisecond
 
-const (
-	levelSilent  = "silent"
-	levelQuiet   = "quiet"
-	levelActions = "actions"
-	levelFull    = "full"
-
-	defaultLevel = levelSilent
-)
-
-func rendersProgress(level string) bool { return level != levelSilent }
-
 type progressView struct {
 	post      func(msgID, content string) (string, error)
 	maxLen    int
 	msgs      messages
-	level     string
+	level     verbosity
 	start     time.Time
 	now       func() time.Time
 	log       *slog.Logger
@@ -48,7 +37,7 @@ type progressView struct {
 	dirty     bool
 }
 
-func newProgressView(post func(string, string) (string, error), level string, start time.Time, msgs messages, log *slog.Logger) *progressView {
+func newProgressView(post func(string, string) (string, error), level verbosity, start time.Time, msgs messages, log *slog.Logger) *progressView {
 	return &progressView{post: post, msgs: msgs, level: level, start: start, now: time.Now, log: log, counts: make(map[string]int), maxLen: gatewayMaxLen}
 }
 

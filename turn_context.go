@@ -68,7 +68,7 @@ func (r *router) turnPlace(ctx context.Context, msg messageCreate) contracts.Tur
 	place := contracts.TurnPlace{
 		Platform:     platformName,
 		PlatformKind: platformKind,
-		RoomKind:     roomKindOf(r.chatType(msg.ChannelID, msg.direct())),
+		RoomKind:     roomKindOf(r.kindOf(msg.ChannelID, msg.direct())),
 	}
 	namer, ok := r.c.(placeNamer)
 	if !ok {
@@ -82,15 +82,15 @@ func (r *router) turnPlace(ctx context.Context, msg messageCreate) contracts.Tur
 	return place
 }
 
-func roomKindOf(chatType string) string {
-	switch chatType {
+func roomKindOf(kind chatKind) string {
+	switch kind {
 	case chatDM:
 		return contracts.RoomDirect
 	case chatThread:
 		return contracts.RoomThread
-	default:
-		return contracts.RoomChannel
+	case chatChannel:
 	}
+	return contracts.RoomChannel
 }
 
 func (r *router) recentMessages(ctx context.Context, msg messageCreate) []contracts.TurnMessage {

@@ -18,7 +18,8 @@ func guildMsg(author string, roles ...string) messageCreate {
 }
 
 type spec struct {
-	owner, selfID, bots    string
+	owner, selfID          string
+	bots                   botPolicy
 	users, roles, channels idSet
 	ignored                idSet
 	allowAll               bool

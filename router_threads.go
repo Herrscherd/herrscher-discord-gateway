@@ -8,15 +8,15 @@ import (
 
 func (r *router) place(ctx context.Context, msg messageCreate) job {
 	task := r.conversation(ctx, msg)
-	chatType := chatChannel
+	kind := chatChannel
 	switch {
 	case msg.direct():
-		chatType = chatDM
+		kind = chatDM
 	case task.thread:
-		chatType = chatThread
+		kind = chatThread
 	}
-	task.slot = r.cfg.scope.slot(chatType, task.conv, msg.Author.ID)
-	task.shared = r.cfg.scope.multiUser(chatType)
+	task.slot = r.cfg.scope.slot(kind, task.conv, msg.Author.ID)
+	task.shared = r.cfg.scope.multiUser(kind)
 	return task
 }
 
@@ -69,7 +69,7 @@ func (r *router) adoptThread(ctx context.Context, channel, thread string) {
 		r.noteSaveFailure(ctx, channel, err)
 	}
 	level := r.binds.Level(channel)
-	if level == "" {
+	if !level.isSet() {
 		return
 	}
 	if err := r.binds.SetLevel(thread, level); err != nil {

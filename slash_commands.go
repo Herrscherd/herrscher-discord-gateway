@@ -275,10 +275,10 @@ func commandVerbosity(lab labelSet) *dctl.Command {
 		With(
 			lab.str("level", "discord.slash.verbosity.level", true).
 				Choices(
-					lab.choice(levelSilent, "discord.slash.verbosity.level.silent"),
-					lab.choice(levelQuiet, "discord.slash.verbosity.level.quiet"),
-					lab.choice(levelActions, "discord.slash.verbosity.level.actions"),
-					lab.choice(levelFull, "discord.slash.verbosity.level.full"),
+					lab.choice(levelSilent.String(), "discord.slash.verbosity.level.silent"),
+					lab.choice(levelQuiet.String(), "discord.slash.verbosity.level.quiet"),
+					lab.choice(levelActions.String(), "discord.slash.verbosity.level.actions"),
+					lab.choice(levelFull.String(), "discord.slash.verbosity.level.full"),
 				),
 		)
 }
