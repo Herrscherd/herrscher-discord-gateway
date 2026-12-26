@@ -75,6 +75,9 @@ type Gateway struct {
 	agents       agentConnector
 	incarnations incarnationNames
 	surface      slashSurface
+	facts        factCache
+	presenceSeen presenceWarnings
+	deskWait     time.Duration
 }
 
 type fileLimits struct {
@@ -206,7 +209,9 @@ func (g *Gateway) bindAgents(ctx context.Context, voices []contracts.AgentVoice)
 	g.settleHouseContent(voices)
 	sockets := make([]*ws, 0, len(resolved))
 	for _, agent := range resolved {
-		sockets = append(sockets, g.agentSocket(agent))
+		socket := g.agentSocket(agent)
+		g.voices.attach(agent.voice.Agent, socket)
+		sockets = append(sockets, socket)
 	}
 	return sockets
 }
@@ -234,6 +239,7 @@ func (g *Gateway) agentSocket(agent resolvedAgent) *ws {
 	if content {
 		socket.intents |= intentMessageContent
 	}
+	socket.presence = presenceFor(agent.voice, &g.presenceSeen, g.log)
 	return socket
 }
 

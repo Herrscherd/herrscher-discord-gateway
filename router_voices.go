@@ -16,6 +16,14 @@ type voiceRoute struct {
 	own      bool
 	pending  bool
 	appID    string
+	ignore   contracts.BotTriggers
+}
+
+func (v voiceRoute) ignores(msg messageCreate, parent string) bool {
+	if v.reply == contracts.ReplyInChannels && v.channels.matches(msg.ChannelID, parent) {
+		return false
+	}
+	return msg.direct() && v.ignore.Private || mentionsID(msg, v.appID) && v.ignore.Mentions || (addressPolicy{appID: v.appID}).repliesToSelf(msg) && v.ignore.Replies
 }
 
 func (v voiceRoute) answersThroughHouse() bool {
@@ -76,7 +84,7 @@ func sameVoices(left, right []contracts.AgentVoice) bool {
 		return false
 	}
 	for index := range left {
-		if left[index].Agent != right[index].Agent || left[index].Reply != right[index].Reply || !slices.Equal(left[index].Channels, right[index].Channels) {
+		if left[index].Agent != right[index].Agent || left[index].Reply != right[index].Reply || left[index].Paused != right[index].Paused || left[index].Ignores != right[index].Ignores || left[index].Presence != right[index].Presence || !slices.Equal(left[index].Channels, right[index].Channels) {
 			return false
 		}
 	}
@@ -99,14 +107,19 @@ func buildRoutes(voices []contracts.AgentVoice, bots *voiceBots) []voiceRoute {
 			continue
 		}
 		bot, own := bots.ownOf(voice.Agent)
+		reply := voice.Reply
+		if voice.Paused {
+			reply = contracts.ReplyNever
+		}
 		routes = append(routes, voiceRoute{
 			agent:    voice.Agent,
-			reply:    voice.Reply,
+			reply:    reply,
 			channels: channelSet(voice.Channels),
 			mention:  newAgentMention(voice.Agent),
 			own:      own,
 			pending:  bots.resolvingAgent(voice.Agent),
 			appID:    bot.appID,
+			ignore:   voice.Ignores,
 		})
 	}
 	return routes
@@ -206,6 +219,9 @@ func (r *router) onAgentMessage(ctx context.Context, agent string, msg messageCr
 	}
 	parent := r.binds.Parent(msg.ChannelID)
 	if r.mode(msg.ChannelID, parent) == offMode || !r.acl.permits(msg, parent, true) {
+		return
+	}
+	if route.own && route.ignores(msg, parent) {
 		return
 	}
 	msg, ok = r.hydrated(ctx, ctrl, msg, parent, voiced(msg.ChannelID, agent))

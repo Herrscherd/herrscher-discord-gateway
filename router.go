@@ -246,6 +246,10 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		Project:   project,
 	}
 	if _, err := ctrl.Create(ctx, spec); err != nil {
+		if errors.Is(err, contracts.ErrStaySilent) {
+			r.sinks.at(task.conv).quiet(ctx)
+			return ""
+		}
 		return texts.explain(err, texts.say("discord.bind.failed", nil))
 	}
 	save := func(slot, session string) error { return r.binds.Bind(slot, session) }
@@ -272,6 +276,10 @@ func (r *router) openingPlaybook(project string) string {
 }
 
 func (r *router) undelivered(ctx context.Context, conv, session string, fromBot bool, err error) {
+	if errors.Is(err, contracts.ErrStaySilent) {
+		r.sinks.at(conv).quiet(ctx)
+		return
+	}
 	if fromBot && !errors.Is(err, contracts.ErrNoSession) {
 		r.log.Warn("a buffered bot message was refused by the core", "conv", conv, "err", errorLog(err))
 		r.sinks.at(conv).fail(ctx, "")
@@ -350,6 +358,8 @@ func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl,
 		return true
 	case errors.Is(err, contracts.ErrNoSession):
 		return false
+	case errors.Is(err, contracts.ErrStaySilent):
+		return true
 	case msg.Author.Bot:
 		r.log.Warn("a bot message was refused by the core", "conv", conv, "err", errorLog(err))
 		return true

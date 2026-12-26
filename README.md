@@ -772,6 +772,43 @@ opens no thread. When a channel is deleted, the gateway closes the sessions of
 the house bot there and of every agent bound in it, in the channel and in its
 threads.
 
+## The agent bot desk
+
+The daemon can read and change the bot of an agent that has one of its own.
+The desk answers `BotStanding`, `WriteBotProfile` and `RefreshBot` for that
+agent; an agent without its own bot gets `ErrNoOwnBot`.
+
+`BotStanding` reads what the bot shows about itself: its handle, the server and
+nickname when the bot sits in exactly one server, its status and activity, the
+application's intents and invite link, the registered commands, the places it
+answers in, its permissions there, the gateway limits, and the recent connection
+events with the latency of the last heartbeat. Only the single status and
+activity the agent is configured with are listed, since the port has no marker
+for a current choice among several. Places are the direct messages plus the
+channels the agent lists; threads and channels reached by other rules are not
+listed. A read that fails leaves `Partial` set and logs a warning; the call
+still succeeds. Application facts and the banner are cached for one minute, and
+only a complete read is cached.
+
+`WriteBotProfile` checks the whole change before the first request: an about
+over 400 characters, a nickname over 32, a picture in another format than PNG,
+JPEG or GIF, or a picture over 10 MiB returns `ErrBotProfileRefused` with no
+call made. A `400` from the platform while writing also returns
+`ErrBotProfileRefused`, and the writes stop there without retry. A nil field is
+not touched; an empty picture clears the avatar or banner.
+
+The agent's voice settings reach the bot as follows. `Paused` makes the bot
+invisible and stops every answer. `Presence` sets the status and the single
+activity sent on identify and by `RefreshBot`; an unknown status falls back to
+online, an unknown activity shows nothing, and each unknown value is logged once.
+`Ignores` drops, for the agent's own bot only, the messages it would otherwise
+answer: direct messages with `Private`, @mentions with `Mentions`, replies to
+its messages with `Replies`. A message in one of the agent's answering channels
+is never dropped by `Ignores`.
+
+When a command or message is accepted by the core as `ErrStaySilent`, nothing is
+posted and the acknowledgement reaction is removed.
+
 ## Health and limits
 
 The plugin sets `Plugin.Probe`, so `herrscher health` can check the bot without
