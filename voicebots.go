@@ -11,6 +11,7 @@ import (
 
 type ownBot struct {
 	client *dctl.Client
+	global *dctl.Client
 	appID  string
 }
 
@@ -21,11 +22,27 @@ type voiceBots struct {
 	mu         sync.Mutex
 	own        map[string]ownBot
 	resolving  map[string]bool
+	sockets    map[string]*ws
 	generation uint64
 }
 
 func newVoiceBots(house *dctl.Client) *voiceBots {
-	return &voiceBots{house: house, places: newPlaceCache(), own: make(map[string]ownBot), resolving: make(map[string]bool)}
+	return &voiceBots{house: house, places: newPlaceCache(), own: make(map[string]ownBot), resolving: make(map[string]bool), sockets: make(map[string]*ws)}
+}
+
+func (b *voiceBots) attach(agent string, socket *ws) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.sockets[agent] = socket
+}
+
+func (b *voiceBots) socketOf(agent string) *ws {
+	if b == nil {
+		return nil
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.sockets[agent]
 }
 
 func (b *voiceBots) register(agent string, client *dctl.Client, appID string) {
@@ -33,6 +50,14 @@ func (b *voiceBots) register(agent string, client *dctl.Client, appID string) {
 	defer b.mu.Unlock()
 	b.own[agent] = ownBot{client: client, appID: appID}
 	b.generation++
+}
+
+func (b *voiceBots) registerGlobal(agent string, global *dctl.Client) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	own := b.own[agent]
+	own.global = global
+	b.own[agent] = own
 }
 
 func (b *voiceBots) version() uint64 {

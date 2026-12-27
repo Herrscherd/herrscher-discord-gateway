@@ -1671,5 +1671,155 @@
     "description": "Des notices n'ont pas pu être livrées parce que la file de la passerelle était pleine",
     "one": "{{.Count}} notification n'a pas pu être remise : la file de la passerelle était pleine",
     "other": "{{.Count}} notifications n'ont pas pu être remises : la file de la passerelle était pleine"
+  },
+  {
+    "id": "discord.bot.place.direct",
+    "description": "Bot desk label direct",
+    "other": "Messages privés"
+  },
+  {
+    "id": "discord.bot.trigger.mention",
+    "description": "Bot desk label mention",
+    "other": "Quand on la mentionne"
+  },
+  {
+    "id": "discord.bot.trigger.channel",
+    "description": "Bot desk label channel",
+    "other": "Chaque message de ses salons"
+  },
+  {
+    "id": "discord.bot.trigger.none",
+    "description": "Bot desk label none",
+    "other": "Jamais de sa propre initiative"
+  },
+  {
+    "id": "discord.bot.trigger.direct",
+    "description": "Bot desk label direct trigger",
+    "other": "Chaque message"
+  },
+  {
+    "id": "discord.bot.who.listed",
+    "description": "Bot desk label listed",
+    "other": "Seuls les utilisateurs et rôles listés"
+  },
+  {
+    "id": "discord.bot.reply.answer",
+    "description": "Bot desk label answer",
+    "other": "Répond"
+  },
+  {
+    "id": "discord.bot.reply.never",
+    "description": "Bot desk label never",
+    "other": "Reste silencieux"
+  },
+  {
+    "id": "discord.bot.reply.paused",
+    "description": "Bot desk label paused",
+    "other": "Suspendu par l'opérateur"
+  },
+  {
+    "id": "discord.bot.status.online",
+    "description": "Bot desk label online",
+    "other": "En ligne"
+  },
+  {
+    "id": "discord.bot.status.idle",
+    "description": "Bot desk label idle",
+    "other": "Absent"
+  },
+  {
+    "id": "discord.bot.status.dnd",
+    "description": "Bot desk label dnd",
+    "other": "Ne pas déranger"
+  },
+  {
+    "id": "discord.bot.status.invisible",
+    "description": "Bot desk label invisible",
+    "other": "Invisible"
+  },
+  {
+    "id": "discord.bot.activity.playing",
+    "description": "Bot desk label playing",
+    "other": "Joue à"
+  },
+  {
+    "id": "discord.bot.activity.listening",
+    "description": "Bot desk label listening",
+    "other": "Écoute"
+  },
+  {
+    "id": "discord.bot.activity.watching",
+    "description": "Bot desk label watching",
+    "other": "Regarde"
+  },
+  {
+    "id": "discord.bot.intent.content",
+    "description": "Bot desk label content",
+    "other": "Contenu des messages"
+  },
+  {
+    "id": "discord.bot.intent.presence",
+    "description": "Bot desk label presence",
+    "other": "Présence"
+  },
+  {
+    "id": "discord.bot.intent.members",
+    "description": "Bot desk label members",
+    "other": "Membres du serveur"
+  },
+  {
+    "id": "discord.bot.permission.view",
+    "description": "Bot desk label view",
+    "other": "Voir les salons"
+  },
+  {
+    "id": "discord.bot.permission.send",
+    "description": "Bot desk label send",
+    "other": "Envoyer des messages"
+  },
+  {
+    "id": "discord.bot.permission.embed",
+    "description": "Bot desk label embed",
+    "other": "Intégrer les liens"
+  },
+  {
+    "id": "discord.bot.permission.attach",
+    "description": "Bot desk label attach",
+    "other": "Joindre des fichiers"
+  },
+  {
+    "id": "discord.bot.consequence.view",
+    "description": "Bot desk label view",
+    "other": "Sans elle, le bot ne voit aucun salon"
+  },
+  {
+    "id": "discord.bot.consequence.send",
+    "description": "Bot desk label send",
+    "other": "Sans elle, le bot ne peut pas répondre"
+  },
+  {
+    "id": "discord.bot.consequence.embed",
+    "description": "Bot desk label embed",
+    "other": "Sans elle, les liens s'affichent en texte brut"
+  },
+  {
+    "id": "discord.bot.consequence.attach",
+    "description": "Bot desk label attach",
+    "other": "Sans elle, le bot ne peut pas envoyer de fichiers"
+  },
+  {
+    "id": "discord.bot.event.connected",
+    "description": "Bot desk label connected",
+    "other": "Connecté à la passerelle"
+  },
+  {
+    "id": "discord.bot.event.reconnected",
+    "description": "Bot desk label reconnected",
+    "other": "Reconnecté après {{.Count}} s hors ligne"
+  },
+  {
+    "id": "discord.bot.event.closed",
+    "description": "Bot desk label closed",
+    "other": "Connexion fermée définitivement"
   }
 ]

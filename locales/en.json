@@ -1670,5 +1670,155 @@
     "description": "Notices could not be delivered because the gateway queue was full",
     "one": "{{.Count}} notice could not be delivered because the gateway queue was full",
     "other": "{{.Count}} notices could not be delivered because the gateway queue was full"
+  },
+  {
+    "id": "discord.bot.place.direct",
+    "description": "Bot desk label direct",
+    "other": "Direct messages"
+  },
+  {
+    "id": "discord.bot.trigger.mention",
+    "description": "Bot desk label mention",
+    "other": "When mentioned"
+  },
+  {
+    "id": "discord.bot.trigger.channel",
+    "description": "Bot desk label channel",
+    "other": "Every message in its channels"
+  },
+  {
+    "id": "discord.bot.trigger.none",
+    "description": "Bot desk label none",
+    "other": "Never on its own"
+  },
+  {
+    "id": "discord.bot.trigger.direct",
+    "description": "Bot desk label direct trigger",
+    "other": "Every message"
+  },
+  {
+    "id": "discord.bot.who.listed",
+    "description": "Bot desk label listed",
+    "other": "Only the listed users and roles"
+  },
+  {
+    "id": "discord.bot.reply.answer",
+    "description": "Bot desk label answer",
+    "other": "Answers"
+  },
+  {
+    "id": "discord.bot.reply.never",
+    "description": "Bot desk label never",
+    "other": "Stays silent"
+  },
+  {
+    "id": "discord.bot.reply.paused",
+    "description": "Bot desk label paused",
+    "other": "Paused by the operator"
+  },
+  {
+    "id": "discord.bot.status.online",
+    "description": "Bot desk label online",
+    "other": "Online"
+  },
+  {
+    "id": "discord.bot.status.idle",
+    "description": "Bot desk label idle",
+    "other": "Idle"
+  },
+  {
+    "id": "discord.bot.status.dnd",
+    "description": "Bot desk label dnd",
+    "other": "Do not disturb"
+  },
+  {
+    "id": "discord.bot.status.invisible",
+    "description": "Bot desk label invisible",
+    "other": "Invisible"
+  },
+  {
+    "id": "discord.bot.activity.playing",
+    "description": "Bot desk label playing",
+    "other": "Playing"
+  },
+  {
+    "id": "discord.bot.activity.listening",
+    "description": "Bot desk label listening",
+    "other": "Listening to"
+  },
+  {
+    "id": "discord.bot.activity.watching",
+    "description": "Bot desk label watching",
+    "other": "Watching"
+  },
+  {
+    "id": "discord.bot.intent.content",
+    "description": "Bot desk label content",
+    "other": "Message content"
+  },
+  {
+    "id": "discord.bot.intent.presence",
+    "description": "Bot desk label presence",
+    "other": "Presence"
+  },
+  {
+    "id": "discord.bot.intent.members",
+    "description": "Bot desk label members",
+    "other": "Server members"
+  },
+  {
+    "id": "discord.bot.permission.view",
+    "description": "Bot desk label view",
+    "other": "View channels"
+  },
+  {
+    "id": "discord.bot.permission.send",
+    "description": "Bot desk label send",
+    "other": "Send messages"
+  },
+  {
+    "id": "discord.bot.permission.embed",
+    "description": "Bot desk label embed",
+    "other": "Embed links"
+  },
+  {
+    "id": "discord.bot.permission.attach",
+    "description": "Bot desk label attach",
+    "other": "Attach files"
+  },
+  {
+    "id": "discord.bot.consequence.view",
+    "description": "Bot desk label view",
+    "other": "Without it the bot sees no channel"
+  },
+  {
+    "id": "discord.bot.consequence.send",
+    "description": "Bot desk label send",
+    "other": "Without it the bot cannot answer"
+  },
+  {
+    "id": "discord.bot.consequence.embed",
+    "description": "Bot desk label embed",
+    "other": "Without it links render as plain text"
+  },
+  {
+    "id": "discord.bot.consequence.attach",
+    "description": "Bot desk label attach",
+    "other": "Without it the bot cannot send files"
+  },
+  {
+    "id": "discord.bot.event.connected",
+    "description": "Bot desk label connected",
+    "other": "Connected to the gateway"
+  },
+  {
+    "id": "discord.bot.event.reconnected",
+    "description": "Bot desk label reconnected",
+    "other": "Reconnected after {{.Count}} s offline"
+  },
+  {
+    "id": "discord.bot.event.closed",
+    "description": "Bot desk label closed",
+    "other": "Connection closed for good"
   }
 ]

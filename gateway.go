@@ -75,6 +75,9 @@ type Gateway struct {
 	agents       agentConnector
 	incarnations incarnationNames
 	surface      slashSurface
+	facts        factCache
+	presenceSeen presenceWarnings
+	deskWait     time.Duration
 }
 
 type fileLimits struct {
@@ -205,8 +208,10 @@ func (g *Gateway) bindAgents(ctx context.Context, voices []contracts.AgentVoice)
 	resolved := g.resolveAgents(ctx, voices)
 	g.settleHouseContent(voices)
 	sockets := make([]*ws, 0, len(resolved))
-	for _, agent := range resolved {
-		sockets = append(sockets, g.agentSocket(agent))
+	for index := range resolved {
+		socket := g.agentSocket(resolved[index])
+		g.voices.attach(resolved[index].voice.Agent, socket)
+		sockets = append(sockets, socket)
 	}
 	return sockets
 }
@@ -234,6 +239,7 @@ func (g *Gateway) agentSocket(agent resolvedAgent) *ws {
 	if content {
 		socket.intents |= intentMessageContent
 	}
+	socket.presence = presenceFor(agent.voice, &g.presenceSeen, g.log)
 	return socket
 }
 
@@ -278,6 +284,7 @@ func (g *Gateway) resolveAgent(ctx context.Context, voice contracts.AgentVoice) 
 		return nil
 	}
 	g.voices.register(voice.Agent, bot, appID)
+	g.voices.registerGlobal(voice.Agent, g.agents.globalBotFor(voice.Token.Secret()))
 	return &resolvedAgent{voice: voice, bot: bot, appID: appID}
 }
 
@@ -292,6 +299,10 @@ func (a agentConnector) botFor(token string) *dctl.Client {
 		return a.newBot(token)
 	}
 	return dctl.New(token, "")
+}
+
+func (a agentConnector) globalBotFor(token string) *dctl.Client {
+	return dctl.New(token, "", dctl.WithGlobalCommands())
 }
 
 func (a agentConnector) socketURL() string {

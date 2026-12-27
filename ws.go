@@ -76,6 +76,9 @@ type ws struct {
 	workers          sync.WaitGroup
 	restart          atomic.Bool
 	reconnectBackoff time.Duration
+	history          *botLink
+	presMu           sync.Mutex
+	presence         presenceFrame
 }
 
 type gwPayload struct {
@@ -86,7 +89,7 @@ type gwPayload struct {
 }
 
 func newWS(url, token string, log *slog.Logger, handle func(context.Context, dctl.Interaction), onMessage func(context.Context, messageCreate), onGone func(context.Context, string)) *ws {
-	return &ws{url: url, token: token, intents: wsIntents, log: log, handle: handle, onMessage: onMessage, onGone: onGone, sem: make(chan struct{}, maxInFlight), reconnectBackoff: time.Second}
+	return &ws{url: url, token: token, intents: wsIntents, log: log, handle: handle, onMessage: onMessage, onGone: onGone, sem: make(chan struct{}, maxInFlight), reconnectBackoff: time.Second, history: newBotLink(), presence: idlePresence()}
 }
 
 func (w *ws) run(ctx context.Context) {
@@ -97,6 +100,7 @@ func (w *ws) run(ctx context.Context) {
 	for ctx.Err() == nil {
 		connected := func() { backoff = w.reconnectBackoff }
 		err := w.session(ctx, connected)
+		w.history.down()
 		if ctx.Err() != nil || w.restart.Swap(false) {
 			continue
 		}
@@ -112,6 +116,7 @@ func (w *ws) run(ctx context.Context) {
 func (w *ws) awaitReconnect(ctx context.Context, err error, backoff time.Duration) bool {
 	if code, ok := permanentClose(err); ok {
 		w.log.Error("gateway closed permanently, not reconnecting, check the bot token and intents", "err", err, "close_code", int(code))
+		w.history.closedForGood()
 		return false
 	}
 	w.log.Warn("gateway connection lost, reconnecting", "err", err, "backoff", backoff.String())
@@ -139,10 +144,18 @@ func permanentCloseCodes() []websocket.StatusCode {
 	}
 }
 
-func (w *ws) session(ctx context.Context, connected func()) error {
+func (w *ws) dial(ctx context.Context) (*websocket.Conn, error) {
 	conn, _, err := websocket.Dial(ctx, w.url, nil)
 	if err != nil {
-		return fmt.Errorf("dial: %w", err)
+		return nil, fmt.Errorf("dial: %w", err)
+	}
+	return conn, nil
+}
+
+func (w *ws) session(ctx context.Context, connected func()) error {
+	conn, err := w.dial(ctx)
+	if err != nil {
+		return err
 	}
 	defer w.closeSocket(conn, websocket.StatusNormalClosure, "")
 	w.track(conn)
@@ -193,12 +206,15 @@ func (w *ws) session(ctx context.Context, connected func()) error {
 			return fmt.Errorf("op %d: %w", payload.Op, errReconnectRequested)
 		case opHeartbeatACK:
 			w.acked.Store(true)
+			w.history.acked()
 		}
 	}
 }
 
 func (w *ws) dispatch(ctx context.Context, eventType string, data json.RawMessage) {
 	switch eventType {
+	case "READY":
+		w.history.ready()
 	case "INTERACTION_CREATE":
 		if w.handle == nil {
 			return
@@ -256,9 +272,10 @@ type identifyProps struct {
 }
 
 type identifyData struct {
-	Token      string        `json:"token"`
-	Intents    int           `json:"intents"`
-	Properties identifyProps `json:"properties"`
+	Token      string         `json:"token"`
+	Intents    int            `json:"intents"`
+	Properties identifyProps  `json:"properties"`
+	Presence   *presenceFrame `json:"presence,omitempty"`
 }
 
 type identifyMsg struct {
@@ -300,15 +317,40 @@ func (w *ws) require(intents int) {
 	w.closeSocket(conn, websocket.StatusNormalClosure, "intents changed, identifying again")
 }
 
-func (w *ws) identify(ctx context.Context, c *websocket.Conn) error {
-	return w.write(ctx, c, identifyMsg{
+func (w *ws) identify(ctx context.Context, conn *websocket.Conn) error {
+	presence := w.currentPresence()
+	return w.write(ctx, conn, identifyMsg{
 		Op: opIdentify,
 		D: identifyData{
 			Token:      w.token,
 			Intents:    w.currentIntents(),
 			Properties: identifyProps{OS: "linux", Browser: "herrscher", Device: "herrscher"},
+			Presence:   &presence,
 		},
 	})
+}
+
+func (w *ws) currentPresence() presenceFrame {
+	w.presMu.Lock()
+	defer w.presMu.Unlock()
+	return w.presence
+}
+
+func (w *ws) setPresence(ctx context.Context, frame presenceFrame) error {
+	w.presMu.Lock()
+	w.presence = frame
+	w.presMu.Unlock()
+	w.link.Lock()
+	conn := w.conn
+	w.link.Unlock()
+	if conn == nil {
+		return nil
+	}
+	err := w.write(ctx, conn, presenceUpdate{Op: opPresenceUpdate, D: frame})
+	if err != nil && ctx.Err() != nil {
+		return err
+	}
+	return nil
 }
 
 func (w *ws) startHeartbeat(ctx context.Context, interval time.Duration, beat func(context.Context) error) func() {
@@ -358,6 +400,7 @@ func (w *ws) sendHeartbeat(ctx context.Context, conn *websocket.Conn) error {
 }
 
 func (w *ws) writeHeartbeat(ctx context.Context, conn *websocket.Conn) error {
+	w.history.beat()
 	w.seq.Lock()
 	sequence := w.seq.n
 	w.seq.Unlock()

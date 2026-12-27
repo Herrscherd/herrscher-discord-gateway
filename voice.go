@@ -85,6 +85,10 @@ func mentionsID(msg messageCreate, appID string) bool {
 			return true
 		}
 	}
+	return explicitMention(msg, appID)
+}
+
+func explicitMention(msg messageCreate, appID string) bool {
 	for _, hit := range rawMention.FindAllStringSubmatch(msg.Content, -1) {
 		if hit[1] == appID {
 			return true

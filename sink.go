@@ -131,6 +131,12 @@ func (s *sink) addAck(ctx context.Context, ref msgRef) {
 	s.acked = ref
 }
 
+func (s *sink) quiet(ctx context.Context) {
+	s.steps.dispatch(ctx, "quiet", func() {
+		s.clearAck(ctx, s.ch)
+	})
+}
+
 func (s *sink) fail(ctx context.Context, reason string) {
 	s.steps.dispatch(ctx, "fail", func() {
 		s.applyFail(ctx, reason)
