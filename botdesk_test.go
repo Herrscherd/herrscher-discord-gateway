@@ -186,12 +186,13 @@ func TestSameVoicesSeesPauseIgnoresAndPresence(t *testing.T) {
 }
 
 func TestIgnoredMentionsAreDroppedUnlessAnsweringInChannel(t *testing.T) {
-	msg := guildPing("u1", "<@app1> hello", true)
-	route := voiceRoute{reply: contracts.ReplyOnMention, appID: testAppID, ignore: contracts.BotTriggers{Mentions: true}}
+	const numericAppID = "123"
+	msg := guildPing("u1", "<@"+numericAppID+"> hello", true)
+	route := voiceRoute{reply: contracts.ReplyOnMention, appID: numericAppID, ignore: contracts.BotTriggers{Mentions: true}}
 	if !route.ignores(msg, "") {
 		t.Fatal("a mention is not ignored although Mentions is set")
 	}
-	inChannel := voiceRoute{reply: contracts.ReplyInChannels, channels: channelSet([]string{msg.ChannelID}), appID: testAppID, ignore: contracts.BotTriggers{Mentions: true}}
+	inChannel := voiceRoute{reply: contracts.ReplyInChannels, channels: channelSet([]string{msg.ChannelID}), appID: numericAppID, ignore: contracts.BotTriggers{Mentions: true}}
 	if inChannel.ignores(msg, "") {
 		t.Fatal("a message in an answering channel is ignored")
 	}
@@ -203,8 +204,12 @@ func TestStaySilentPostsNothingAndReportsHandled(t *testing.T) {
 	if !r.sendToBound(context.Background(), ctrl, "s", "c1", guildPing("u1", "hi", false), false) {
 		t.Fatal("sendToBound reports the message unhandled, want handled")
 	}
-	if sent := r.c.(*fakeClient).sent; len(sent) != 0 {
-		t.Fatalf("posted %d messages on ErrStaySilent, want none", len(sent))
+	client, ok := r.c.(*fakeClient)
+	if !ok {
+		t.Fatalf("client = %T, want the fake one", r.c)
+	}
+	if len(client.sent) != 0 {
+		t.Fatalf("posted %d messages on ErrStaySilent, want none", len(client.sent))
 	}
 }
 

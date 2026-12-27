@@ -1,14 +1,9 @@
 package discord
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"image"
-	_ "image/gif"
-	_ "image/jpeg"
-	_ "image/png"
 	"net/url"
 	"strconv"
 	"time"
@@ -29,19 +24,15 @@ const (
 	permEmbed         = dctl.Perm(1 << 14)
 	permAttach        = dctl.Perm(1 << 15)
 	invitePermissions = permView | permSend | permEmbed | permAttach
-	keyPlaceDirect    = "discord.bot.place.direct"
-	keyTriggerDirect  = "discord.bot.trigger.direct"
-	keyTriggerMention = "discord.bot.trigger.mention"
-	keyTriggerChannel = "discord.bot.trigger.channel"
-	keyTriggerNone    = "discord.bot.trigger.none"
-	keyWhoListed      = "discord.bot.who.listed"
 )
 
-var (
-	errUnknownAgent = errors.New("the agent is not in the directory")
-	deskActivities  = []string{activityPlaying, activityListening, activityWatching}
-)
+var errUnknownAgent = errors.New("the agent is not in the directory")
 
+func deskActivities() []string {
+	return []string{activityPlaying, activityListening, activityWatching}
+}
+
+// BotStanding reads how the own bot of agent stands on Discord.
 func (g *Gateway) BotStanding(ctx context.Context, agent string, lang i18n.Language) (contracts.BotStanding, error) {
 	bot, ok := g.ownBotOf(agent)
 	if !ok {
@@ -54,6 +45,7 @@ func (g *Gateway) BotStanding(ctx context.Context, agent string, lang i18n.Langu
 	return read.run(ctx), nil
 }
 
+// WriteBotProfile writes the given profile fields, or none when one is refused.
 func (g *Gateway) WriteBotProfile(ctx context.Context, agent string, change contracts.BotProfileChange) error {
 	bot, ok := g.ownBotOf(agent)
 	if !ok {
@@ -73,6 +65,7 @@ func (g *Gateway) WriteBotProfile(ctx context.Context, agent string, change cont
 	return nil
 }
 
+// RefreshBot sends the current presence of agent to its live connection.
 func (g *Gateway) RefreshBot(ctx context.Context, agent string) error {
 	if _, ok := g.ownBotOf(agent); !ok {
 		return contracts.ErrNoOwnBot
@@ -157,10 +150,6 @@ func (r *standingRead) fail(what string, err error) {
 	r.g.log.Warn("bot standing read failed", "what", what, "err", errorLog(err))
 }
 
-func (r *standingRead) text(key string) string {
-	return r.g.msgs.sayIn(r.lang, key, nil)
-}
-
 func (r *standingRead) handle(ctx context.Context) string {
 	user, err := r.bot.client.Self().Get(ctx)
 	if err != nil {
@@ -239,7 +228,7 @@ func bannerOf(ctx context.Context, client *dctl.Client) (contracts.Picture, erro
 	if err != nil {
 		return contracts.Picture{}, err
 	}
-	config, format, err := image.DecodeConfig(bytes.NewReader(asset.Data))
+	config, format, err := decodePicture(asset.Data)
 	if err != nil {
 		return contracts.Picture{}, fmt.Errorf("decode banner: %w", err)
 	}
@@ -256,9 +245,9 @@ func inviteURL(appID string) string {
 
 func (r *standingRead) intents(application dctl.Application) []contracts.BotIntent {
 	return []contracts.BotIntent{
-		{Name: r.text("discord.bot.intent.content"), Granted: application.MessageContentGranted()},
-		{Name: r.text("discord.bot.intent.presence"), Granted: application.PresenceGranted()},
-		{Name: r.text("discord.bot.intent.members"), Granted: application.ServerMembersGranted()},
+		{Name: r.g.msgs.sayIn(r.lang, "discord.bot.intent.content", nil), Granted: application.MessageContentGranted()},
+		{Name: r.g.msgs.sayIn(r.lang, "discord.bot.intent.presence", nil), Granted: application.PresenceGranted()},
+		{Name: r.g.msgs.sayIn(r.lang, "discord.bot.intent.members", nil), Granted: application.ServerMembersGranted()},
 	}
 }
 
@@ -271,14 +260,27 @@ func (r *standingRead) commands(registered []dctl.RegisteredCommand) contracts.B
 }
 
 func (r *standingRead) statuses() []contracts.BotStatus {
-	statuses := make([]contracts.BotStatus, 0, len(presenceStatuses))
-	for _, status := range presenceStatuses {
+	values := presenceStatuses()
+	statuses := make([]contracts.BotStatus, 0, len(values))
+	for _, status := range values {
 		statuses = append(statuses, contracts.BotStatus{
-			BotOption: contracts.BotOption{Value: status, Label: r.text("discord.bot.status." + status)},
+			BotOption: contracts.BotOption{Value: status, Label: r.statusLabel(status)},
 			Tone:      toneOf(status),
 		})
 	}
 	return statuses
+}
+
+func (r *standingRead) statusLabel(status string) string {
+	switch status {
+	case presenceOnline:
+		return r.g.msgs.sayIn(r.lang, "discord.bot.status.online", nil)
+	case presenceIdle:
+		return r.g.msgs.sayIn(r.lang, "discord.bot.status.idle", nil)
+	case presenceDND:
+		return r.g.msgs.sayIn(r.lang, "discord.bot.status.dnd", nil)
+	}
+	return r.g.msgs.sayIn(r.lang, "discord.bot.status.invisible", nil)
 }
 
 func toneOf(status string) contracts.UITone {
@@ -294,11 +296,22 @@ func toneOf(status string) contracts.UITone {
 }
 
 func (r *standingRead) activities() []contracts.BotOption {
-	options := make([]contracts.BotOption, 0, len(deskActivities))
-	for _, activity := range deskActivities {
-		options = append(options, contracts.BotOption{Value: activity, Label: r.text("discord.bot.activity." + activity)})
+	values := deskActivities()
+	options := make([]contracts.BotOption, 0, len(values))
+	for _, activity := range values {
+		options = append(options, contracts.BotOption{Value: activity, Label: r.activityLabel(activity)})
 	}
 	return options
+}
+
+func (r *standingRead) activityLabel(activity string) string {
+	switch activity {
+	case activityPlaying:
+		return r.g.msgs.sayIn(r.lang, "discord.bot.activity.playing", nil)
+	case activityListening:
+		return r.g.msgs.sayIn(r.lang, "discord.bot.activity.listening", nil)
+	}
+	return r.g.msgs.sayIn(r.lang, "discord.bot.activity.watching", nil)
 }
 
 func (r *standingRead) liveState() {
@@ -317,11 +330,11 @@ func (r *standingRead) liveState() {
 func (r *standingRead) eventText(event linkEvent) string {
 	switch event.kind {
 	case linkConnected:
-		return r.text("discord.bot.event.connected")
+		return r.g.msgs.sayIn(r.lang, "discord.bot.event.connected", nil)
 	case linkReconnected:
 		return r.g.msgs.sayIn(r.lang, "discord.bot.event.reconnected", map[string]any{"Count": int(event.after.Seconds())})
 	case linkClosed:
-		return r.text("discord.bot.event.closed")
+		return r.g.msgs.sayIn(r.lang, "discord.bot.event.closed", nil)
 	}
 	return ""
 }
@@ -351,27 +364,42 @@ func (r *standingRead) permissions(ctx context.Context, guildID string) {
 		return
 	}
 	r.out.Permissions = []contracts.BotPermission{
-		r.permission("view", perm, permView),
-		r.permission("send", perm, permSend),
-		r.permission("embed", perm, permEmbed),
-		r.permission("attach", perm, permAttach),
+		{
+			Name:        r.g.msgs.sayIn(r.lang, "discord.bot.permission.view", nil),
+			Granted:     grants(perm, permView),
+			Consequence: r.g.msgs.sayIn(r.lang, "discord.bot.consequence.view", nil),
+		},
+		{
+			Name:        r.g.msgs.sayIn(r.lang, "discord.bot.permission.send", nil),
+			Granted:     grants(perm, permSend),
+			Consequence: r.g.msgs.sayIn(r.lang, "discord.bot.consequence.send", nil),
+		},
+		{
+			Name:        r.g.msgs.sayIn(r.lang, "discord.bot.permission.embed", nil),
+			Granted:     grants(perm, permEmbed),
+			Consequence: r.g.msgs.sayIn(r.lang, "discord.bot.consequence.embed", nil),
+		},
+		{
+			Name:        r.g.msgs.sayIn(r.lang, "discord.bot.permission.attach", nil),
+			Granted:     grants(perm, permAttach),
+			Consequence: r.g.msgs.sayIn(r.lang, "discord.bot.consequence.attach", nil),
+		},
 	}
 }
 
-func (r *standingRead) permission(name string, perm, bit dctl.Perm) contracts.BotPermission {
-	granted := perm.Has(dctl.PermAdministrator) || perm.Has(bit)
-	return contracts.BotPermission{
-		Name:        r.text("discord.bot.permission." + name),
-		Granted:     granted,
-		Consequence: r.text("discord.bot.consequence." + name),
-	}
+func grants(perm, bit dctl.Perm) bool {
+	return perm.Has(dctl.PermAdministrator) || perm.Has(bit)
 }
 
 func (r *standingRead) places(ctx context.Context) {
-	direct := r.place(r.text(keyPlaceDirect), keyTriggerDirect, r.voice.Reply != contracts.ReplyNever && !r.voice.Ignores.Private)
+	direct := r.place(
+		r.g.msgs.sayIn(r.lang, "discord.bot.place.direct", nil),
+		r.g.msgs.sayIn(r.lang, "discord.bot.trigger.direct", nil),
+		r.voice.Reply != contracts.ReplyNever && !r.voice.Ignores.Private,
+	)
 	places := []contracts.BotPlace{direct}
 	for _, channelID := range r.voice.Channels {
-		places = append(places, r.place(r.channelName(ctx, channelID), r.triggerKey(), r.voice.Reply == contracts.ReplyInChannels))
+		places = append(places, r.place(r.channelName(ctx, channelID), r.trigger(), r.voice.Reply == contracts.ReplyInChannels))
 	}
 	r.out.Places = places
 }
@@ -385,34 +413,34 @@ func (r *standingRead) channelName(ctx context.Context, channelID string) string
 	return "#" + channel.Name
 }
 
-func (r *standingRead) place(name, triggerKey string, answers bool) contracts.BotPlace {
+func (r *standingRead) place(name, trigger string, answers bool) contracts.BotPlace {
 	return contracts.BotPlace{
 		Name:    name,
-		Trigger: r.text(triggerKey),
+		Trigger: trigger,
 		Who:     r.who(),
-		Reply:   r.text(r.replyKey()),
+		Reply:   r.reply(),
 		Answers: answers && !r.voice.Paused,
 	}
 }
 
-func (r *standingRead) triggerKey() string {
-	switch r.voice.Reply {
-	case contracts.ReplyOnMention:
-		return keyTriggerMention
-	case contracts.ReplyInChannels:
-		return keyTriggerChannel
+func (r *standingRead) trigger() string {
+	if r.voice.Reply == contracts.ReplyOnMention {
+		return r.g.msgs.sayIn(r.lang, "discord.bot.trigger.mention", nil)
 	}
-	return keyTriggerNone
+	if r.voice.Reply == contracts.ReplyInChannels {
+		return r.g.msgs.sayIn(r.lang, "discord.bot.trigger.channel", nil)
+	}
+	return r.g.msgs.sayIn(r.lang, "discord.bot.trigger.none", nil)
 }
 
-func (r *standingRead) replyKey() string {
+func (r *standingRead) reply() string {
 	switch {
 	case r.voice.Paused:
-		return "discord.bot.reply.paused"
+		return r.g.msgs.sayIn(r.lang, "discord.bot.reply.paused", nil)
 	case r.voice.Reply == contracts.ReplyNever:
-		return "discord.bot.reply.never"
+		return r.g.msgs.sayIn(r.lang, "discord.bot.reply.never", nil)
 	}
-	return "discord.bot.reply.answer"
+	return r.g.msgs.sayIn(r.lang, "discord.bot.reply.answer", nil)
 }
 
 func (r *standingRead) who() string {
@@ -420,5 +448,5 @@ func (r *standingRead) who() string {
 	if access != nil && access.openToEveryone() {
 		return ""
 	}
-	return r.text(keyWhoListed)
+	return r.g.msgs.sayIn(r.lang, "discord.bot.who.listed", nil)
 }

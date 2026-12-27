@@ -6,6 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/gif"
+	"image/jpeg"
+	"image/png"
 	"net/http"
 	"unicode/utf8"
 
@@ -52,7 +55,7 @@ func validPicture(picture contracts.Picture) error {
 	if len(picture.Data) > maxPictureBytes {
 		return refusedProfile("picture is larger than %d bytes", maxPictureBytes)
 	}
-	_, decoded, err := image.DecodeConfig(bytes.NewReader(picture.Data))
+	_, decoded, err := decodePicture(picture.Data)
 	if err != nil {
 		return refusedProfile("picture is not a readable %s", picture.Format)
 	}
@@ -60,6 +63,29 @@ func validPicture(picture contracts.Picture) error {
 		return refusedProfile("picture is %s, declared as %s", decoded, picture.Format)
 	}
 	return nil
+}
+
+func decodePicture(data []byte) (image.Config, string, error) {
+	reader := bytes.NewReader(data)
+	var (
+		config image.Config
+		format string
+		err    error
+	)
+	switch http.DetectContentType(data) {
+	case "image/" + picturePNG:
+		format = picturePNG
+		config, err = png.DecodeConfig(reader)
+	case "image/" + pictureJPEG:
+		format = pictureJPEG
+		config, err = jpeg.DecodeConfig(reader)
+	case "image/" + pictureGIF:
+		format = pictureGIF
+		config, err = gif.DecodeConfig(reader)
+	default:
+		err = image.ErrFormat
+	}
+	return config, format, err
 }
 
 func refusedProfile(format string, args ...any) error {

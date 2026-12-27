@@ -119,7 +119,8 @@ func commandNames(items []contracts.BotCommand) []string {
 	return names
 }
 
-func TestBotStandingReadsEveryField(t *testing.T) {
+func readCompleteStanding(t *testing.T) contracts.BotStanding {
+	t.Helper()
 	var calls []string
 	g := newRoutedDesk(t, deskRoutes(oneGuild()), deskVoice(), &calls)
 	standing, err := g.BotStanding(context.Background(), deskAgent, i18n.English)
@@ -129,6 +130,14 @@ func TestBotStandingReadsEveryField(t *testing.T) {
 	if standing.Partial {
 		t.Fatalf("Partial = true, want a complete read; calls = %v", calls)
 	}
+	if writesIn(calls) != 0 {
+		t.Fatalf("a read made writes: %v", calls)
+	}
+	return standing
+}
+
+func TestBotStandingReadsTheIdentityOfTheBot(t *testing.T) {
+	standing := readCompleteStanding(t)
 	if standing.Handle != "bob" || standing.Server != "Salon" {
 		t.Fatalf("Handle, Server = %q, %q; want bob, Salon", standing.Handle, standing.Server)
 	}
@@ -138,6 +147,10 @@ func TestBotStandingReadsEveryField(t *testing.T) {
 	if standing.Application.ID != testAppID || standing.Application.InviteURL != inviteURL(testAppID) {
 		t.Fatalf("Application = %+v, want the bot application and its invite", standing.Application)
 	}
+}
+
+func TestBotStandingReadsIntentsAndCommands(t *testing.T) {
+	standing := readCompleteStanding(t)
 	granted := make([]bool, 0, len(standing.Application.Intents))
 	for _, intent := range standing.Application.Intents {
 		granted = append(granted, intent.Granted)
@@ -148,8 +161,12 @@ func TestBotStandingReadsEveryField(t *testing.T) {
 	if !standing.Commands.Registered || !slices.Equal(commandNames(standing.Commands.Items), []string{"ask", "guild"}) {
 		t.Fatalf("Commands = %+v, want the global and the server command", standing.Commands)
 	}
-	if got := statusValues(standing.Statuses); !slices.Equal(got, presenceStatuses) {
-		t.Fatalf("status values = %v, want %v", got, presenceStatuses)
+}
+
+func TestBotStandingListsThePresenceChoices(t *testing.T) {
+	standing := readCompleteStanding(t)
+	if got := statusValues(standing.Statuses); !slices.Equal(got, presenceStatuses()) {
+		t.Fatalf("status values = %v, want %v", got, presenceStatuses())
 	}
 	wantTones := []contracts.UITone{contracts.UIToneSuccess, contracts.UIToneWarning, contracts.UIToneDanger, contracts.UIToneDefault}
 	for index, status := range standing.Statuses {
@@ -157,9 +174,13 @@ func TestBotStandingReadsEveryField(t *testing.T) {
 			t.Fatalf("tone of %s = %q, want %q", status.Value, status.Tone, wantTones[index])
 		}
 	}
-	if got := optionValues(standing.Activities); !slices.Equal(got, deskActivities) {
-		t.Fatalf("activity values = %v, want %v", got, deskActivities)
+	if got := optionValues(standing.Activities); !slices.Equal(got, deskActivities()) {
+		t.Fatalf("activity values = %v, want %v", got, deskActivities())
 	}
+}
+
+func TestBotStandingReadsPermissionsAndPlaces(t *testing.T) {
+	standing := readCompleteStanding(t)
 	if !standing.Permissions[0].Granted || standing.Permissions[1].Granted || standing.Permissions[2].Granted || standing.Permissions[3].Granted {
 		t.Fatalf("Permissions = %+v, want only view granted through the ops role", standing.Permissions)
 	}
@@ -168,9 +189,6 @@ func TestBotStandingReadsEveryField(t *testing.T) {
 	}
 	if !standing.Places[0].Answers || standing.Places[1].Answers || standing.Places[1].Trigger != textWhenMentioned {
 		t.Fatalf("Places answers = %v, %v; want direct answering, channel not", standing.Places[0].Answers, standing.Places[1].Answers)
-	}
-	if writesIn(calls) != 0 {
-		t.Fatalf("a read made writes: %v", calls)
 	}
 }
 
@@ -215,7 +233,10 @@ func TestPlacesLeaveWhoEmptyWhenEveryoneIsAllowed(t *testing.T) {
 	var calls []string
 	g := newRoutedDesk(t, deskRoutes(oneGuild()), deskVoice(), &calls)
 	g.slash.router.acl = &accessPolicy{allowAll: true}
-	standing, _ := g.BotStanding(context.Background(), deskAgent, i18n.English)
+	standing, err := g.BotStanding(context.Background(), deskAgent, i18n.English)
+	if err != nil {
+		t.Fatalf("BotStanding error = %v", err)
+	}
 	for _, place := range standing.Places {
 		if place.Who != "" {
 			t.Fatalf("Who = %q for %q, want empty when everyone is allowed", place.Who, place.Name)
@@ -292,13 +313,15 @@ func TestPingReplyIsDroppedWhenRepliesAreIgnored(t *testing.T) {
 }
 
 func TestReplyWithExplicitMentionDropsOnlyWhenEveryTriggerIsIgnored(t *testing.T) {
+	const numericAppID = "123"
 	msg := pingReply()
-	msg.Content = "<@" + testAppID + "> hello"
-	onlyMentions := voiceRoute{reply: contracts.ReplyOnMention, appID: testAppID, ignore: contracts.BotTriggers{Mentions: true}}
+	msg.Content = "<@" + numericAppID + "> hello"
+	msg.Referenced.Author.ID = numericAppID
+	onlyMentions := voiceRoute{reply: contracts.ReplyOnMention, appID: numericAppID, ignore: contracts.BotTriggers{Mentions: true}}
 	if onlyMentions.ignores(msg, "") {
 		t.Fatal("a mention and a reply are dropped although the reply is still answered")
 	}
-	both := voiceRoute{reply: contracts.ReplyOnMention, appID: testAppID, ignore: contracts.BotTriggers{Mentions: true, Replies: true}}
+	both := voiceRoute{reply: contracts.ReplyOnMention, appID: numericAppID, ignore: contracts.BotTriggers{Mentions: true, Replies: true}}
 	if !both.ignores(msg, "") {
 		t.Fatal("a mention and a reply are kept although both are ignored")
 	}
@@ -352,12 +375,12 @@ func TestSetPresenceWritesTheFrameOnAnOpenConnection(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), testWait)
 	defer cancel()
-	conn, _, err := websocket.Dial(ctx, url, nil)
+	socket := newWS(url, "tok", testLog(), nil, nil, nil)
+	conn, err := socket.dial(ctx)
 	if err != nil {
 		t.Fatalf("dial: %v", err)
 	}
 	defer conn.CloseNow()
-	socket := newWS(url, "tok", testLog(), nil, nil, nil)
 	socket.track(conn)
 	frame := presenceFrame{Status: presenceDND, Activities: []presenceActivity{{Name: "tests", Type: activityWatch}}}
 	if err := socket.setPresence(ctx, frame); err != nil {
@@ -375,15 +398,17 @@ func TestSetPresenceWritesTheFrameOnAnOpenConnection(t *testing.T) {
 
 func TestSetPresenceOnAClosedConnectionKeepsTheFrameWithoutError(t *testing.T) {
 	url := fakeGateway(t, func(ctx context.Context, conn *websocket.Conn) {
-		_, _, _ = conn.Read(ctx)
+		if _, _, err := conn.Read(ctx); err != nil {
+			return
+		}
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), testWait)
 	defer cancel()
-	conn, _, err := websocket.Dial(ctx, url, nil)
+	socket := newWS(url, "tok", testLog(), nil, nil, nil)
+	conn, err := socket.dial(ctx)
 	if err != nil {
 		t.Fatalf("dial: %v", err)
 	}
-	socket := newWS(url, "tok", testLog(), nil, nil, nil)
 	socket.track(conn)
 	conn.CloseNow()
 	frame := presenceFrame{Status: presenceIdle, Activities: []presenceActivity{}}

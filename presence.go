@@ -23,7 +23,9 @@ const (
 	opPresenceUpdate  = 3
 )
 
-var presenceStatuses = []string{presenceOnline, presenceIdle, presenceDND, presenceInvisible}
+func presenceStatuses() []string {
+	return []string{presenceOnline, presenceIdle, presenceDND, presenceInvisible}
+}
 
 type presenceFrame struct {
 	Since      *int               `json:"since"`
@@ -81,7 +83,7 @@ func statusOf(status string, seen *presenceWarnings, log *slog.Logger) string {
 	if status == "" {
 		return defaultPresence
 	}
-	if slices.Contains(presenceStatuses, status) {
+	if slices.Contains(presenceStatuses(), status) {
 		return status
 	}
 	if seen.first("status:" + status) {

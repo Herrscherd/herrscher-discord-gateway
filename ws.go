@@ -144,10 +144,18 @@ func permanentCloseCodes() []websocket.StatusCode {
 	}
 }
 
-func (w *ws) session(ctx context.Context, connected func()) error {
+func (w *ws) dial(ctx context.Context) (*websocket.Conn, error) {
 	conn, _, err := websocket.Dial(ctx, w.url, nil)
 	if err != nil {
-		return fmt.Errorf("dial: %w", err)
+		return nil, fmt.Errorf("dial: %w", err)
+	}
+	return conn, nil
+}
+
+func (w *ws) session(ctx context.Context, connected func()) error {
+	conn, err := w.dial(ctx)
+	if err != nil {
+		return err
 	}
 	defer w.closeSocket(conn, websocket.StatusNormalClosure, "")
 	w.track(conn)
@@ -309,9 +317,9 @@ func (w *ws) require(intents int) {
 	w.closeSocket(conn, websocket.StatusNormalClosure, "intents changed, identifying again")
 }
 
-func (w *ws) identify(ctx context.Context, c *websocket.Conn) error {
+func (w *ws) identify(ctx context.Context, conn *websocket.Conn) error {
 	presence := w.currentPresence()
-	return w.write(ctx, c, identifyMsg{
+	return w.write(ctx, conn, identifyMsg{
 		Op: opIdentify,
 		D: identifyData{
 			Token:      w.token,

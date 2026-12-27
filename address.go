@@ -1,5 +1,9 @@
 package discord
 
+import "regexp"
+
+var rawMention = regexp.MustCompile(`<@!?(\d+)>`)
+
 type addressPolicy struct {
 	appID                string
 	requireMention       bool

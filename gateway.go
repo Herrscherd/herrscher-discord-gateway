@@ -208,9 +208,9 @@ func (g *Gateway) bindAgents(ctx context.Context, voices []contracts.AgentVoice)
 	resolved := g.resolveAgents(ctx, voices)
 	g.settleHouseContent(voices)
 	sockets := make([]*ws, 0, len(resolved))
-	for _, agent := range resolved {
-		socket := g.agentSocket(agent)
-		g.voices.attach(agent.voice.Agent, socket)
+	for index := range resolved {
+		socket := g.agentSocket(resolved[index])
+		g.voices.attach(resolved[index].voice.Agent, socket)
 		sockets = append(sockets, socket)
 	}
 	return sockets
