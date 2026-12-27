@@ -229,6 +229,44 @@ func TestBotStandingKeepsPlacesAndGlobalCommandsWithTwoServers(t *testing.T) {
 	}
 }
 
+func TestAnIncompleteReadIsReadAgain(t *testing.T) {
+	const applicationRoute = "GET /applications/@me"
+	var calls []string
+	routes := deskRoutes(oneGuild())
+	application := routes[applicationRoute]
+	delete(routes, applicationRoute)
+	g := newRoutedDesk(t, routes, deskVoice(), &calls)
+	first, err := g.BotStanding(context.Background(), deskAgent, i18n.English)
+	if err != nil {
+		t.Fatalf("BotStanding error = %v", err)
+	}
+	if !first.Partial || first.Profile.About != "" {
+		t.Fatalf("Partial, About = %v, %q; want a partial read without the description", first.Partial, first.Profile.About)
+	}
+	routes[applicationRoute] = application
+	second, err := g.BotStanding(context.Background(), deskAgent, i18n.English)
+	if err != nil {
+		t.Fatalf("BotStanding error = %v", err)
+	}
+	if second.Partial || second.Profile.About != "Helps." {
+		t.Fatalf("Partial, About = %v, %q; want the description once Discord answers", second.Partial, second.Profile.About)
+	}
+}
+
+func TestAPausedBotAnswersInNoPlace(t *testing.T) {
+	var calls []string
+	voice := deskVoice()
+	voice.Paused = true
+	g := newRoutedDesk(t, deskRoutes(oneGuild()), voice, &calls)
+	standing, err := g.BotStanding(context.Background(), deskAgent, i18n.English)
+	if err != nil {
+		t.Fatalf("BotStanding error = %v", err)
+	}
+	if len(standing.Places) != 2 || standing.Places[0].Answers || standing.Places[1].Answers {
+		t.Fatalf("Places = %+v, want two places without any answer", standing.Places)
+	}
+}
+
 func TestPlacesLeaveWhoEmptyWhenEveryoneIsAllowed(t *testing.T) {
 	var calls []string
 	g := newRoutedDesk(t, deskRoutes(oneGuild()), deskVoice(), &calls)
