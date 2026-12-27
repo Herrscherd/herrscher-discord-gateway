@@ -23,7 +23,30 @@ func (v voiceRoute) ignores(msg messageCreate, parent string) bool {
 	if v.reply == contracts.ReplyInChannels && v.channels.matches(msg.ChannelID, parent) {
 		return false
 	}
-	return msg.direct() && v.ignore.Private || mentionsID(msg, v.appID) && v.ignore.Mentions || (addressPolicy{appID: v.appID}).repliesToSelf(msg) && v.ignore.Replies
+	found := false
+	for _, trigger := range v.triggersIn(msg) {
+		if !trigger.present {
+			continue
+		}
+		found = true
+		if !trigger.ignored {
+			return false
+		}
+	}
+	return found
+}
+
+type presentTrigger struct {
+	present bool
+	ignored bool
+}
+
+func (v voiceRoute) triggersIn(msg messageCreate) []presentTrigger {
+	return []presentTrigger{
+		{present: msg.direct(), ignored: v.ignore.Private},
+		{present: explicitMention(msg, v.appID), ignored: v.ignore.Mentions},
+		{present: (addressPolicy{appID: v.appID}).repliesToSelf(msg), ignored: v.ignore.Replies},
+	}
 }
 
 func (v voiceRoute) answersThroughHouse() bool {

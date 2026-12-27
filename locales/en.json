@@ -1692,9 +1692,9 @@
     "other": "Never on its own"
   },
   {
-    "id": "discord.bot.who.everyone",
-    "description": "Bot desk label everyone",
-    "other": "Everyone"
+    "id": "discord.bot.trigger.direct",
+    "description": "Bot desk label direct trigger",
+    "other": "Every message"
   },
   {
     "id": "discord.bot.who.listed",

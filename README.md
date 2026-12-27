@@ -778,33 +778,57 @@ The daemon can read and change the bot of an agent that has one of its own.
 The desk answers `BotStanding`, `WriteBotProfile` and `RefreshBot` for that
 agent; an agent without its own bot gets `ErrNoOwnBot`.
 
-`BotStanding` reads what the bot shows about itself: its handle, the server and
-nickname when the bot sits in exactly one server, its status and activity, the
-application's intents and invite link, the registered commands, the places it
-answers in, its permissions there, the gateway limits, and the recent connection
-events with the latency of the last heartbeat. Only the single status and
-activity the agent is configured with are listed, since the port has no marker
-for a current choice among several. Places are the direct messages plus the
-channels the agent lists; threads and channels reached by other rules are not
-listed. A read that fails leaves `Partial` set and logs a warning; the call
-still succeeds. Application facts and the banner are cached for one minute, and
-only a complete read is cached.
+`BotStanding` reads what the bot shows about itself: its handle, its status and
+activity choices, the application's intents and invite link, the registered
+commands, the places it answers in, the gateway limits, and the recent connection
+events with the latency of the last heartbeat. The server, the nickname and the
+permissions there are read only when the bot sits in exactly one server.
+
+The four statuses (online, idle, do not disturb, invisible) and the three
+activities (playing, listening, watching) are always listed, each with its
+label; the port has no marker for the current choice, so none is flagged. Places
+are computed whatever the number of servers. The direct-message place uses the
+trigger "every message" and answers only when `Ignores.Private` is off. The
+channel places are the channels the agent lists; threads and channels reached by
+other rules are not listed. Each place shows who may trigger it: `Who` is empty
+when everyone is allowed (allow-all, a wildcard user, or no users, roles or owner
+with channels set), an owner alone means only that person, and in direct
+messages roles do not count.
+
+Commands are read globally, and the commands of the server are added when the
+bot sits in exactly one server. With several servers only the global commands
+are listed, and the list is not marked partial for that reason.
+
+A read that fails leaves `Partial` set and logs a warning; the call still
+succeeds. Application facts, commands and the banner are cached for one minute,
+and only a complete read is cached.
 
 `WriteBotProfile` checks the whole change before the first request: an about
-over 400 characters, a nickname over 32, a picture in another format than PNG,
-JPEG or GIF, or a picture over 10 MiB returns `ErrBotProfileRefused` with no
-call made. A `400` from the platform while writing also returns
-`ErrBotProfileRefused`, and the writes stop there without retry. A nil field is
-not touched; an empty picture clears the avatar or banner.
+over 400 characters, a nickname over 32, a picture over 10 MiB, or a picture
+whose real decoded format differs from the declared one or is not PNG, JPEG or
+GIF returns `ErrBotProfileRefused` with no call made. A nickname needs exactly
+one server, and that server is resolved before any write; with several servers
+the change is refused with no write. A `400` from the platform, or an image type
+the client does not accept, also returns `ErrBotProfileRefused`, and the writes
+stop there without retry. A nil field is not touched; an empty picture clears
+the avatar or banner.
 
 The agent's voice settings reach the bot as follows. `Paused` makes the bot
-invisible and stops every answer. `Presence` sets the status and the single
-activity sent on identify and by `RefreshBot`; an unknown status falls back to
-online, an unknown activity shows nothing, and each unknown value is logged once.
+invisible and stops every answer. `Presence` sets the status and the activity
+sent on identify and by `RefreshBot`; an unknown status falls back to online,
+an unknown activity shows nothing, and each unknown value is logged once. The
+frame is kept for the next identify: when the connection is closed, `RefreshBot`
+does not fail, and the status is sent when the bot identifies again. Only a
+cancelled context makes the call return an error.
+
 `Ignores` drops, for the agent's own bot only, the messages it would otherwise
-answer: direct messages with `Private`, @mentions with `Mentions`, replies to
-its messages with `Replies`. A message in one of the agent's answering channels
-is never dropped by `Ignores`.
+answer. A message is dropped only when every trigger it carries is ignored:
+direct messages count as the `Private` trigger, an explicit mention (`<@id>` or
+`<@!id>` in the content) as `Mentions`, and a reply to the bot's message as
+`Replies`. The implicit ping of a reply does not count as a mention, so a reply
+that also names the bot is dropped only when both `Mentions` and `Replies` are
+ignored. A message in one of the agent's answering channels is never dropped by
+`Ignores`.
 
 When a command or message is accepted by the core as `ErrStaySilent`, nothing is
 posted and the acknowledgement reaction is removed.

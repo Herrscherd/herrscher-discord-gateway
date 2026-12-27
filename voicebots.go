@@ -11,6 +11,7 @@ import (
 
 type ownBot struct {
 	client *dctl.Client
+	global *dctl.Client
 	appID  string
 }
 
@@ -49,6 +50,14 @@ func (b *voiceBots) register(agent string, client *dctl.Client, appID string) {
 	defer b.mu.Unlock()
 	b.own[agent] = ownBot{client: client, appID: appID}
 	b.generation++
+}
+
+func (b *voiceBots) registerGlobal(agent string, global *dctl.Client) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	own := b.own[agent]
+	own.global = global
+	b.own[agent] = own
 }
 
 func (b *voiceBots) version() uint64 {

@@ -102,14 +102,18 @@ func (p *accessPolicy) authorizes(msg messageCreate) bool {
 	if !p.roles.empty() && !msg.direct() && p.roles.matches(msg.roleIDs()...) {
 		return true
 	}
-	if p.allowAll {
-		return true
-	}
-	if p.users.empty() && p.roles.empty() && p.owner == "" && !p.channels.empty() {
+	if p.openToEveryone() {
 		return true
 	}
 	p.warnUnconfigured()
 	return false
+}
+
+func (p *accessPolicy) openToEveryone() bool {
+	if p.allowAll || p.users.wildcard() {
+		return true
+	}
+	return p.users.empty() && p.roles.empty() && p.owner == "" && !p.channels.empty()
 }
 
 func (p *accessPolicy) warnUnconfigured() {

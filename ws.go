@@ -338,7 +338,11 @@ func (w *ws) setPresence(ctx context.Context, frame presenceFrame) error {
 	if conn == nil {
 		return nil
 	}
-	return w.write(ctx, conn, presenceUpdate{Op: opPresenceUpdate, D: frame})
+	err := w.write(ctx, conn, presenceUpdate{Op: opPresenceUpdate, D: frame})
+	if err != nil && ctx.Err() != nil {
+		return err
+	}
+	return nil
 }
 
 func (w *ws) startHeartbeat(ctx context.Context, interval time.Duration, beat func(context.Context) error) func() {

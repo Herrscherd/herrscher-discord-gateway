@@ -250,7 +250,7 @@ func plainMessages() map[string][]string {
 		"discord.bot.trigger.mention":                       {},
 		"discord.bot.trigger.channel":                       {},
 		"discord.bot.trigger.none":                          {},
-		"discord.bot.who.everyone":                          {},
+		"discord.bot.trigger.direct":                        {},
 		"discord.bot.who.listed":                            {},
 		"discord.bot.reply.answer":                          {},
 		"discord.bot.reply.never":                           {},

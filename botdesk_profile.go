@@ -1,9 +1,11 @@
 package discord
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"net/http"
 	"unicode/utf8"
 
@@ -50,6 +52,13 @@ func validPicture(picture contracts.Picture) error {
 	if len(picture.Data) > maxPictureBytes {
 		return refusedProfile("picture is larger than %d bytes", maxPictureBytes)
 	}
+	_, decoded, err := image.DecodeConfig(bytes.NewReader(picture.Data))
+	if err != nil {
+		return refusedProfile("picture is not a readable %s", picture.Format)
+	}
+	if decoded != picture.Format {
+		return refusedProfile("picture is %s, declared as %s", decoded, picture.Format)
+	}
 	return nil
 }
 
@@ -57,7 +66,21 @@ func refusedProfile(format string, args ...any) error {
 	return fmt.Errorf("%w: %s", contracts.ErrBotProfileRefused, fmt.Sprintf(format, args...))
 }
 
-func writeProfile(ctx context.Context, client *dctl.Client, change contracts.BotProfileChange) error {
+func profileGuild(ctx context.Context, client *dctl.Client, change contracts.BotProfileChange) (string, error) {
+	if change.Nickname == nil {
+		return "", nil
+	}
+	guilds, err := client.Guilds().List(ctx)
+	if err != nil {
+		return "", fmt.Errorf("list the bot servers: %w", err)
+	}
+	if len(guilds) != 1 {
+		return "", refusedProfile("the nickname needs the bot in exactly one server, it is in %d", len(guilds))
+	}
+	return guilds[0].ID, nil
+}
+
+func writeProfile(ctx context.Context, client *dctl.Client, guildID string, change contracts.BotProfileChange) error {
 	self := client.Self()
 	if change.About != nil {
 		if err := self.SetDescription(ctx, *change.About); err != nil {
@@ -65,7 +88,7 @@ func writeProfile(ctx context.Context, client *dctl.Client, change contracts.Bot
 		}
 	}
 	if change.Nickname != nil {
-		if err := self.SetNickname(ctx, "", *change.Nickname); err != nil {
+		if err := self.SetNickname(ctx, guildID, *change.Nickname); err != nil {
 			return profileWriteError("nickname", err)
 		}
 	}
@@ -87,6 +110,9 @@ func imageOf(picture contracts.Picture) *dctl.Image {
 }
 
 func profileWriteError(field string, err error) error {
+	if _, ok := errors.AsType[*dctl.UnsupportedImageError](err); ok {
+		return refusedProfile("the platform does not accept the %s picture", field)
+	}
 	if apiErr, ok := errors.AsType[*dctl.APIError](err); ok && apiErr.Status == http.StatusBadRequest {
 		return fmt.Errorf("%w: the platform refused the %s: %w", contracts.ErrBotProfileRefused, field, err)
 	}

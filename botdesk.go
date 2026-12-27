@@ -30,14 +30,17 @@ const (
 	permAttach        = dctl.Perm(1 << 15)
 	invitePermissions = permView | permSend | permEmbed | permAttach
 	keyPlaceDirect    = "discord.bot.place.direct"
+	keyTriggerDirect  = "discord.bot.trigger.direct"
 	keyTriggerMention = "discord.bot.trigger.mention"
 	keyTriggerChannel = "discord.bot.trigger.channel"
 	keyTriggerNone    = "discord.bot.trigger.none"
-	keyWhoEveryone    = "discord.bot.who.everyone"
 	keyWhoListed      = "discord.bot.who.listed"
 )
 
-var errUnknownAgent = errors.New("the agent is not in the directory")
+var (
+	errUnknownAgent = errors.New("the agent is not in the directory")
+	deskActivities  = []string{activityPlaying, activityListening, activityWatching}
+)
 
 func (g *Gateway) BotStanding(ctx context.Context, agent string, lang i18n.Language) (contracts.BotStanding, error) {
 	bot, ok := g.ownBotOf(agent)
@@ -59,7 +62,11 @@ func (g *Gateway) WriteBotProfile(ctx context.Context, agent string, change cont
 	if err := validateProfile(change); err != nil {
 		return err
 	}
-	if err := writeProfile(ctx, bot.client, change); err != nil {
+	guildID, err := profileGuild(ctx, bot.client, change)
+	if err != nil {
+		return err
+	}
+	if err := writeProfile(ctx, bot.client, guildID, change); err != nil {
 		return err
 	}
 	g.facts.forget(agent)
@@ -128,7 +135,8 @@ func (r *standingRead) run(ctx context.Context) contracts.BotStanding {
 	r.out.Application.ID = r.bot.appID
 	r.out.Application.InviteURL = inviteURL(r.bot.appID)
 	r.out.Handle = r.handle(ctx)
-	facts := r.facts(ctx)
+	guilds := r.guilds(ctx)
+	facts := r.facts(ctx, guilds)
 	r.out.Profile.About = facts.application.Description
 	r.out.Profile.Banner = facts.banner
 	r.out.Application.Intents = r.intents(facts.application)
@@ -137,7 +145,10 @@ func (r *standingRead) run(ctx context.Context) contracts.BotStanding {
 	r.out.Statuses = r.statuses()
 	r.out.Activities = r.activities()
 	r.liveState()
-	r.guild(ctx)
+	r.places(ctx)
+	if len(guilds) == 1 {
+		r.server(ctx, guilds[0])
+	}
 	return r.out
 }
 
@@ -160,18 +171,27 @@ func (r *standingRead) handle(ctx context.Context) string {
 	return user.Username
 }
 
-func (r *standingRead) facts(ctx context.Context) slowFacts {
+func (r *standingRead) guilds(ctx context.Context) []dctl.Guild {
+	guilds, err := r.bot.client.Guilds().List(ctx)
+	if err != nil {
+		r.fail("guilds", err)
+		return nil
+	}
+	return guilds
+}
+
+func (r *standingRead) facts(ctx context.Context, guilds []dctl.Guild) slowFacts {
 	if facts, ok := r.g.facts.get(r.agent); ok {
 		return facts
 	}
-	facts, complete := r.readFacts(ctx)
+	facts, complete := r.readFacts(ctx, guilds)
 	if complete {
 		r.g.facts.put(r.agent, facts)
 	}
 	return facts
 }
 
-func (r *standingRead) readFacts(ctx context.Context) (slowFacts, bool) {
+func (r *standingRead) readFacts(ctx context.Context, guilds []dctl.Guild) (slowFacts, bool) {
 	var facts slowFacts
 	complete := true
 	application, err := r.bot.client.Self().Application(ctx)
@@ -181,7 +201,7 @@ func (r *standingRead) readFacts(ctx context.Context) (slowFacts, bool) {
 	} else {
 		facts.application = *application
 	}
-	commands, err := r.bot.client.Interactions().List(ctx)
+	commands, err := r.registeredCommands(ctx, guilds)
 	if err != nil {
 		r.fail("commands", err)
 		complete = false
@@ -194,6 +214,21 @@ func (r *standingRead) readFacts(ctx context.Context) (slowFacts, bool) {
 	}
 	facts.banner = banner
 	return facts, complete
+}
+
+func (r *standingRead) registeredCommands(ctx context.Context, guilds []dctl.Guild) ([]dctl.RegisteredCommand, error) {
+	if len(guilds) == 1 {
+		scopes, err := r.bot.client.Self().ApplicationCommands(ctx, guilds[0].ID)
+		if err != nil {
+			return nil, err
+		}
+		return append(scopes.Global, scopes.Guild...), nil
+	}
+	global := r.bot.global
+	if global == nil {
+		global = r.bot.client
+	}
+	return global.Interactions().List(ctx)
 }
 
 func bannerOf(ctx context.Context, client *dctl.Client) (contracts.Picture, error) {
@@ -236,11 +271,14 @@ func (r *standingRead) commands(registered []dctl.RegisteredCommand) contracts.B
 }
 
 func (r *standingRead) statuses() []contracts.BotStatus {
-	value := presenceFor(r.voice, &r.g.presenceSeen, r.g.log).Status
-	return []contracts.BotStatus{{
-		BotOption: contracts.BotOption{Value: value, Label: r.text("discord.bot.status." + value)},
-		Tone:      toneOf(value),
-	}}
+	statuses := make([]contracts.BotStatus, 0, len(presenceStatuses))
+	for _, status := range presenceStatuses {
+		statuses = append(statuses, contracts.BotStatus{
+			BotOption: contracts.BotOption{Value: status, Label: r.text("discord.bot.status." + status)},
+			Tone:      toneOf(status),
+		})
+	}
+	return statuses
 }
 
 func toneOf(status string) contracts.UITone {
@@ -256,10 +294,9 @@ func toneOf(status string) contracts.UITone {
 }
 
 func (r *standingRead) activities() []contracts.BotOption {
-	frame := presenceFor(r.voice, &r.g.presenceSeen, r.g.log)
-	options := make([]contracts.BotOption, 0, len(frame.Activities))
-	for _, activity := range frame.Activities {
-		options = append(options, contracts.BotOption{Value: activity.Name, Label: r.text("discord.bot.activity." + r.voice.Presence.Activity)})
+	options := make([]contracts.BotOption, 0, len(deskActivities))
+	for _, activity := range deskActivities {
+		options = append(options, contracts.BotOption{Value: activity, Label: r.text("discord.bot.activity." + activity)})
 	}
 	return options
 }
@@ -289,19 +326,10 @@ func (r *standingRead) eventText(event linkEvent) string {
 	return ""
 }
 
-func (r *standingRead) guild(ctx context.Context) {
-	guilds, err := r.bot.client.Guilds().List(ctx)
-	if err != nil {
-		r.fail("guilds", err)
-		return
-	}
-	if len(guilds) != 1 {
-		return
-	}
-	r.out.Server = guilds[0].Name
-	r.nickname(ctx, guilds[0].ID)
-	r.permissions(ctx, guilds[0].ID)
-	r.places(ctx)
+func (r *standingRead) server(ctx context.Context, guild dctl.Guild) {
+	r.out.Server = guild.Name
+	r.nickname(ctx, guild.ID)
+	r.permissions(ctx, guild.ID)
 }
 
 func (r *standingRead) nickname(ctx context.Context, guildID string) {
@@ -330,7 +358,7 @@ func (r *standingRead) permissions(ctx context.Context, guildID string) {
 	}
 }
 
-func (r *standingRead) permission(name string, perm dctl.Perm, bit dctl.Perm) contracts.BotPermission {
+func (r *standingRead) permission(name string, perm, bit dctl.Perm) contracts.BotPermission {
 	granted := perm.Has(dctl.PermAdministrator) || perm.Has(bit)
 	return contracts.BotPermission{
 		Name:        r.text("discord.bot.permission." + name),
@@ -340,9 +368,10 @@ func (r *standingRead) permission(name string, perm dctl.Perm, bit dctl.Perm) co
 }
 
 func (r *standingRead) places(ctx context.Context) {
-	places := []contracts.BotPlace{r.place(r.text(keyPlaceDirect), r.voice.Reply != contracts.ReplyNever)}
+	direct := r.place(r.text(keyPlaceDirect), keyTriggerDirect, r.voice.Reply != contracts.ReplyNever && !r.voice.Ignores.Private)
+	places := []contracts.BotPlace{direct}
 	for _, channelID := range r.voice.Channels {
-		places = append(places, r.place(r.channelName(ctx, channelID), r.voice.Reply == contracts.ReplyInChannels))
+		places = append(places, r.place(r.channelName(ctx, channelID), r.triggerKey(), r.voice.Reply == contracts.ReplyInChannels))
 	}
 	r.out.Places = places
 }
@@ -356,11 +385,11 @@ func (r *standingRead) channelName(ctx context.Context, channelID string) string
 	return "#" + channel.Name
 }
 
-func (r *standingRead) place(name string, answers bool) contracts.BotPlace {
+func (r *standingRead) place(name, triggerKey string, answers bool) contracts.BotPlace {
 	return contracts.BotPlace{
 		Name:    name,
-		Trigger: r.text(r.triggerKey()),
-		Who:     r.text(r.whoKey()),
+		Trigger: r.text(triggerKey),
+		Who:     r.who(),
 		Reply:   r.text(r.replyKey()),
 		Answers: answers && !r.voice.Paused,
 	}
@@ -386,10 +415,10 @@ func (r *standingRead) replyKey() string {
 	return "discord.bot.reply.answer"
 }
 
-func (r *standingRead) whoKey() string {
+func (r *standingRead) who() string {
 	access := r.g.deskAccess()
-	if access == nil || access.allowAll || access.users.wildcard() || access.users.empty() && access.roles.empty() {
-		return keyWhoEveryone
+	if access != nil && access.openToEveryone() {
+		return ""
 	}
-	return keyWhoListed
+	return r.text(keyWhoListed)
 }

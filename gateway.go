@@ -284,6 +284,7 @@ func (g *Gateway) resolveAgent(ctx context.Context, voice contracts.AgentVoice) 
 		return nil
 	}
 	g.voices.register(voice.Agent, bot, appID)
+	g.voices.registerGlobal(voice.Agent, g.agents.globalBotFor(voice.Token.Secret()))
 	return &resolvedAgent{voice: voice, bot: bot, appID: appID}
 }
 
@@ -298,6 +299,10 @@ func (a agentConnector) botFor(token string) *dctl.Client {
 		return a.newBot(token)
 	}
 	return dctl.New(token, "")
+}
+
+func (a agentConnector) globalBotFor(token string) *dctl.Client {
+	return dctl.New(token, "", dctl.WithGlobalCommands())
 }
 
 func (a agentConnector) socketURL() string {

@@ -1693,9 +1693,9 @@
     "other": "Jamais de sa propre initiative"
   },
   {
-    "id": "discord.bot.who.everyone",
-    "description": "Bot desk label everyone",
-    "other": "Tout le monde"
+    "id": "discord.bot.trigger.direct",
+    "description": "Bot desk label direct trigger",
+    "other": "Chaque message"
   },
   {
     "id": "discord.bot.who.listed",
