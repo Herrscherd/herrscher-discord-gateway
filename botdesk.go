@@ -99,7 +99,7 @@ func (g *Gateway) voiceOf(agent string) (contracts.AgentVoice, bool) {
 	if g.slash == nil || g.slash.ctrl == nil {
 		return contracts.AgentVoice{}, false
 	}
-	for _, voice := range directoryVoices(g.slash.ctrl) {
+	for _, voice := range contracts.DirectoryVoices(g.slash.ctrl, gatewayKind) {
 		if voice.Agent == agent {
 			return voice, true
 		}

@@ -124,7 +124,7 @@ func (g *Gateway) BindSessionControl(ctrl contracts.SessionControl) {
 	g.surface.bound = true
 	g.surface.mu.Unlock()
 
-	voices := directoryVoices(ctrl)
+	voices := contracts.DirectoryVoices(ctrl, gatewayKind)
 	g.slash.ctrl = ctrl
 	g.slash.attach = func(ctx context.Context) { g.attachAgents(ctx, voices) }
 	contentHouse := houseNeedsContent(voices, tokenGiven)

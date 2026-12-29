@@ -746,7 +746,7 @@ func TestOperatorLanguageComesFromHerrscherLang(t *testing.T) {
 	}
 	for _, tc := range tests {
 		var logs bytes.Buffer
-		t.Setenv(operatorLanguageEnv, tc.value)
+		t.Setenv(i18n.OperatorLanguageEnv, tc.value)
 		msgs, err := messagesFromEnv(slog.New(slog.NewTextHandler(&logs, nil)))
 		if err != nil {
 			t.Fatal(err)
@@ -758,7 +758,7 @@ func TestOperatorLanguageComesFromHerrscherLang(t *testing.T) {
 		if tc.warned {
 			wantWarnings = 1
 		}
-		if got := strings.Count(logs.String(), operatorLanguageEnv); got != wantWarnings {
+		if got := strings.Count(logs.String(), i18n.OperatorLanguageEnv); got != wantWarnings {
 			t.Errorf("HERRSCHER_LANG=%q: %d warnings, want %d in %q", tc.value, got, wantWarnings, logs.String())
 		}
 	}

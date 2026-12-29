@@ -74,8 +74,6 @@ func init() {
 
 func shipSkills(context.Context, contracts.PluginConfig) (fs.FS, error) { return embeddedSkills() }
 
-const operatorLanguageEnv = "HERRSCHER_LANG"
-
 func gatewayMessages(cfg contracts.PluginConfig, log *slog.Logger) (messages, error) {
 	msgs, err := messagesFromEnv(log)
 	if err != nil {
@@ -85,23 +83,11 @@ func gatewayMessages(cfg contracts.PluginConfig, log *slog.Logger) (messages, er
 }
 
 func messagesFromEnv(log *slog.Logger) (messages, error) {
-	return operatorMessages(os.Getenv(operatorLanguageEnv), log)
+	return operatorMessages(os.Getenv(i18n.OperatorLanguageEnv), log)
 }
 
 func operatorMessages(raw string, log *slog.Logger) (messages, error) {
-	return newMessages(operatorLanguage(raw, log), log)
-}
-
-func operatorLanguage(raw string, log *slog.Logger) i18n.Language {
-	if raw == "" {
-		return i18n.English
-	}
-	lang, err := i18n.ParseLanguage(raw)
-	if err != nil {
-		log.Warn("HERRSCHER_LANG is not a supported language, the gateway's texts stay in English", "value", raw, "err", err)
-		return i18n.English
-	}
-	return lang
+	return newMessages(i18n.OperatorLanguage(raw, log), log)
 }
 
 // NewGatewaySet builds the Discord channel from config: it wires the outbound
