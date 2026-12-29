@@ -89,7 +89,7 @@ func TestSinkRunsEventsInSubmissionOrder(t *testing.T) {
 		synctest.Wait()
 		wg.Go(func() { s.fail(context.Background(), "boom") })
 		synctest.Wait()
-		wg.Go(func() { s.handle(contracts.Event{T: "reply", Text: "ok", Done: true}) })
+		wg.Go(func() { s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "ok"}}) })
 		synctest.Wait()
 
 		if got := len(g.entered); got != 1 {

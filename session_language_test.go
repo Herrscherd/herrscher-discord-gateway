@@ -120,7 +120,7 @@ func TestSinkProgressSpeaksTheSessionLanguage(t *testing.T) {
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
 	}
 
-	set.at("chanA").handle(contracts.Event{T: "reply", Text: "", Done: true})
+	set.at("chanA").handle(contracts.Event{Body: contracts.ReplyEvent{Text: ""}})
 
 	french := testMessages().in(i18n.French)
 	want := withEmoji(french.head(headDone), french.say("discord.progress.done", nil))
@@ -151,12 +151,12 @@ func TestSessionLanguageIsResolvedOncePerTurn(t *testing.T) {
 	}
 	sink := set.at("chanA")
 
-	sink.handle(contracts.Event{T: "human"})
+	sink.handle(contracts.Event{Body: contracts.HumanEvent{}})
 	for range 20 {
-		sink.handle(contracts.Event{T: "status", Text: "Read"})
-		sink.handle(contracts.Event{T: "chunk", Text: "x"})
+		sink.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read"}})
+		sink.handle(contracts.Event{Body: contracts.ChunkEvent{Text: "x"}})
 	}
-	sink.handle(contracts.Event{T: "reply", Text: "", Done: true})
+	sink.handle(contracts.Event{Body: contracts.ReplyEvent{Text: ""}})
 
 	if ctrl.calls != 1 {
 		t.Fatalf("Sessions() called %d times during one turn of 40 progress events, want exactly 1", ctrl.calls)
@@ -174,11 +174,11 @@ func TestSessionLanguageChangedBetweenTurnsProgressFollows(t *testing.T) {
 	}
 	sink := set.at("chanA")
 
-	sink.handle(contracts.Event{T: "human"})
-	sink.handle(contracts.Event{T: "reply", Text: "", Done: true})
+	sink.handle(contracts.Event{Body: contracts.HumanEvent{}})
+	sink.handle(contracts.Event{Body: contracts.ReplyEvent{Text: ""}})
 	sessionLanguageOf(ctrl, "chanA", i18n.English)
-	sink.handle(contracts.Event{T: "human"})
-	sink.handle(contracts.Event{T: "reply", Text: "", Done: true})
+	sink.handle(contracts.Event{Body: contracts.HumanEvent{}})
+	sink.handle(contracts.Event{Body: contracts.ReplyEvent{Text: ""}})
 
 	french := testMessages().in(i18n.French)
 	english := testMessages().in(i18n.English)
@@ -200,11 +200,11 @@ func TestSessionLanguageRefreshedWhenANewHumanArrivesBeforeTheEnd(t *testing.T) 
 	}
 	sink := set.at("chanA")
 
-	sink.handle(contracts.Event{T: "human"})
-	sink.handle(contracts.Event{T: "chunk", Text: "x"})
+	sink.handle(contracts.Event{Body: contracts.HumanEvent{}})
+	sink.handle(contracts.Event{Body: contracts.ChunkEvent{Text: "x"}})
 	sessionLanguageOf(ctrl, "chanA", i18n.English)
-	sink.handle(contracts.Event{T: "human"})
-	sink.handle(contracts.Event{T: "reply", Text: "", Done: true})
+	sink.handle(contracts.Event{Body: contracts.HumanEvent{}})
+	sink.handle(contracts.Event{Body: contracts.ReplyEvent{Text: ""}})
 
 	english := testMessages().in(i18n.English)
 	want := withEmoji(english.head(headDone), english.say("discord.progress.done", nil))
@@ -225,11 +225,11 @@ func TestSessionLanguageCountStaysOnePerTurnAcrossTurns(t *testing.T) {
 	sink := set.at("chanA")
 
 	for range 3 {
-		sink.handle(contracts.Event{T: "human"})
+		sink.handle(contracts.Event{Body: contracts.HumanEvent{}})
 		for range 10 {
-			sink.handle(contracts.Event{T: "status", Text: "Read"})
+			sink.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read"}})
 		}
-		sink.handle(contracts.Event{T: "reply", Text: "", Done: true})
+		sink.handle(contracts.Event{Body: contracts.ReplyEvent{Text: ""}})
 	}
 
 	if ctrl.calls != 3 {

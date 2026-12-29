@@ -309,8 +309,8 @@ func TestGatewayEmitToForwardsToTheConversationSink(t *testing.T) {
 	g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
 	g.sinks = newSinks(testWiring(f), staticLevels(levelFull))
 	conv := contracts.Conversation{ID: "c1"}
-	g.EmitTo(conv, contracts.Event{T: "human"})
-	g.EmitTo(conv, contracts.Event{T: "reply", Text: "ok", Done: true})
+	g.EmitTo(conv, contracts.Event{Body: contracts.HumanEvent{}})
+	g.EmitTo(conv, contracts.Event{Body: contracts.ReplyEvent{Text: "ok"}})
 	if got := f.postsTo("c1"); len(got) != 1 || got[0] != "ok" {
 		t.Fatalf("posts = %v, want [ok]", got)
 	}
@@ -351,12 +351,12 @@ func newProjectPickThroughEmitTo(t *testing.T, midTurn bool) *projectPickThrough
 	session := ctrl.created[0].Name
 	registerIncarnation(ctrl, session, "c1", "inc-c1")
 	if midTurn {
-		g.EmitTo(conv, contracts.Event{T: "human", Who: "leo", Text: "fix the login bug", Agent: "claude", TurnID: "turn-1", SessionIncarnation: "inc-c1"})
+		g.EmitTo(conv, contracts.Event{Agent: "claude", TurnID: "turn-1", SessionIncarnation: "inc-c1", Body: contracts.HumanEvent{Who: "leo", Text: "fix the login bug"}})
 	}
 	notice := contracts.Notice{Code: contracts.CodeSessionProjectSet, Args: []contracts.Arg{contracts.Text("Name", session), contracts.Text("Project", "herrscher")}}
 	pick := &projectPickThroughEmitTo{r: r, ctrl: ctrl, c: c, f: f, g: g, session: session, notice: notice, conv: conv}
 	pick.sent = len(c.sent)
-	g.EmitTo(conv, contracts.Event{T: "project", Project: "herrscher", SessionIncarnation: "inc-c1", TurnID: "turn-1", Agent: "claude", Notice: &notice})
+	g.EmitTo(conv, contracts.Event{SessionIncarnation: "inc-c1", TurnID: "turn-1", Agent: "claude", Body: contracts.ProjectEvent{Project: "herrscher", Notice: &notice}})
 	return pick
 }
 

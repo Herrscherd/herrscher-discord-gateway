@@ -432,7 +432,7 @@ func TestSessionDMLimitsResetWithTheNextTurn(t *testing.T) {
 			t.Fatalf("dmUser to %s: %v", user, err)
 		}
 	}
-	g.sinks.turns.startTurn("s1", "alice", "text m1")
+	g.sinks.turns.startTurn("s1", "")
 
 	for _, user := range []string{"u2", "u5"} {
 		if _, err := g.dmUser(ctx, dmInput(user, "encore")); err != nil {

@@ -18,7 +18,7 @@ func TestTidyDeletesThePingOnceAnswered(t *testing.T) {
 	f := &fakeRender{}
 	s := tidySink(f, "c1")
 	s.ack(context.Background(), "c1", "m1", "42")
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "voilà"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "voilà"}})
 
 	if len(f.deleted) != 1 || f.deleted[0] != (msgRef{ch: "c1", id: "m1"}) {
 		t.Fatalf("deleted = %+v, want the ping m1 in c1", f.deleted)
@@ -37,7 +37,7 @@ func TestTidyOffKeepsThePing(t *testing.T) {
 	wiring.owner = "42"
 	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
 	s.ack(context.Background(), "c1", "m1", "42")
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "voilà"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "voilà"}})
 
 	if len(f.deleted) != 0 {
 		t.Fatalf("deleted = %+v, want nothing deleted with tidy off", f.deleted)
@@ -51,7 +51,7 @@ func TestTidyKeepsThePingOnAbandonedTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := tidySink(f, "c1")
 	s.ack(context.Background(), "c1", "m1", "42")
-	s.handle(contracts.Event{T: "abandoned"})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
 
 	if len(f.deleted) != 0 {
 		t.Fatalf("deleted = %+v, want the ping kept when the turn produced nothing", f.deleted)
@@ -65,7 +65,7 @@ func TestTidyNeverDeletesAPingOutsideItsOwnConversation(t *testing.T) {
 	f := &fakeRender{}
 	s := tidySink(f, "thread1")
 	s.ack(context.Background(), "c1", "m1", "42")
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "voilà"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "voilà"}})
 
 	if len(f.deleted) != 0 {
 		t.Fatalf("deleted = %+v, want the ping left alone, the thread hangs off it", f.deleted)
@@ -79,7 +79,7 @@ func TestTidyFallsBackToClearingTheAckWhenDeleteFails(t *testing.T) {
 	f := &fakeRender{deleteErr: errors.New("missing permissions")}
 	s := tidySink(f, "c1")
 	s.ack(context.Background(), "c1", "m1", "42")
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "voilà"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "voilà"}})
 
 	if len(f.unreacted) != 1 {
 		t.Fatalf("unreacted = %v, want the ⏳ cleared after the delete was refused", f.unreacted)
@@ -93,7 +93,7 @@ func TestTidyKeepsAPingThatArrivedMidTurn(t *testing.T) {
 	opening := armTurn(s, msgRef{ch: "c1", id: "m1", author: "42"})
 	s.handle(opening)
 	next := armTurn(s, msgRef{ch: "c1", id: "m2", author: "42"})
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "voilà"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "voilà"}})
 
 	if len(f.deleted) != 1 || f.deleted[0].id != "m1" {
 		t.Fatalf("deleted = %+v, want only the ping this turn answered", f.deleted)
@@ -108,7 +108,7 @@ func TestTidyNeverDeletesABystandersMessage(t *testing.T) {
 	f := &fakeRender{}
 	s := tidySink(f, "c1")
 	s.ack(context.Background(), "c1", "m1", "99")
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "voilà"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "voilà"}})
 
 	if len(f.deleted) != 0 {
 		t.Fatalf("deleted = %+v, want a message written by somebody else left alone", f.deleted)

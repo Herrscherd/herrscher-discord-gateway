@@ -102,20 +102,20 @@ func newTestSink(f *fakeRender) *sink {
 }
 
 func armTurn(s *sink, ref msgRef) contracts.Event {
-	s.turns.queueTrigger("s1", pendingTrigger{ref: ref, who: "alice", text: "hi"})
-	return contracts.Event{T: "human", Who: "alice", Text: "hi", SessionIncarnation: "inc1"}
+	s.turns.queueTrigger("s1", ref)
+	return contracts.Event{SessionIncarnation: "inc1", Body: contracts.HumanEvent{Who: "alice", Text: "hi", MessageID: ref.id}}
 }
 
 func TestSinkLevelIsResolvedPerTurn(t *testing.T) {
 	level := levelSilent
 	s := newSink(testWiring(&fakeRender{channel: "c1"}), newTurnBook(), "c1", func() verbosity { return level })
 
-	s.handle(contracts.Event{T: "human"})
+	s.handle(contracts.Event{Body: contracts.HumanEvent{}})
 	if s.pv != nil {
 		t.Fatal("a silent conversation opened a live progress view")
 	}
 	level = levelFull
-	s.handle(contracts.Event{T: "human"})
+	s.handle(contracts.Event{Body: contracts.HumanEvent{}})
 	if s.pv == nil {
 		t.Fatal("the retuned level did not reach the next turn")
 	}
@@ -127,9 +127,9 @@ func TestSilentLevelPostsOnlyTheAnswer(t *testing.T) {
 	s.rooms.nameOf = testSessionNames
 
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
-	s.handle(contracts.Event{T: "status", Text: "Bash go test ./..."})
-	s.handle(contracts.Event{T: "chunk", Text: "je regarde"})
-	s.handle(contracts.Event{T: "reply", Text: "c'est corrigé", Done: true, Cost: 0.4})
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Bash go test ./..."}})
+	s.handle(contracts.Event{Body: contracts.ChunkEvent{Text: "je regarde"}})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Spend: contracts.Spend{Cost: 0.4}, Text: "c'est corrigé"}})
 
 	if len(f.upserts) != 0 {
 		t.Fatalf("upserts = %v, want no progress message at all", f.upserts)
@@ -147,8 +147,8 @@ func TestSilentLevelClearsTheAckOnAbandon(t *testing.T) {
 	s := newSink(testWiring(f), newTurnBook(), "c1", staticLevel(levelSilent))
 	s.rooms.nameOf = testSessionNames
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
-	s.handle(contracts.Event{T: "status", Text: "Read x"})
-	s.handle(contracts.Event{T: "abandoned"})
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read x"}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
 
 	if len(f.unreacted) != 1 || f.unreacted[0] != englishHead(headAck) {
 		t.Fatalf("unreacted = %v, want the ack cleared", f.unreacted)
@@ -163,8 +163,8 @@ func TestReplyPingsTheOwner(t *testing.T) {
 	wiring := testWiring(f)
 	wiring.owner = "42"
 	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
-	s.handle(contracts.Event{T: "human"})
-	s.handle(contracts.Event{T: "reply", Text: "c'est corrigé", Done: true})
+	s.handle(contracts.Event{Body: contracts.HumanEvent{}})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "c'est corrigé"}})
 
 	if len(f.posts) != 1 || f.posts[0] != "<@42> c'est corrigé" {
 		t.Fatalf("posts = %v, want the answer prefixed with the owner mention", f.posts)
@@ -176,7 +176,7 @@ func TestReplyPingKeepsChunksWithinTheLimit(t *testing.T) {
 	wiring := testWiring(f)
 	wiring.owner = "42"
 	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
-	s.handle(contracts.Event{T: "reply", Text: strings.Repeat("x", gatewayMaxLen), Done: true})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: strings.Repeat("x", gatewayMaxLen)}})
 
 	for i, p := range f.posts {
 		if n := utf8.RuneCountInString(p); n > gatewayMaxLen {
@@ -193,8 +193,8 @@ func TestEmptyReplyStillAnswers(t *testing.T) {
 	wiring := testWiring(f)
 	wiring.owner = "42"
 	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
-	s.handle(contracts.Event{T: "human"})
-	s.handle(contracts.Event{T: "reply", Done: true})
+	s.handle(contracts.Event{Body: contracts.HumanEvent{}})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{}})
 
 	if len(f.posts) != 1 || !strings.Contains(f.posts[0], "done") {
 		t.Fatalf("posts = %v, want one completion line", f.posts)
@@ -205,9 +205,9 @@ func TestSinksRenderPerConversationIndependently(t *testing.T) {
 	f := &fakeRender{}
 	set := newSinks(testWiring(f), staticLevels(levelFull))
 
-	set.at("chanA").handle(contracts.Event{T: "human"})
-	set.at("chanB").handle(contracts.Event{T: "human"})
-	set.at("chanA").handle(contracts.Event{T: "reply", Text: "answer A", Done: true})
+	set.at("chanA").handle(contracts.Event{Body: contracts.HumanEvent{}})
+	set.at("chanB").handle(contracts.Event{Body: contracts.HumanEvent{}})
+	set.at("chanA").handle(contracts.Event{Body: contracts.ReplyEvent{Text: "answer A"}})
 
 	if got := f.postsTo("chanB"); len(got) != 0 {
 		t.Fatalf("conversation B received %v; A's reply leaked across channels", got)
@@ -225,8 +225,8 @@ func TestGatewayEmitToRoutesByConversation(t *testing.T) {
 	f := &fakeRender{}
 	g := &Gateway{sinks: newSinks(testWiring(f), staticLevels(levelFull))}
 
-	g.EmitTo(contracts.Conversation{ID: "chanA"}, contracts.Event{T: "reply", Text: "hello A", Done: true})
-	g.Emit(contracts.Event{T: "reply", Text: "orphan", Done: true})
+	g.EmitTo(contracts.Conversation{ID: "chanA"}, contracts.Event{Body: contracts.ReplyEvent{Text: "hello A"}})
+	g.Emit(contracts.Event{Body: contracts.ReplyEvent{Text: "orphan"}})
 
 	if got := f.postsTo("chanA"); len(got) != 1 || got[0] != "hello A" {
 		t.Fatalf("chanA posts = %v, want [hello A]", got)
@@ -244,8 +244,8 @@ func TestSinkAcksHumanAndSummarizesReply(t *testing.T) {
 	if len(f.reacted) != 1 || f.reacted[0] != englishHead(headAck) {
 		t.Fatalf("reacted = %v, want one %q", f.reacted, englishHead(headAck))
 	}
-	s.handle(contracts.Event{T: "status", Text: "Read envfile.go"})
-	s.handle(contracts.Event{T: "reply", Text: "done", Done: true, Cost: 0.02})
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read envfile.go"}})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Spend: contracts.Spend{Cost: 0.02}, Text: "done"}})
 
 	if len(f.posts) != 1 || f.posts[0] != "done" {
 		t.Fatalf("posts = %v, want [done]", f.posts)
@@ -263,9 +263,9 @@ func TestSinkAbandonedClearsAck(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
-	s.handle(contracts.Event{T: "status", Text: "Read x"})
-	s.handle(contracts.Event{T: "status", Text: "Edit y"})
-	s.handle(contracts.Event{T: "abandoned"})
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read x"}})
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Edit y"}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
 
 	if len(f.unreacted) != 1 || f.unreacted[0] != englishHead(headAck) {
 		t.Fatalf("unreacted = %v, want one %q on abandon", f.unreacted, englishHead(headAck))
@@ -285,9 +285,9 @@ func TestSinkAbandonedClearsAck(t *testing.T) {
 func TestSinkChunksLongReply(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
-	s.handle(contracts.Event{T: "human"})
+	s.handle(contracts.Event{Body: contracts.HumanEvent{}})
 	long := strings.Repeat("x", gatewayMaxLen+50)
-	s.handle(contracts.Event{T: "reply", Text: long, Done: true})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: long}})
 	if len(f.posts) != 2 {
 		t.Fatalf("posts = %d chunks, want 2", len(f.posts))
 	}
@@ -297,8 +297,8 @@ func TestSinkResetDiscardsAndContinues(t *testing.T) {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
-	s.handle(contracts.Event{T: "status", Text: "Read x"})
-	s.handle(contracts.Event{T: "reset"})
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read x"}})
+	s.handle(contracts.Event{Body: contracts.ResetEvent{}})
 
 	afterReset := f.upserts[len(f.upserts)-1]
 	if strings.HasPrefix(afterReset, "✅") || strings.HasPrefix(afterReset, "⚠️") {
@@ -308,8 +308,8 @@ func TestSinkResetDiscardsAndContinues(t *testing.T) {
 		t.Fatalf("unreacted = %v, want ACK kept during retry", f.unreacted)
 	}
 
-	s.handle(contracts.Event{T: "status", Text: "Edit y"})
-	s.handle(contracts.Event{T: "reply", Text: "done", Done: true, Cost: 0.01})
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Edit y"}})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Spend: contracts.Spend{Cost: 0.01}, Text: "done"}})
 
 	last := f.upserts[len(f.upserts)-1]
 	if !strings.HasPrefix(last, "✅") {

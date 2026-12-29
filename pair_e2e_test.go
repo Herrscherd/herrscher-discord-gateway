@@ -122,7 +122,7 @@ func TestPairBTurnDoesNotResetAQuietFlag(t *testing.T) {
 	}
 	p.r.onMessage(ctx, pairMsg("m2", "u-b", "question B"))
 	s := p.r.sinks.at("c1")
-	s.handle(contracts.Event{T: "human"})
+	s.handle(contracts.Event{Body: contracts.HumanEvent{}})
 	s.handle(sessionReply("incB", "réponse de B"))
 	s.handle(sessionReply("incA", "réponse de A"))
 
@@ -142,7 +142,7 @@ func TestPairAbandonedQuietTurnWithItsIncarnationReleasesTheFlag(t *testing.T) {
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")
-	s.handle(contracts.Event{T: "abandoned", SessionIncarnation: "incA"})
+	s.handle(contracts.Event{SessionIncarnation: "incA", Body: contracts.AbandonedEvent{}})
 	p.r.onMessage(ctx, pairMsg("m2", "owner1", "tâche suivante, non liée"))
 	s.handle(sessionReply("incA", "réponse à la tâche suivante"))
 
@@ -162,7 +162,7 @@ func TestPairAbandonedQuietTurnWithoutIncarnationReleasesTheOnlySessionsFlag(t *
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")
-	s.handle(contracts.Event{T: "abandoned"})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
 	p.r.onMessage(ctx, pairMsg("m2", "owner1", "tâche suivante"))
 	s.handle(sessionReply("incA", "réponse à la tâche suivante"))
 
@@ -182,7 +182,7 @@ func TestPairUnattributedReplyInOneSessionChannelEndsTheQuietTurn(t *testing.T) 
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "réponse sans incarnation"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "réponse sans incarnation"}})
 	if len(p.f.posts) != 0 {
 		t.Fatalf("posts = %v, want the unattributed reply of the sole session kept quiet", p.f.posts)
 	}
@@ -206,7 +206,7 @@ func TestPairUnattributedReplyInTwoSessionChannelIsPostedAndKeepsTheFlag(t *test
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "réponse sans incarnation"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "réponse sans incarnation"}})
 	if len(p.f.posts) != 1 || !strings.Contains(p.f.posts[0], "réponse sans incarnation") {
 		t.Fatalf("posts = %v, want the unattributed reply posted when two sessions share the channel", p.f.posts)
 	}
@@ -218,5 +218,5 @@ func TestPairUnattributedReplyInTwoSessionChannelIsPostedAndKeepsTheFlag(t *test
 }
 
 func openSessionATurn(p pairRig) {
-	p.r.sinks.at("c1").handle(contracts.Event{T: "human", SessionIncarnation: "incA"})
+	p.r.sinks.at("c1").handle(contracts.Event{SessionIncarnation: "incA", Body: contracts.HumanEvent{}})
 }

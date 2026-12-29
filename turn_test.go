@@ -53,26 +53,30 @@ func quietSink(r renderClient) *sink {
 }
 
 func sessionReply(incarnation, text string) contracts.Event {
-	return contracts.Event{T: "reply", Done: true, Text: text, SessionIncarnation: incarnation}
+	return contracts.Event{SessionIncarnation: incarnation, Body: contracts.ReplyEvent{Text: text}}
 }
 
-func pendingOf(id string) pendingTrigger {
-	return pendingTrigger{ref: msgRef{ch: "c1", id: id, author: "u1"}, who: "alice", text: "text " + id}
+func replyWithOutcome(incarnation, text string, outcome contracts.TurnOutcome) contracts.Event {
+	return contracts.Event{SessionIncarnation: incarnation, Body: contracts.ReplyEvent{Text: text, Outcome: outcome}}
+}
+
+func pendingOf(id string) msgRef {
+	return msgRef{ch: "c1", id: id, author: "u1"}
 }
 
 func humanOf(id string) contracts.Event {
-	return contracts.Event{T: "human", Who: "alice", Text: "text " + id, SessionIncarnation: "inc1"}
+	return contracts.Event{SessionIncarnation: "inc1", Body: contracts.HumanEvent{Who: "alice", Text: "text " + id, MessageID: id}}
 }
 
-func startTurnOn(s *sink, trigger pendingTrigger) {
+func startTurnOn(s *sink, trigger msgRef) {
 	s.turns.queueTrigger("s1", trigger)
-	s.handle(contracts.Event{T: "human", Who: trigger.who, Text: trigger.text, SessionIncarnation: "inc1"})
+	s.handle(contracts.Event{SessionIncarnation: "inc1", Body: contracts.HumanEvent{Who: "alice", Text: "text " + trigger.id, MessageID: trigger.id}})
 }
 
 func TestQuietTurnPostsNoReply(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
-	s.turns.startTurn("s1", "alice", "text")
+	s.turns.startTurn("s1", "")
 	s.turns.silence("s1")
 	s.handle(sessionReply("inc1", "réponse secrète"))
 
@@ -171,7 +175,7 @@ func TestWithdrawnTriggerIsNotQueued(t *testing.T) {
 func TestQuietFlagEndsWithItsTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
-	s.turns.startTurn("s1", "alice", "text")
+	s.turns.startTurn("s1", "")
 	s.turns.silence("s1")
 	s.handle(sessionReply("inc1", "silencieux"))
 	s.handle(sessionReply("inc1", "audible"))
@@ -184,10 +188,10 @@ func TestQuietFlagEndsWithItsTurn(t *testing.T) {
 func TestHumanEventOfAnotherSessionKeepsTheQuietFlag(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
-	s.turns.startTurn("s1", "alice", "text")
+	s.turns.startTurn("s1", "")
 	s.turns.silence("s1")
 	s.turns.queueTrigger("s2", pendingOf("m2"))
-	s.handle(contracts.Event{T: "human", SessionIncarnation: "inc2"})
+	s.handle(contracts.Event{SessionIncarnation: "inc2", Body: contracts.HumanEvent{}})
 	s.handle(sessionReply("inc2", "autre"))
 	s.handle(sessionReply("inc1", "secret"))
 
@@ -217,10 +221,10 @@ func TestReplyWithoutIncarnationClosesTheOnlySessionsTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.rooms.boundTo = func(string) []string { return []string{"s1"} }
-	s.turns.startTurn("s1", "alice", "text")
+	s.turns.startTurn("s1", "")
 	s.turns.silence("s1")
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "secret"})
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "audible"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "secret"}})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "audible"}})
 
 	if len(f.posts) != 1 || f.posts[0] != "audible" {
 		t.Fatalf("posts = %v, want the quiet turn closed by the only bound session", f.posts)
@@ -231,9 +235,9 @@ func TestReplyWithoutIncarnationWithTwoSessionsClosesNoTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.rooms.boundTo = func(string) []string { return []string{"s1", "s2"} }
-	s.turns.startTurn("s1", "alice", "text")
+	s.turns.startTurn("s1", "")
 	s.turns.silence("s1")
-	s.handle(contracts.Event{T: "reply", Done: true, Text: "ambigu"})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "ambigu"}})
 
 	if len(f.posts) != 1 || f.posts[0] != "ambigu" {
 		t.Fatalf("posts = %v, want the ambiguous reply posted", f.posts)
@@ -247,9 +251,9 @@ func TestAbandonedWithoutIncarnationClosesTheOnlySessionsTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.rooms.boundTo = func(string) []string { return []string{"s1"} }
-	s.turns.startTurn("s1", "alice", "text")
+	s.turns.startTurn("s1", "")
 	s.turns.silence("s1")
-	s.handle(contracts.Event{T: "abandoned"})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
 
 	if _, quiet := s.turns.closeTurn("s1"); quiet {
 		t.Fatal("the quiet turn survived an abandoned turn of the only bound session")
@@ -260,9 +264,9 @@ func TestAbandonedWithoutIncarnationWithTwoSessionsClosesNoTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.rooms.boundTo = func(string) []string { return []string{"s1", "s2"} }
-	s.turns.startTurn("s1", "alice", "text")
+	s.turns.startTurn("s1", "")
 	s.turns.silence("s1")
-	s.handle(contracts.Event{T: "abandoned"})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
 
 	if _, quiet := s.turns.closeTurn("s1"); !quiet {
 		t.Fatal("an abandoned turn with two bound sessions closed the quiet turn of s1")
@@ -273,7 +277,7 @@ func TestTurnQuietVerbSilencesTheSessionsTurn(t *testing.T) {
 	f := &fakeRender{}
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
 	withSessions(g, f, contracts.SessionInfo{Name: "s1", ChannelID: "c1"})
-	g.sinks.turns.startTurn("s1", "alice", "text")
+	g.sinks.turns.startTurn("s1", "")
 
 	if _, err := g.silenceTurn(withPrincipal("session:s1"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
@@ -313,7 +317,7 @@ func TestQuietTurnThroughTheRouterIsSilencedForItsSessionOnly(t *testing.T) {
 	r.sinks.rooms.nameOf = g.sessionNameOf
 
 	r.onMessage(context.Background(), ownerPing("fais vite"))
-	r.sinks.at("c1").handle(contracts.Event{T: "human", SessionIncarnation: "inc1"})
+	r.sinks.at("c1").handle(contracts.Event{SessionIncarnation: "inc1", Body: contracts.HumanEvent{}})
 	if _, err := g.silenceTurn(withPrincipal("session:ch-c1"), contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
@@ -330,7 +334,7 @@ func TestQuietTurnDeletesItsProgressCardWithoutSummary(t *testing.T) {
 	s.rooms.nameOf = testSessionNames
 	s.handle(humanOf("m1"))
 	s.turns.silence("s1")
-	s.handle(contracts.Event{T: "status", Text: "Read main.go"})
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read main.go"}})
 	s.handle(sessionReply("inc1", "secret"))
 
 	if len(f.posts) != 0 {
@@ -350,10 +354,8 @@ func TestQuietTurnFailureKeepsItsProgressCard(t *testing.T) {
 	s.rooms.nameOf = testSessionNames
 	s.handle(humanOf("m1"))
 	s.turns.silence("s1")
-	s.handle(contracts.Event{T: "status", Text: "Read main.go"})
-	event := sessionReply("inc1", "boom")
-	event.Outcome = contracts.TurnFailed
-	s.handle(event)
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read main.go"}})
+	s.handle(replyWithOutcome("inc1", "boom", contracts.TurnFailed))
 
 	if len(f.deleted) != 0 {
 		t.Fatalf("deleted = %v, want the progress card of a failed turn kept", f.deleted)
@@ -367,11 +369,9 @@ func TestQuietTurnStillShowsErrors(t *testing.T) {
 	for _, outcome := range []contracts.TurnOutcome{contracts.TurnFailed, contracts.TurnInterrupted} {
 		f := &fakeRender{}
 		s := quietSink(f)
-		s.turns.startTurn("s1", "alice", "text")
+		s.turns.startTurn("s1", "")
 		s.turns.silence("s1")
-		event := sessionReply("inc1", "boom")
-		event.Outcome = outcome
-		s.handle(event)
+		s.handle(replyWithOutcome("inc1", "boom", outcome))
 
 		if len(f.posts) == 0 {
 			t.Fatalf("outcome %q: nothing posted, the error must always be shown", outcome)
@@ -387,7 +387,7 @@ func TestTurnQuietVerbDeclaresWriteLevel(t *testing.T) {
 }
 
 func abandonedOf(id string) contracts.Event {
-	return contracts.Event{T: "abandoned", Who: "alice", Text: "text " + id, SessionIncarnation: "inc1"}
+	return contracts.Event{SessionIncarnation: "inc1", Body: contracts.AbandonedEvent{Who: "alice", Text: "text " + id, MessageID: id}}
 }
 
 func TestAckGoesOnTheDequeuedTriggerNotTheLatestOne(t *testing.T) {
@@ -410,7 +410,7 @@ func TestRefusedOrAbandonedTriggerDoesNotShiftTheQueue(t *testing.T) {
 	}{
 		{name: "budget refusal", refuse: func(s *sink) {
 			s.turns.queueTrigger("s1", pendingOf("m1"))
-			s.handle(contracts.Event{T: "paused", Text: "budget", SessionIncarnation: "inc1"})
+			s.handle(contracts.Event{SessionIncarnation: "inc1", Body: contracts.PausedEvent{Reason: "budget"}})
 		}},
 		{name: "abandoned before its human", refuse: func(s *sink) {
 			s.turns.queueTrigger("s1", pendingOf("m1"))
@@ -466,7 +466,7 @@ type orderingCtrl struct {
 
 func (c *orderingCtrl) Send(ctx context.Context, name string, in contracts.Inbound) error {
 	runtime.Gosched()
-	c.sent = append(c.sent, in.Text)
+	c.sent = append(c.sent, string(in.MessageID))
 	return c.fakeCtrl.Send(ctx, name, in)
 }
 
@@ -481,8 +481,8 @@ func TestConcurrentSendsQueueTriggersInTheOrderTheySend(t *testing.T) {
 	order := &orderingCtrl{fakeCtrl: ctrl}
 	var wg sync.WaitGroup
 	for i := range 20 {
-		trigger := pendingTrigger{ref: msgRef{ch: "c1", id: fmt.Sprintf("m%d", i), author: "u1"}, who: "alice", text: fmt.Sprintf("t%d", i)}
-		inbound := contracts.Inbound{Author: trigger.who, Text: trigger.text}
+		trigger := msgRef{ch: "c1", id: fmt.Sprintf("m%d", i), author: "u1"}
+		inbound := contracts.Inbound{Author: "alice", Text: fmt.Sprintf("t%d", i), MessageID: contracts.MessageID(trigger.id)}
 		wg.Go(func() {
 			if err := r.sendTriggered(ctx, order, "ch-c1", trigger, inbound); err != nil {
 				t.Errorf("sendTriggered: %v", err)
@@ -493,7 +493,7 @@ func TestConcurrentSendsQueueTriggersInTheOrderTheySend(t *testing.T) {
 
 	var queued []string
 	for _, trigger := range r.sinks.turns.sessions["ch-c1"].queued {
-		queued = append(queued, trigger.text)
+		queued = append(queued, trigger.id)
 	}
 	if !slices.Equal(queued, order.sent) {
 		t.Fatalf("queued %v, want the order of the sends %v", queued, order.sent)
@@ -519,7 +519,7 @@ func TestTurnQuietFlagNeverCarriesIntoTheNextTurn(t *testing.T) {
 	turns := g.sinks.turns
 	ctx := withPrincipal("session:s1")
 
-	turns.startTurn("s1", "alice", "première")
+	turns.startTurn("s1", "")
 	if _, err := g.silenceTurn(ctx, contracts.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
@@ -527,7 +527,7 @@ func TestTurnQuietFlagNeverCarriesIntoTheNextTurn(t *testing.T) {
 	_, err := g.silenceTurn(ctx, contracts.Input{})
 	requireRefused(t, err)
 
-	turns.startTurn("s1", "alice", "suivante")
+	turns.startTurn("s1", "")
 	if _, quiet := turns.closeTurn("s1"); quiet {
 		t.Fatal("the quiet flag of the ended turn was carried into the next turn")
 	}
@@ -535,13 +535,13 @@ func TestTurnQuietFlagNeverCarriesIntoTheNextTurn(t *testing.T) {
 
 func TestAStaleDMReleaseLeavesTheNextTurnBudgetAlone(t *testing.T) {
 	book := newTurnBook()
-	book.startTurn("s1", "alice", "text")
+	book.startTurn("s1", "")
 	stale, err := book.reserveDM("s1", "u1")
 	if err != nil {
 		t.Fatalf("reserveDM: %v", err)
 	}
 	book.closeTurn("s1")
-	book.startTurn("s1", "alice", "text")
+	book.startTurn("s1", "")
 	if _, err := book.reserveDM("s1", "u1"); err != nil {
 		t.Fatalf("reserveDM in the next turn: %v", err)
 	}

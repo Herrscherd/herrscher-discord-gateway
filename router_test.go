@@ -158,7 +158,7 @@ func registerIncarnation(ctrl *fakeCtrl, name, channel, incarnation string) {
 }
 
 func projectEvent(project, incarnation string) contracts.Event {
-	return contracts.Event{T: "project", Project: project, SessionIncarnation: incarnation}
+	return contracts.Event{SessionIncarnation: incarnation, Body: contracts.ProjectEvent{Project: project}}
 }
 
 func ownerPing(text string) messageCreate {
@@ -231,11 +231,11 @@ func TestAskAcksThePingItIsAnswering(t *testing.T) {
 		t.Fatalf("reacted = %v, want one %q on the ping that asked the question", f.reacted, englishHead(headAck))
 	}
 	s := r.sinks.at("c1")
-	s.handle(contracts.Event{T: "human"})
+	s.handle(contracts.Event{Body: contracts.HumanEvent{}})
 	if len(f.reacted) != 1 {
 		t.Fatalf("reacted = %v, want the ack not to be repeated by the turn", f.reacted)
 	}
-	s.handle(contracts.Event{T: "reply", Text: "done", Done: true})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: "done"}})
 	if len(f.unreacted) != 1 || f.unreacted[0] != englishHead(headAck) {
 		t.Fatalf("unreacted = %v, want the ack cleared once at turn end", f.unreacted)
 	}
