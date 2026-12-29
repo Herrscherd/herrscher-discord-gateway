@@ -13,20 +13,10 @@ type turnBook struct {
 	playbook map[string]bool
 }
 
-type pendingTrigger struct {
-	ref  msgRef
-	who  string
-	text string
-}
-
-func (p pendingTrigger) announces(who, text string) bool {
-	return p.who == who && p.text == text
-}
-
 type sessionTurn struct {
 	open    bool
 	trigger msgRef
-	queued  []pendingTrigger
+	queued  []msgRef
 	quiet   bool
 	dms     *dmBudget
 }
@@ -64,7 +54,7 @@ func (b *turnBook) sendLock(session string) func() {
 	return b.senders.lock(session)
 }
 
-func (b *turnBook) queueTrigger(session string, trigger pendingTrigger) {
+func (b *turnBook) queueTrigger(session string, trigger msgRef) {
 	if session == "" {
 		return
 	}
@@ -74,7 +64,7 @@ func (b *turnBook) queueTrigger(session string, trigger pendingTrigger) {
 	turn.queued = append(turn.queued, trigger)
 }
 
-func (b *turnBook) withdrawTrigger(session string, trigger pendingTrigger) {
+func (b *turnBook) withdrawTrigger(session string, trigger msgRef) {
 	if session == "" {
 		return
 	}
@@ -84,13 +74,13 @@ func (b *turnBook) withdrawTrigger(session string, trigger pendingTrigger) {
 	if !found {
 		return
 	}
-	if index := slices.IndexFunc(turn.queued, func(queued pendingTrigger) bool { return queued.ref == trigger.ref }); index >= 0 {
+	if index := slices.Index(turn.queued, trigger); index >= 0 {
 		turn.queued = slices.Delete(turn.queued, index, index+1)
 	}
 	b.prune(session, turn)
 }
 
-func (b *turnBook) startTurn(session, who, text string) msgRef {
+func (b *turnBook) startTurn(session, messageID string) msgRef {
 	if session == "" {
 		return msgRef{}
 	}
@@ -99,7 +89,7 @@ func (b *turnBook) startTurn(session, who, text string) msgRef {
 	turn := b.entry(session)
 	turn.open = true
 	turn.quiet = false
-	turn.trigger = turn.take(who, text)
+	turn.trigger = turn.take(messageID)
 	turn.resetDMs()
 	return turn.trigger
 }
@@ -150,7 +140,7 @@ func (b *turnBook) closeTurn(session string) (msgRef, bool) {
 	return trigger, quiet
 }
 
-func (b *turnBook) abandon(session, who, text string) (msgRef, bool) {
+func (b *turnBook) abandon(session, messageID string) (msgRef, bool) {
 	if session == "" {
 		return msgRef{}, false
 	}
@@ -166,7 +156,7 @@ func (b *turnBook) abandon(session, who, text string) (msgRef, bool) {
 		b.prune(session, turn)
 		return trigger, true
 	}
-	ref := turn.take(who, text)
+	ref := turn.take(messageID)
 	turn.quiet = false
 	b.prune(session, turn)
 	return ref, false
@@ -218,12 +208,12 @@ func (b *turnBook) prune(session string, turn *sessionTurn) {
 	}
 }
 
-func (t *sessionTurn) take(who, text string) msgRef {
-	index := slices.IndexFunc(t.queued, func(p pendingTrigger) bool { return p.announces(who, text) })
+func (t *sessionTurn) take(messageID string) msgRef {
+	index := slices.IndexFunc(t.queued, func(queued msgRef) bool { return queued.id == messageID })
 	if index < 0 {
 		return msgRef{}
 	}
-	ref := t.queued[index].ref
+	ref := t.queued[index]
 	t.queued = t.queued[index+1:]
 	return ref
 }

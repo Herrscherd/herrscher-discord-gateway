@@ -143,15 +143,15 @@ func (s *sink) fail(ctx context.Context, reason string) {
 	})
 }
 
-func (s *sink) onProject(event contracts.Event) {
-	if event.Project == "" {
+func (s *sink) onProject(incarnation string, body contracts.ProjectEvent) {
+	if body.Project == "" {
 		return
 	}
-	session, bound := s.rooms.current(s.ch, event.SessionIncarnation)
+	session, bound := s.rooms.current(s.ch, incarnation)
 	if !bound {
 		return
 	}
-	fresh, err := s.rooms.rememberProject(s.ch, event.Project)
+	fresh, err := s.rooms.rememberProject(s.ch, body.Project)
 	if err != nil {
 		s.log.Warn("remember room project failed", "err", err)
 		return
@@ -170,13 +170,13 @@ func (s *sink) applyFail(ctx context.Context, reason string) {
 	s.postParts(ctx, channel, s.mention(withEmoji(s.msgs.head(headFail), reason)))
 }
 
-func (s *sink) onPaused(ctx context.Context, event contracts.Event) {
+func (s *sink) onPaused(ctx context.Context, incarnation string, body contracts.PausedEvent) {
 	channel := s.closeProgress()
 	s.swapAck(ctx, channel, headFail)
-	if !s.turns.announcePause(s.pauseKey(event), event.Text) {
+	if !s.turns.announcePause(s.pauseKey(incarnation), body.Reason) {
 		return
 	}
-	s.postParts(ctx, channel, s.mention(withEmoji(s.msgs.head(headFail), s.msgs.pauseText(event.Text))))
+	s.postParts(ctx, channel, s.mention(withEmoji(s.msgs.head(headFail), s.msgs.pauseText(body.Reason))))
 }
 
 func (s *sink) closeProgress() string {
@@ -191,35 +191,43 @@ const humanKind = "event:human"
 
 func (s *sink) handle(event contracts.Event) {
 	ctx := s.run()
-	s.steps.dispatch(ctx, "event:"+event.T, func() {
+	s.steps.dispatch(ctx, "event:"+bodyKind(event.Body), func() {
 		s.apply(ctx, event)
 	})
 }
 
+func bodyKind(body contracts.EventBody) string {
+	if body == nil {
+		return ""
+	}
+	return string(body.Type())
+}
+
 func (s *sink) apply(ctx context.Context, event contracts.Event) {
-	switch event.T {
-	case "human":
-		s.onHuman(ctx, s.turns.startTurn(s.turnSession(event), event.Who, event.Text))
-	case "paused":
-		s.onPaused(ctx, event)
-	case "status":
-		s.onStatus(event.Text)
-	case "chunk":
-		s.onChunk(event.Text)
-	case "reset":
+	incarnation := event.SessionIncarnation
+	switch body := event.Body.(type) {
+	case contracts.HumanEvent:
+		s.onHuman(ctx, s.turns.startTurn(s.turnSession(incarnation), body.MessageID))
+	case contracts.PausedEvent:
+		s.onPaused(ctx, incarnation, body)
+	case contracts.StatusTextEvent:
+		s.onStatus(body.Text)
+	case contracts.StatusToolEvent:
+		s.onStatus(body.Text)
+	case contracts.ChunkEvent:
+		s.onChunk(body.Text)
+	case contracts.ResetEvent:
 		s.onReset()
-	case "abandoned":
-		s.onAbandoned(ctx, event)
+	case contracts.AbandonedEvent:
+		s.onAbandoned(ctx, incarnation, body)
 		s.endTurn()
-	case "tool_done":
-		s.onToolDone(event.ToolCall)
-	case "project":
-		s.onProject(event)
-	case "reply":
-		s.onReply(ctx, event)
-		if event.Done {
-			s.endTurn()
-		}
+	case contracts.ToolDoneEvent:
+		s.onToolDone(body.ToolCall)
+	case contracts.ProjectEvent:
+		s.onProject(incarnation, body)
+	case contracts.ReplyEvent:
+		s.onReply(ctx, incarnation, body)
+		s.endTurn()
 	}
 }
 
@@ -256,10 +264,10 @@ func (s *sink) onReset() {
 	}
 }
 
-func (s *sink) onAbandoned(ctx context.Context, event contracts.Event) {
+func (s *sink) onAbandoned(ctx context.Context, incarnation string, body contracts.AbandonedEvent) {
 	s.closeProgress()
 	s.turns.forgetPause(s.channelPauseKey())
-	dropped, open := s.turns.abandon(s.turnSession(event), event.Who, event.Text)
+	dropped, open := s.turns.abandon(s.turnSession(incarnation), body.MessageID)
 	if open || dropped.id == "" || dropped == s.acked {
 		s.clearAck(ctx, s.ch)
 	}
@@ -272,8 +280,8 @@ func (s *sink) channelPauseKey() string {
 	return "channel:" + s.ch
 }
 
-func (s *sink) pauseKey(event contracts.Event) string {
-	if session := s.turnSession(event); session != "" {
+func (s *sink) pauseKey(incarnation string) string {
+	if session := s.turnSession(incarnation); session != "" {
 		return session
 	}
 	return s.channelPauseKey()
@@ -289,47 +297,44 @@ func (s *sink) failTrigger(ctx context.Context, trigger msgRef) {
 	}
 }
 
-func (s *sink) onToolDone(call *contracts.ToolCall) {
-	if s.pv == nil || call == nil || call.State != contracts.ToolCallFailed {
+func (s *sink) onToolDone(call contracts.ToolCall) {
+	if s.pv == nil || call.State != contracts.ToolCallFailed {
 		return
 	}
 	s.pv.add(contracts.BackendEvent{Kind: "tool_failed", Tool: call.Tool})
 }
 
-func (s *sink) onReply(ctx context.Context, event contracts.Event) {
-	if !event.Done {
-		return
-	}
-	ending := endingOf(s.msgs, event.Outcome)
+func (s *sink) onReply(ctx context.Context, incarnation string, body contracts.ReplyEvent) {
+	ending := endingOf(s.msgs, body.Outcome)
 	channel := s.ch
 	s.turns.forgetPause(s.channelPauseKey())
-	trigger, quiet := s.turns.closeTurn(s.turnSession(event))
-	if event.Outcome == "" && quiet {
+	trigger, quiet := s.turns.closeTurn(s.turnSession(incarnation))
+	if body.Outcome == "" && quiet {
 		s.discardProgress(ctx, channel)
 		s.markSilentDone(ctx, channel, trigger)
 		return
 	}
-	s.postParts(ctx, channel, s.answer(ending, event.Text))
-	s.finishProgress(event, ending)
+	s.postParts(ctx, channel, s.answer(ending, body.Text))
+	s.finishProgress(body, ending)
 	if ending.reaction == "" && s.tidyPing(ctx, channel) {
 		return
 	}
 	s.swapAck(ctx, channel, ending.reaction)
 }
 
-func (s *sink) finishProgress(event contracts.Event, ending turnEnding) {
+func (s *sink) finishProgress(body contracts.ReplyEvent, ending turnEnding) {
 	if s.pv == nil {
 		return
 	}
-	if event.Cost > 0 {
-		s.pv.add(contracts.BackendEvent{Kind: "result", Cost: event.Cost})
+	if body.Cost > 0 {
+		s.pv.add(contracts.BackendEvent{Kind: "result", Cost: body.Cost})
 	}
 	s.pv.finish(ending)
 	s.pv = nil
 }
 
-func (s *sink) turnSession(event contracts.Event) string {
-	return s.rooms.speaking(s.ch, event.SessionIncarnation)
+func (s *sink) turnSession(incarnation string) string {
+	return s.rooms.speaking(s.ch, incarnation)
 }
 
 func (s *sink) discardProgress(ctx context.Context, channel string) {

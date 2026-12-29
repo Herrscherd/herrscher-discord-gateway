@@ -380,11 +380,7 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 		MessageID:    contracts.MessageID(msg.ID),
 		Context:      r.turnContext(ctx, msg, ref, opening, shared),
 	}
-	trigger := pendingTrigger{
-		ref:  msgRef{ch: msg.ChannelID, id: msg.ID, author: msg.Author.ID},
-		who:  inbound.Author,
-		text: inbound.Text,
-	}
+	trigger := msgRef{ch: msg.ChannelID, id: msg.ID, author: msg.Author.ID}
 	due := opening == nil && r.sinks.turns.takePlaybook(session)
 	if due {
 		inbound.Context.Playbook = r.cfg.playbook
@@ -399,7 +395,7 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 	return nil
 }
 
-func (r *router) sendTriggered(ctx context.Context, ctrl contracts.SessionControl, session string, trigger pendingTrigger, inbound contracts.Inbound) error {
+func (r *router) sendTriggered(ctx context.Context, ctrl contracts.SessionControl, session string, trigger msgRef, inbound contracts.Inbound) error {
 	turns := r.sinks.turns
 	unlock := turns.sendLock(session)
 	defer unlock()
