@@ -3,7 +3,7 @@ package discord
 import (
 	"context"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func (r *router) place(ctx context.Context, msg messageCreate) job {
@@ -77,7 +77,7 @@ func (r *router) adoptThread(ctx context.Context, channel, thread string) {
 	}
 }
 
-func (r *router) fork(ctx context.Context, ctrl contracts.SessionControl, session string, msg messageCreate) bool {
+func (r *router) fork(ctx context.Context, ctrl gateway.SessionControl, session string, msg messageCreate) bool {
 	if !wantsThread(msg.Content) || r.binds.IsThread(msg.ChannelID) {
 		return false
 	}

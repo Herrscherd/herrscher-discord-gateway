@@ -5,22 +5,22 @@ import (
 	"slices"
 	"sync"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type voiceRoute struct {
 	agent    string
-	reply    contracts.ReplyRule
+	reply    gateway.ReplyRule
 	channels idSet
 	mention  agentMention
 	own      bool
 	pending  bool
 	appID    string
-	ignore   contracts.BotTriggers
+	ignore   gateway.BotTriggers
 }
 
 func (v voiceRoute) ignores(msg messageCreate, parent string) bool {
-	if v.reply == contracts.ReplyInChannels && v.channels.matches(msg.ChannelID, parent) {
+	if v.reply == gateway.ReplyInChannels && v.channels.matches(msg.ChannelID, parent) {
 		return false
 	}
 	found := false
@@ -50,20 +50,20 @@ func (v voiceRoute) triggersIn(msg messageCreate) []presentTrigger {
 }
 
 func (v voiceRoute) answersThroughHouse() bool {
-	return !v.own && !v.pending && v.reply != contracts.ReplyNever
+	return !v.own && !v.pending && v.reply != gateway.ReplyNever
 }
 
 func (v voiceRoute) mayMatterBlank(msg messageCreate, parent string) bool {
-	if v.reply == contracts.ReplyNever {
+	if v.reply == gateway.ReplyNever {
 		return false
 	}
 	if !v.own || v.pending {
 		return true
 	}
-	return mentionsID(msg, v.appID) || (addressPolicy{appID: v.appID}).repliesToSelf(msg) || v.reply == contracts.ReplyInChannels && v.channels.matches(msg.ChannelID, parent)
+	return mentionsID(msg, v.appID) || (addressPolicy{appID: v.appID}).repliesToSelf(msg) || v.reply == gateway.ReplyInChannels && v.channels.matches(msg.ChannelID, parent)
 }
 
-func (r *router) blankMayMatter(ctrl contracts.SessionControl, msg messageCreate, parent string) bool {
+func (r *router) blankMayMatter(ctrl gateway.SessionControl, msg messageCreate, parent string) bool {
 	kind := r.kindOf(msg.ChannelID, msg.direct())
 	if r.mode(msg.ChannelID, parent) == ambientMode || r.cfg.address.addressed(msg, kind, parent) {
 		return true
@@ -80,11 +80,11 @@ type routeCache struct {
 	mu      sync.Mutex
 	primed  bool
 	version uint64
-	voices  []contracts.AgentVoice
+	voices  []gateway.AgentVoice
 	routes  []voiceRoute
 }
 
-func (c *routeCache) of(voices []contracts.AgentVoice, version uint64, build func([]contracts.AgentVoice) []voiceRoute) []voiceRoute {
+func (c *routeCache) of(voices []gateway.AgentVoice, version uint64, build func([]gateway.AgentVoice) []voiceRoute) []voiceRoute {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.primed && c.version == version && sameVoices(c.voices, voices) {
@@ -94,7 +94,7 @@ func (c *routeCache) of(voices []contracts.AgentVoice, version uint64, build fun
 	return c.routes
 }
 
-func sameVoices(left, right []contracts.AgentVoice) bool {
+func sameVoices(left, right []gateway.AgentVoice) bool {
 	if len(left) != len(right) {
 		return false
 	}
@@ -106,8 +106,8 @@ func sameVoices(left, right []contracts.AgentVoice) bool {
 	return true
 }
 
-func cloneVoices(voices []contracts.AgentVoice) []contracts.AgentVoice {
-	out := make([]contracts.AgentVoice, len(voices))
+func cloneVoices(voices []gateway.AgentVoice) []gateway.AgentVoice {
+	out := make([]gateway.AgentVoice, len(voices))
 	for index, voice := range voices {
 		out[index] = voice
 		out[index].Channels = slices.Clone(voice.Channels)
@@ -115,7 +115,7 @@ func cloneVoices(voices []contracts.AgentVoice) []contracts.AgentVoice {
 	return out
 }
 
-func buildRoutes(voices []contracts.AgentVoice, bots *voiceBots) []voiceRoute {
+func buildRoutes(voices []gateway.AgentVoice, bots *voiceBots) []voiceRoute {
 	var routes []voiceRoute
 	for _, voice := range voices {
 		if !validAgent(voice.Agent) {
@@ -124,7 +124,7 @@ func buildRoutes(voices []contracts.AgentVoice, bots *voiceBots) []voiceRoute {
 		bot, own := bots.ownOf(voice.Agent)
 		reply := voice.Reply
 		if voice.Paused {
-			reply = contracts.ReplyNever
+			reply = gateway.ReplyNever
 		}
 		routes = append(routes, voiceRoute{
 			agent:    voice.Agent,
@@ -140,8 +140,8 @@ func buildRoutes(voices []contracts.AgentVoice, bots *voiceBots) []voiceRoute {
 	return routes
 }
 
-func (r *router) voiceRoutes(ctrl contracts.SessionControl) []voiceRoute {
-	return r.routes.of(contracts.DirectoryVoices(ctrl, gatewayKind), r.cfg.voices.version(), func(voices []contracts.AgentVoice) []voiceRoute {
+func (r *router) voiceRoutes(ctrl gateway.SessionControl) []voiceRoute {
+	return r.routes.of(gateway.DirectoryVoices(ctrl, gatewayKind), r.cfg.voices.version(), func(voices []gateway.AgentVoice) []voiceRoute {
 		return buildRoutes(voices, r.cfg.voices)
 	})
 }
@@ -156,7 +156,7 @@ func channelSet(ids []string) idSet {
 	return set
 }
 
-func (r *router) routeOf(ctrl contracts.SessionControl, agent string) (voiceRoute, bool) {
+func (r *router) routeOf(ctrl gateway.SessionControl, agent string) (voiceRoute, bool) {
 	for _, route := range r.voiceRoutes(ctrl) {
 		if route.agent == agent {
 			return route, true
@@ -165,15 +165,15 @@ func (r *router) routeOf(ctrl contracts.SessionControl, agent string) (voiceRout
 	return voiceRoute{}, false
 }
 
-func (r *router) pendingAgentHolds(ctrl contracts.SessionControl, msg messageCreate, parent string) bool {
+func (r *router) pendingAgentHolds(ctrl gateway.SessionControl, msg messageCreate, parent string) bool {
 	if r.cfg.address.mentioned(msg) {
 		return false
 	}
 	for _, route := range r.voiceRoutes(ctrl) {
-		if !route.pending || route.reply == contracts.ReplyNever {
+		if !route.pending || route.reply == gateway.ReplyNever {
 			continue
 		}
-		if route.mention.matches(msg.Content) || route.reply == contracts.ReplyInChannels && route.channels.matches(msg.ChannelID, parent) {
+		if route.mention.matches(msg.Content) || route.reply == gateway.ReplyInChannels && route.channels.matches(msg.ChannelID, parent) {
 			return true
 		}
 	}
@@ -204,7 +204,7 @@ func mentionsAnyBot(msg messageCreate) bool {
 	return false
 }
 
-func (r *router) houseVoice(ctrl contracts.SessionControl, msg messageCreate, parent string) (voiceRoute, bool) {
+func (r *router) houseVoice(ctrl gateway.SessionControl, msg messageCreate, parent string) (voiceRoute, bool) {
 	routes := r.voiceRoutes(ctrl)
 	for _, route := range routes {
 		if route.answersThroughHouse() && route.mention.matches(msg.Content) {
@@ -215,7 +215,7 @@ func (r *router) houseVoice(ctrl contracts.SessionControl, msg messageCreate, pa
 		return voiceRoute{}, false
 	}
 	for _, route := range routes {
-		if route.answersThroughHouse() && route.reply == contracts.ReplyInChannels && route.channels.matches(msg.ChannelID, parent) {
+		if route.answersThroughHouse() && route.reply == gateway.ReplyInChannels && route.channels.matches(msg.ChannelID, parent) {
 			return route, true
 		}
 	}
@@ -229,7 +229,7 @@ func (r *router) onAgentMessage(ctx context.Context, agent string, msg messageCr
 		return
 	}
 	route, ok := r.routeOf(ctrl, agent)
-	if !ok || route.reply == contracts.ReplyNever {
+	if !ok || route.reply == gateway.ReplyNever {
 		return
 	}
 	parent := r.binds.Parent(msg.ChannelID)
@@ -246,17 +246,17 @@ func (r *router) onAgentMessage(ctx context.Context, agent string, msg messageCr
 	r.answerAs(ctx, ctrl, route, msg)
 }
 
-func (r *router) voiceAddressed(ctrl contracts.SessionControl, route voiceRoute, msg messageCreate, parent string, content bool) bool {
+func (r *router) voiceAddressed(ctrl gateway.SessionControl, route voiceRoute, msg messageCreate, parent string, content bool) bool {
 	if msg.direct() || mentionsID(msg, route.appID) {
 		return true
 	}
 	if (addressPolicy{appID: route.appID}).repliesToSelf(msg) {
 		return true
 	}
-	return content && route.reply == contracts.ReplyInChannels && route.channels.matches(msg.ChannelID, parent) && !r.addressesAnotherBot(ctrl, route, msg)
+	return content && route.reply == gateway.ReplyInChannels && route.channels.matches(msg.ChannelID, parent) && !r.addressesAnotherBot(ctrl, route, msg)
 }
 
-func (r *router) addressesAnotherBot(ctrl contracts.SessionControl, route voiceRoute, msg messageCreate) bool {
+func (r *router) addressesAnotherBot(ctrl gateway.SessionControl, route voiceRoute, msg messageCreate) bool {
 	for _, appID := range r.cfg.voices.agentAppIDs() {
 		if appID != route.appID && mentionsID(msg, appID) {
 			return true
@@ -281,7 +281,7 @@ func (r *router) mentionedBy(route voiceRoute, msg messageCreate) bool {
 	return route.mention.matches(msg.Content)
 }
 
-func (r *router) answerAs(ctx context.Context, ctrl contracts.SessionControl, route voiceRoute, msg messageCreate) {
+func (r *router) answerAs(ctx context.Context, ctrl gateway.SessionControl, route voiceRoute, msg messageCreate) {
 	bare := msg.ChannelID
 	parent := r.binds.Parent(bare)
 	if !r.acl.permits(msg, parent, r.mentionedBy(route, msg)) {
@@ -305,7 +305,7 @@ func (r *router) answerAs(ctx context.Context, ctrl contracts.SessionControl, ro
 	r.askPlaced(ctx, ctrl, msg, bare, func() job { return task })
 }
 
-func (r *router) voiceCaptured(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, parent string) bool {
+func (r *router) voiceCaptured(ctx context.Context, ctrl gateway.SessionControl, msg messageCreate, parent string) bool {
 	route, ok := r.houseVoice(ctrl, msg, parent)
 	if !ok {
 		return false

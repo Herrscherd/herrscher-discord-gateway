@@ -15,7 +15,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/backend"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
@@ -284,7 +286,7 @@ func TestVoicedProgressFitsTheLimitWithItsHeader(t *testing.T) {
 	pv.maxLen = renderAdapter{plat}.TextLimit(conv)
 
 	for i := range maxLines * 2 {
-		pv.add(contracts.BackendEvent{Kind: "tool", Tool: "Bash", Detail: strconv.Itoa(i) + strings.Repeat("x", 200)})
+		pv.add(backend.Event{Kind: "tool", Tool: "Bash", Detail: strconv.Itoa(i) + strings.Repeat("x", 200)})
 	}
 	pv.flush(true)
 

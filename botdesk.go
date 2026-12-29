@@ -9,11 +9,13 @@ import (
 	"time"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
-var _ contracts.BotDesk = (*Gateway)(nil)
+var _ gateway.BotDesk = (*Gateway)(nil)
 
 const (
 	defaultDeskWait   = 5 * time.Second
@@ -33,10 +35,10 @@ func deskActivities() []string {
 }
 
 // BotStanding reads how the own bot of agent stands on Discord.
-func (g *Gateway) BotStanding(ctx context.Context, agent string, lang i18n.Language) (contracts.BotStanding, error) {
+func (g *Gateway) BotStanding(ctx context.Context, agent string, lang i18n.Language) (gateway.BotStanding, error) {
 	bot, ok := g.ownBotOf(agent)
 	if !ok {
-		return contracts.BotStanding{}, contracts.ErrNoOwnBot
+		return gateway.BotStanding{}, gateway.ErrNoOwnBot
 	}
 	ctx, cancel := context.WithTimeout(ctx, g.deskTimeout())
 	defer cancel()
@@ -46,10 +48,10 @@ func (g *Gateway) BotStanding(ctx context.Context, agent string, lang i18n.Langu
 }
 
 // WriteBotProfile writes the given profile fields, or none when one is refused.
-func (g *Gateway) WriteBotProfile(ctx context.Context, agent string, change contracts.BotProfileChange) error {
+func (g *Gateway) WriteBotProfile(ctx context.Context, agent string, change gateway.BotProfileChange) error {
 	bot, ok := g.ownBotOf(agent)
 	if !ok {
-		return contracts.ErrNoOwnBot
+		return gateway.ErrNoOwnBot
 	}
 	if err := validateProfile(change); err != nil {
 		return err
@@ -68,7 +70,7 @@ func (g *Gateway) WriteBotProfile(ctx context.Context, agent string, change cont
 // RefreshBot sends the current presence of agent to its live connection.
 func (g *Gateway) RefreshBot(ctx context.Context, agent string) error {
 	if _, ok := g.ownBotOf(agent); !ok {
-		return contracts.ErrNoOwnBot
+		return gateway.ErrNoOwnBot
 	}
 	voice, ok := g.voiceOf(agent)
 	if !ok {
@@ -95,16 +97,16 @@ func (g *Gateway) deskTimeout() time.Duration {
 	return defaultDeskWait
 }
 
-func (g *Gateway) voiceOf(agent string) (contracts.AgentVoice, bool) {
+func (g *Gateway) voiceOf(agent string) (gateway.AgentVoice, bool) {
 	if g.slash == nil || g.slash.ctrl == nil {
-		return contracts.AgentVoice{}, false
+		return gateway.AgentVoice{}, false
 	}
-	for _, voice := range contracts.DirectoryVoices(g.slash.ctrl, gatewayKind) {
+	for _, voice := range gateway.DirectoryVoices(g.slash.ctrl, gatewayKind) {
 		if voice.Agent == agent {
 			return voice, true
 		}
 	}
-	return contracts.AgentVoice{}, false
+	return gateway.AgentVoice{}, false
 }
 
 func (g *Gateway) deskAccess() *accessPolicy {
@@ -119,12 +121,12 @@ type standingRead struct {
 	bot    ownBot
 	agent  string
 	lang   i18n.Language
-	voice  contracts.AgentVoice
+	voice  gateway.AgentVoice
 	userID string
-	out    contracts.BotStanding
+	out    gateway.BotStanding
 }
 
-func (r *standingRead) run(ctx context.Context) contracts.BotStanding {
+func (r *standingRead) run(ctx context.Context) gateway.BotStanding {
 	r.out.Application.ID = r.bot.appID
 	r.out.Application.InviteURL = inviteURL(r.bot.appID)
 	r.out.Handle = r.handle(ctx)
@@ -134,7 +136,7 @@ func (r *standingRead) run(ctx context.Context) contracts.BotStanding {
 	r.out.Profile.Banner = facts.banner
 	r.out.Application.Intents = r.intents(facts.application)
 	r.out.Commands = r.commands(facts.commands)
-	r.out.Limits = contracts.BotLimits{Message: gatewayMaxLen, About: maxAboutRunes, Nickname: maxNicknameRunes}
+	r.out.Limits = gateway.BotLimits{Message: gatewayMaxLen, About: maxAboutRunes, Nickname: maxNicknameRunes}
 	r.out.Statuses = r.statuses()
 	r.out.Activities = r.activities()
 	r.liveState()
@@ -220,19 +222,19 @@ func (r *standingRead) registeredCommands(ctx context.Context, guilds []dctl.Gui
 	return global.Interactions().List(ctx)
 }
 
-func bannerOf(ctx context.Context, client *dctl.Client) (contracts.Picture, error) {
+func bannerOf(ctx context.Context, client *dctl.Client) (gateway.Picture, error) {
 	asset, err := client.Self().BannerImage(ctx)
 	if errors.Is(err, dctl.ErrNoBanner) {
-		return contracts.Picture{}, nil
+		return gateway.Picture{}, nil
 	}
 	if err != nil {
-		return contracts.Picture{}, err
+		return gateway.Picture{}, err
 	}
 	config, format, err := decodePicture(asset.Data)
 	if err != nil {
-		return contracts.Picture{}, fmt.Errorf("decode banner: %w", err)
+		return gateway.Picture{}, fmt.Errorf("decode banner: %w", err)
 	}
-	return contracts.Picture{Data: asset.Data, Format: format, Width: config.Width, Height: config.Height}, nil
+	return gateway.Picture{Data: asset.Data, Format: format, Width: config.Width, Height: config.Height}, nil
 }
 
 func inviteURL(appID string) string {
@@ -243,28 +245,28 @@ func inviteURL(appID string) string {
 	return inviteBase + query.Encode()
 }
 
-func (r *standingRead) intents(application dctl.Application) []contracts.BotIntent {
-	return []contracts.BotIntent{
+func (r *standingRead) intents(application dctl.Application) []gateway.BotIntent {
+	return []gateway.BotIntent{
 		{Name: r.g.msgs.sayIn(r.lang, "discord.bot.intent.content", nil), Granted: application.MessageContentGranted()},
 		{Name: r.g.msgs.sayIn(r.lang, "discord.bot.intent.presence", nil), Granted: application.PresenceGranted()},
 		{Name: r.g.msgs.sayIn(r.lang, "discord.bot.intent.members", nil), Granted: application.ServerMembersGranted()},
 	}
 }
 
-func (r *standingRead) commands(registered []dctl.RegisteredCommand) contracts.BotCommands {
-	items := make([]contracts.BotCommand, 0, len(registered))
+func (r *standingRead) commands(registered []dctl.RegisteredCommand) gateway.BotCommands {
+	items := make([]gateway.BotCommand, 0, len(registered))
 	for _, command := range registered {
-		items = append(items, contracts.BotCommand{Name: command.Name, Description: []contracts.BotText{{Text: command.Description}}})
+		items = append(items, gateway.BotCommand{Name: command.Name, Description: []gateway.BotText{{Text: command.Description}}})
 	}
-	return contracts.BotCommands{Registered: len(registered) > 0, Items: items}
+	return gateway.BotCommands{Registered: len(registered) > 0, Items: items}
 }
 
-func (r *standingRead) statuses() []contracts.BotStatus {
+func (r *standingRead) statuses() []gateway.BotStatus {
 	values := presenceStatuses()
-	statuses := make([]contracts.BotStatus, 0, len(values))
+	statuses := make([]gateway.BotStatus, 0, len(values))
 	for _, status := range values {
-		statuses = append(statuses, contracts.BotStatus{
-			BotOption: contracts.BotOption{Value: status, Label: r.statusLabel(status)},
+		statuses = append(statuses, gateway.BotStatus{
+			BotOption: gateway.BotOption{Value: status, Label: r.statusLabel(status)},
 			Tone:      toneOf(status),
 		})
 	}
@@ -283,23 +285,23 @@ func (r *standingRead) statusLabel(status string) string {
 	return r.g.msgs.sayIn(r.lang, "discord.bot.status.invisible", nil)
 }
 
-func toneOf(status string) contracts.UITone {
+func toneOf(status string) contracts.Tone {
 	switch status {
 	case presenceOnline:
-		return contracts.UIToneSuccess
+		return contracts.ToneSuccess
 	case presenceIdle:
-		return contracts.UIToneWarning
+		return contracts.ToneWarning
 	case presenceDND:
-		return contracts.UIToneDanger
+		return contracts.ToneDanger
 	}
-	return contracts.UIToneDefault
+	return contracts.ToneDefault
 }
 
-func (r *standingRead) activities() []contracts.BotOption {
+func (r *standingRead) activities() []gateway.BotOption {
 	values := deskActivities()
-	options := make([]contracts.BotOption, 0, len(values))
+	options := make([]gateway.BotOption, 0, len(values))
 	for _, activity := range values {
-		options = append(options, contracts.BotOption{Value: activity, Label: r.activityLabel(activity)})
+		options = append(options, gateway.BotOption{Value: activity, Label: r.activityLabel(activity)})
 	}
 	return options
 }
@@ -323,7 +325,7 @@ func (r *standingRead) liveState() {
 	r.out.ConnectedAt = state.ConnectedAt
 	r.out.Latency = state.Latency
 	for _, event := range state.Events {
-		r.out.Events = append(r.out.Events, contracts.BotEvent{At: event.at, Text: []contracts.BotText{{Text: r.eventText(event)}}})
+		r.out.Events = append(r.out.Events, gateway.BotEvent{At: event.at, Text: []gateway.BotText{{Text: r.eventText(event)}}})
 	}
 }
 
@@ -363,7 +365,7 @@ func (r *standingRead) permissions(ctx context.Context, guildID string) {
 		r.fail("permissions", err)
 		return
 	}
-	r.out.Permissions = []contracts.BotPermission{
+	r.out.Permissions = []gateway.BotPermission{
 		{
 			Name:        r.g.msgs.sayIn(r.lang, "discord.bot.permission.view", nil),
 			Granted:     grants(perm, permView),
@@ -395,11 +397,11 @@ func (r *standingRead) places(ctx context.Context) {
 	direct := r.place(
 		r.g.msgs.sayIn(r.lang, "discord.bot.place.direct", nil),
 		r.g.msgs.sayIn(r.lang, "discord.bot.trigger.direct", nil),
-		r.voice.Reply != contracts.ReplyNever && !r.voice.Ignores.Private,
+		r.voice.Reply != gateway.ReplyNever && !r.voice.Ignores.Private,
 	)
-	places := []contracts.BotPlace{direct}
+	places := []gateway.BotPlace{direct}
 	for _, channelID := range r.voice.Channels {
-		places = append(places, r.place(r.channelName(ctx, channelID), r.trigger(), r.voice.Reply == contracts.ReplyInChannels))
+		places = append(places, r.place(r.channelName(ctx, channelID), r.trigger(), r.voice.Reply == gateway.ReplyInChannels))
 	}
 	r.out.Places = places
 }
@@ -413,8 +415,8 @@ func (r *standingRead) channelName(ctx context.Context, channelID string) string
 	return "#" + channel.Name
 }
 
-func (r *standingRead) place(name, trigger string, answers bool) contracts.BotPlace {
-	return contracts.BotPlace{
+func (r *standingRead) place(name, trigger string, answers bool) gateway.BotPlace {
+	return gateway.BotPlace{
 		Name:    name,
 		Trigger: trigger,
 		Who:     r.who(),
@@ -424,10 +426,10 @@ func (r *standingRead) place(name, trigger string, answers bool) contracts.BotPl
 }
 
 func (r *standingRead) trigger() string {
-	if r.voice.Reply == contracts.ReplyOnMention {
+	if r.voice.Reply == gateway.ReplyOnMention {
 		return r.g.msgs.sayIn(r.lang, "discord.bot.trigger.mention", nil)
 	}
-	if r.voice.Reply == contracts.ReplyInChannels {
+	if r.voice.Reply == gateway.ReplyInChannels {
 		return r.g.msgs.sayIn(r.lang, "discord.bot.trigger.channel", nil)
 	}
 	return r.g.msgs.sayIn(r.lang, "discord.bot.trigger.none", nil)
@@ -437,7 +439,7 @@ func (r *standingRead) reply() string {
 	switch {
 	case r.voice.Paused:
 		return r.g.msgs.sayIn(r.lang, "discord.bot.reply.paused", nil)
-	case r.voice.Reply == contracts.ReplyNever:
+	case r.voice.Reply == gateway.ReplyNever:
 		return r.g.msgs.sayIn(r.lang, "discord.bot.reply.never", nil)
 	}
 	return r.g.msgs.sayIn(r.lang, "discord.bot.reply.answer", nil)

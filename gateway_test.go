@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
@@ -247,7 +249,7 @@ func (f *fakeClient) UnpinMessage(_ context.Context, channelID, messageID string
 	return f.pinErr
 }
 
-var _ contracts.Gateway = (*Gateway)(nil)
+var _ gateway.Gateway = (*Gateway)(nil)
 
 func TestGatewayManifest(t *testing.T) {
 	g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
@@ -286,7 +288,7 @@ func TestGatewayTranslatesActions(t *testing.T) {
 }
 
 func TestGatewayEditsAndDeletes(t *testing.T) {
-	var _ contracts.MessageEditor = (*Gateway)(nil)
+	var _ gateway.MessageEditor = (*Gateway)(nil)
 
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), testMessages(), testLog())

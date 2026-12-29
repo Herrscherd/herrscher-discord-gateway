@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
 )
 
@@ -41,7 +42,7 @@ type openFile struct {
 // fiftieth, is not sent: its name is listed at the end of the text. A part or a batch
 // that fails does not stop the next ones, and the text goes with the first batch sent,
 // or alone when none is. It returns the id of the first message sent, and an
-// error that joins every failure. It satisfies contracts.FileSender.
+// error that joins every failure. It satisfies gateway.FileSender.
 func (g *Gateway) SendFiles(ctx context.Context, conv contracts.Conversation, replyTo contracts.MessageID, text string, files []contracts.OutboundFile) (contracts.MessageID, error) {
 	split := g.openFiles(files)
 	sent, err := g.sendOpened(ctx, conv, replyTo, g.withRefusals(text, split.refused), split.ready)

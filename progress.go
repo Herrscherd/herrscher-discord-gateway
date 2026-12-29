@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/backend"
 )
 
 const maxLines = 15
@@ -41,7 +41,7 @@ func newProgressView(post func(string, string) (string, error), level verbosity,
 	return &progressView{post: post, msgs: msgs, level: level, start: start, now: time.Now, log: log, counts: make(map[string]int), maxLen: gatewayMaxLen}
 }
 
-func (p *progressView) add(event contracts.BackendEvent) {
+func (p *progressView) add(event backend.Event) {
 	switch event.Kind {
 	case "result":
 		p.cost = event.Cost

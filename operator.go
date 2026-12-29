@@ -8,7 +8,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
@@ -17,7 +19,7 @@ const (
 	operatorPartSeparator = ","
 )
 
-var _ contracts.OperatorPoster = (*Gateway)(nil)
+var _ gateway.OperatorPoster = (*Gateway)(nil)
 
 // PostNoticeForOperator posts notice in lang into conv for the operator alone, every part marked so it stays out of the channel context.
 func (g *Gateway) PostNoticeForOperator(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
@@ -48,7 +50,7 @@ func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conver
 		switch err := g.c.DeleteMessage(ctx, conv.ID, partID); {
 		case err == nil:
 			removed++
-		case errors.Is(err, contracts.ErrMessageAbsent):
+		case errors.Is(err, gateway.ErrMessageAbsent):
 			gone++
 		default:
 			failed = errors.Join(failed, fmt.Errorf("discord operator withdraw: %w", err))
@@ -58,7 +60,7 @@ func (g *Gateway) WithdrawForOperator(ctx context.Context, conv contracts.Conver
 		return failed
 	}
 	if removed == 0 && gone > 0 {
-		return fmt.Errorf("discord operator withdraw: %w", contracts.ErrMessageAbsent)
+		return fmt.Errorf("discord operator withdraw: %w", gateway.ErrMessageAbsent)
 	}
 	return nil
 }

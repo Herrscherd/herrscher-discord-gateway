@@ -7,12 +7,14 @@ import (
 	"time"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const channelCategory = 4
 
-// ChannelAdmin adapts the dctl client to contracts.ChannelAdmin: session channel
+// ChannelAdmin adapts the dctl client to gateway.ChannelAdmin: session channel
 // creation/archival and posting.
 type ChannelAdmin struct{ bots *voiceBots }
 
@@ -94,7 +96,7 @@ func (a *ChannelAdmin) Send(ctx context.Context, channelID, content string) erro
 func (a *ChannelAdmin) ChannelRef(id string) string { return "<#" + id + ">" }
 
 // Platform adapts the dctl client to the neutral channel ports
-// contracts.ChannelReader and contracts.MenuRouter (the consumer's read/
+// gateway.ChannelReader and gateway.MenuRouter (the consumer's read/
 // channel-bootstrap/reaction/status/routed-menu surface).
 type Platform struct {
 	bots   *voiceBots
@@ -116,7 +118,7 @@ func (p *Platform) DefaultChannel() string { return p.bots.house.DefaultChannel(
 // EnsureChannel returns the channel named name, created under parentID when parentID
 // is set and at the top level otherwise. It returns an error that wraps the Discord
 // failure.
-func (p *Platform) EnsureChannel(ctx context.Context, parentID, name string) (contracts.Channel, error) {
+func (p *Platform) EnsureChannel(ctx context.Context, parentID, name string) (gateway.Channel, error) {
 	ensure := func() (*dctl.Channel, error) {
 		if parentID != "" {
 			target := p.bots.at(parentID)
@@ -126,16 +128,16 @@ func (p *Platform) EnsureChannel(ctx context.Context, parentID, name string) (co
 	}
 	channel, err := ensure()
 	if err != nil {
-		return contracts.Channel{}, fmt.Errorf("discord ensure channel: %w", err)
+		return gateway.Channel{}, fmt.Errorf("discord ensure channel: %w", err)
 	}
 	if channel == nil {
-		return contracts.Channel{}, nil
+		return gateway.Channel{}, nil
 	}
-	return contracts.Channel{ID: channel.ID, Name: channel.Name}, nil
+	return gateway.Channel{ID: channel.ID, Name: channel.Name}, nil
 }
 
-func readMessages(msgs []dctl.Message, owns func(userID string) bool) []contracts.Message {
-	out := make([]contracts.Message, 0, len(msgs))
+func readMessages(msgs []dctl.Message, owns func(userID string) bool) []gateway.Message {
+	out := make([]gateway.Message, 0, len(msgs))
 	for i := range msgs {
 		msg := msgs[i]
 		if operatorPost(msg, owns) {
@@ -150,7 +152,7 @@ func readMessages(msgs []dctl.Message, owns func(userID string) bool) []contract
 				Size:        attachment.Size,
 			})
 		}
-		out = append(out, contracts.Message{
+		out = append(out, gateway.Message{
 			ID:          msg.ID,
 			ChannelID:   msg.ChannelID,
 			Content:     msg.Content,
@@ -166,7 +168,7 @@ func readMessages(msgs []dctl.Message, owns func(userID string) bool) []contract
 // Read returns recent channel messages. A channel the router drives by push
 // returns nothing: that channel already has an inbound path, and two would
 // deliver every message twice.
-func (p *Platform) Read(ctx context.Context, channelID string, limit int, after string) ([]contracts.Message, error) {
+func (p *Platform) Read(ctx context.Context, channelID string, limit int, after string) ([]gateway.Message, error) {
 	if p.binds != nil && p.binds.Session(channelID) != "" {
 		return nil, nil
 	}
@@ -272,7 +274,7 @@ func (r renderAdapter) Delete(ctx context.Context, ch, messageID string) error {
 	return nil
 }
 
-// Prober adapts a cheap REST round-trip (/users/@me) to contracts.Prober.
+// Prober adapts a cheap REST round-trip (/users/@me) to gateway.Prober.
 type Prober struct{ c *dctl.Client }
 
 // NewProber returns a Prober that measures round-trips through the dctl client c.
@@ -291,7 +293,7 @@ func (p *Prober) Probe(ctx context.Context) (int64, error) {
 }
 
 var (
-	_ contracts.ChannelReader = (*Platform)(nil)
-	_ contracts.MenuRouter    = (*Platform)(nil)
-	_ contracts.ChannelAdmin  = (*ChannelAdmin)(nil)
+	_ gateway.ChannelReader = (*Platform)(nil)
+	_ gateway.MenuRouter    = (*Platform)(nil)
+	_ gateway.ChannelAdmin  = (*ChannelAdmin)(nil)
 )

@@ -8,10 +8,11 @@ import (
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
 func TestSelfRegisteredAsGateway(t *testing.T) {
-	for _, p := range contracts.Default.Gateways() {
+	for _, p := range plugin.Default.Gateways() {
 		if p.Manifest.Kind == "discord" {
 			if p.Gateway == nil {
 				t.Fatal("registered discord plugin has a nil gateway factory")
@@ -22,11 +23,11 @@ func TestSelfRegisteredAsGateway(t *testing.T) {
 			return
 		}
 	}
-	t.Fatal("discord gateway did not self-register into contracts.Default")
+	t.Fatal("discord gateway did not self-register into plugin.Default")
 }
 
 func TestNoGuildSettingIsDeclared(t *testing.T) {
-	for _, p := range contracts.Default.Gateways() {
+	for _, p := range plugin.Default.Gateways() {
 		if p.Manifest.Kind != "discord" {
 			continue
 		}
@@ -56,8 +57,8 @@ func TestSwitchSettingIgnoresCaseAndSpaces(t *testing.T) {
 }
 
 func TestPluginShipsItsSkill(t *testing.T) {
-	var p *contracts.Plugin
-	for _, cand := range contracts.Default.Plugins() {
+	var p *plugin.Plugin
+	for _, cand := range plugin.Default.Plugins() {
 		if cand.Manifest.Kind == "discord" {
 			c := cand
 			p = &c
@@ -90,14 +91,14 @@ func TestPluginShipsItsSkill(t *testing.T) {
 }
 
 func TestManifestDeclaresDisplayIdentity(t *testing.T) {
-	for _, p := range contracts.Default.Gateways() {
+	for _, p := range plugin.Default.Gateways() {
 		if p.Manifest.Kind == "discord" {
 			assertDisplayIdentity(t, p.Manifest)
 			assertDisplayIdentity(t, (&Gateway{}).Manifest())
 			return
 		}
 	}
-	t.Fatal("discord gateway did not self-register into contracts.Default")
+	t.Fatal("discord gateway did not self-register into plugin.Default")
 }
 
 func assertDisplayIdentity(t *testing.T, manifest contracts.Manifest) {

@@ -13,11 +13,13 @@ import (
 	"unicode/utf8"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type dispatchRecorder struct {
-	contracts.SessionControl
+	gateway.SessionControl
 
 	args       [][]string
 	principals []string
@@ -221,7 +223,7 @@ func TestSessionNameAutocompleteLeavesOutNamesOverTheDiscordLimit(t *testing.T) 
 }
 
 type blockingControl struct {
-	contracts.SessionControl
+	gateway.SessionControl
 }
 
 func (blockingControl) Dispatch(ctx context.Context, _ []string) (contracts.Result, error) {
@@ -299,7 +301,7 @@ func (a *answerLog) RoundTrip(req *http.Request) (*http.Response, error) {
 	}, nil
 }
 
-func autocompleteSlash(t *testing.T, ctrl contracts.SessionControl) (*slash, *answerLog) {
+func autocompleteSlash(t *testing.T, ctrl gateway.SessionControl) (*slash, *answerLog) {
 	t.Helper()
 	answers := &answerLog{}
 	client := dctl.New("t", "chan", dctl.WithHTTPClient(&http.Client{Transport: answers}))

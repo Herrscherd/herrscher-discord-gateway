@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func testSessionNames(incarnation string) string {
@@ -281,7 +283,7 @@ func TestTurnQuietVerbSilencesTheSessionsTurn(t *testing.T) {
 	withSessions(g, f, contracts.SessionInfo{Name: "s1", ChannelID: "c1"})
 	g.sinks.turns.startTurn("s1", "")
 
-	if _, err := g.silenceTurn(withPrincipal("session:s1"), contracts.Input{}); err != nil {
+	if _, err := g.silenceTurn(withPrincipal("session:s1"), command.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	if _, quiet := g.sinks.turns.closeTurn("s1"); !quiet {
@@ -294,7 +296,7 @@ func TestTurnQuietRefusesWithoutASession(t *testing.T) {
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
 	withSessions(g, f, contracts.SessionInfo{Name: "s1", ChannelID: "c1"})
 
-	_, err := g.silenceTurn(withPrincipal("local"), contracts.Input{})
+	_, err := g.silenceTurn(withPrincipal("local"), command.Input{})
 	if !errors.Is(err, contracts.ErrAccessRefused) {
 		t.Fatalf("err = %v, want a refusal for a caller that is not a session", err)
 	}
@@ -320,7 +322,7 @@ func TestQuietTurnThroughTheRouterIsSilencedForItsSessionOnly(t *testing.T) {
 
 	r.onMessage(context.Background(), ownerPing("fais vite"))
 	r.sinks.at("c1").handle(contracts.Event{SessionIncarnation: "inc1", Body: contracts.HumanEvent{}})
-	if _, err := g.silenceTurn(withPrincipal("session:ch-c1"), contracts.Input{}); err != nil {
+	if _, err := g.silenceTurn(withPrincipal("session:ch-c1"), command.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	r.sinks.at("c1").handle(sessionReply("inc1", "réponse muette"))
@@ -466,7 +468,7 @@ type orderingCtrl struct {
 	sent []string
 }
 
-func (c *orderingCtrl) Send(ctx context.Context, name string, in contracts.Inbound) error {
+func (c *orderingCtrl) Send(ctx context.Context, name string, in gateway.Inbound) error {
 	runtime.Gosched()
 	c.sent = append(c.sent, string(in.MessageID))
 	return c.fakeCtrl.Send(ctx, name, in)
@@ -484,7 +486,7 @@ func TestConcurrentSendsQueueTriggersInTheOrderTheySend(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range 20 {
 		trigger := msgRef{ch: "c1", id: fmt.Sprintf("m%d", i), author: "u1"}
-		inbound := contracts.Inbound{Author: "alice", Text: fmt.Sprintf("t%d", i), MessageID: contracts.MessageID(trigger.id)}
+		inbound := gateway.Inbound{Author: "alice", Text: fmt.Sprintf("t%d", i), MessageID: contracts.MessageID(trigger.id)}
 		wg.Go(func() {
 			if err := r.sendTriggered(ctx, order, "ch-c1", trigger, inbound); err != nil {
 				t.Errorf("sendTriggered: %v", err)
@@ -507,7 +509,7 @@ func TestTurnQuietIsRefusedOutsideAnOpenTurn(t *testing.T) {
 	g := dmGateway(&fakeClient{}, &fakeDMOpener{})
 	withSessions(g, f, contracts.SessionInfo{Name: "s1", ChannelID: "c1"})
 
-	_, err := g.silenceTurn(withPrincipal("session:s1"), contracts.Input{})
+	_, err := g.silenceTurn(withPrincipal("session:s1"), command.Input{})
 	requireRefused(t, err)
 	if !strings.Contains(err.Error(), g.msgs.say("discord.turn.quiet_refused", nil)) {
 		t.Fatalf("err = %v, want the quiet refusal text", err)
@@ -522,11 +524,11 @@ func TestTurnQuietFlagNeverCarriesIntoTheNextTurn(t *testing.T) {
 	ctx := withPrincipal("session:s1")
 
 	turns.startTurn("s1", "")
-	if _, err := g.silenceTurn(ctx, contracts.Input{}); err != nil {
+	if _, err := g.silenceTurn(ctx, command.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	turns.closeTurn("s1")
-	_, err := g.silenceTurn(ctx, contracts.Input{})
+	_, err := g.silenceTurn(ctx, command.Input{})
 	requireRefused(t, err)
 
 	turns.startTurn("s1", "")

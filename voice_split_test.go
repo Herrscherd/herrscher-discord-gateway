@@ -5,13 +5,13 @@ import (
 	"strings"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
 )
 
 func TestChannelPostSplitsLongTextInsteadOfRefusingIt(t *testing.T) {
 	house := &sendRecorder{}
 	g := voiceGateway(house)
-	in := contracts.Input{Args: map[string]string{"id": "c1", "text": strings.Repeat("a", gatewayMaxLen+10)}}
+	in := command.Input{Args: map[string]string{"id": "c1", "text": strings.Repeat("a", gatewayMaxLen+10)}}
 
 	if _, err := g.postChannel(context.Background(), in); err != nil {
 		t.Fatalf("postChannel() = %v, want the text split into parts", err)
@@ -24,7 +24,7 @@ func TestChannelPostSplitsLongTextInsteadOfRefusingIt(t *testing.T) {
 func TestChannelReplySplitsLongTextInsteadOfRefusingIt(t *testing.T) {
 	house := &sendRecorder{}
 	g := voiceGateway(house)
-	in := contracts.Input{Args: map[string]string{"id": "c1", "to": "m1", "text": strings.Repeat("a", gatewayMaxLen+10)}}
+	in := command.Input{Args: map[string]string{"id": "c1", "to": "m1", "text": strings.Repeat("a", gatewayMaxLen+10)}}
 
 	if _, err := g.replyMessage(context.Background(), in); err != nil {
 		t.Fatalf("replyMessage() = %v, want the text split into parts", err)

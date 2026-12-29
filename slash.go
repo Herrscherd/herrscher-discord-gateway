@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
@@ -21,7 +23,7 @@ type slash struct {
 	allow   *allowStore
 	members memberLookup
 	binds   *bindStore
-	ctrl    contracts.SessionControl
+	ctrl    gateway.SessionControl
 	comp    acker
 	router  *router
 	socket  *ws

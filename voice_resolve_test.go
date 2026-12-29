@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func TestAgentBotsResolveInParallel(t *testing.T) {
@@ -34,7 +34,7 @@ func TestAgentBotsResolveInParallel(t *testing.T) {
 		return nil, errors.New("unexpected token")
 	})
 	g := &Gateway{log: testLog(), voices: newVoiceBots(nil), agents: agentConnector{newBot: botsWith(transport)}}
-	voices := []contracts.AgentVoice{
+	voices := []gateway.AgentVoice{
 		{Agent: "bob", Token: botToken(t, "first")},
 		{Agent: "carol", Token: botToken(t, "second")},
 	}

@@ -10,10 +10,13 @@ import (
 	"time"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
-var _ contracts.CommandSource = (*Gateway)(nil)
+var _ plugin.CommandSource = (*Gateway)(nil)
 
 const (
 	readCap          = 100
@@ -26,39 +29,39 @@ const (
 // would produce `discord discord channel read`.
 //
 // Help and parameter texts are catalog keys, so a host resolves them in its own
-// language. It satisfies contracts.CommandSource.
-func (g *Gateway) Commands() ([]contracts.Command, error) {
+// language. It satisfies plugin.CommandSource.
+func (g *Gateway) Commands() ([]command.Command, error) {
 	var errs []error
-	name := func(text string) contracts.Name {
-		parsed, err := contracts.ParseName(text)
+	name := func(text string) command.Name {
+		parsed, err := command.ParseName(text)
 		if err != nil {
 			errs = append(errs, err)
 		}
 		return parsed
 	}
-	messageLeaves := []contracts.LeafNode{
-		contracts.Leaf(name("reply"), contracts.EffectSend, g.replyMessage).
+	messageLeaves := []command.LeafNode{
+		command.Leaf(name("reply"), contracts.EffectSend, g.replyMessage).
 			Access(contracts.ResourceConnection).
 			Bound(discordWaitLimit).
 			Help("discord.help.message_reply").
 			Param("id", "discord.param.channel_id", true).
 			Param("to", "discord.param.reply_to", true).
 			Param("text", "discord.param.text", true),
-		contracts.Leaf(name("react"), contracts.EffectWrite, g.reactMessage).
+		command.Leaf(name("react"), contracts.EffectWrite, g.reactMessage).
 			Access(contracts.ResourceConnection).
 			Bound(discordWaitLimit).
 			Help("discord.help.message_react").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
 			Param("emoji", "discord.param.emoji_add", true),
-		contracts.Leaf(name("unreact"), contracts.EffectWrite, g.unreactMessage).
+		command.Leaf(name("unreact"), contracts.EffectWrite, g.unreactMessage).
 			Access(contracts.ResourceConnection).
 			Bound(discordWaitLimit).
 			Help("discord.help.message_unreact").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true).
 			Param("emoji", "discord.param.emoji_remove", true),
-		contracts.Leaf(name("edit"), contracts.EffectWrite, g.editMessage).
+		command.Leaf(name("edit"), contracts.EffectWrite, g.editMessage).
 			Access(contracts.ResourceConnection).
 			Bound(discordWaitLimit).
 			Help("discord.help.message_edit").
@@ -67,72 +70,72 @@ func (g *Gateway) Commands() ([]contracts.Command, error) {
 			Param("text", "discord.param.new_body", true),
 	}
 	if g.deletes {
-		messageLeaves = append(messageLeaves, contracts.Leaf(name("delete"), contracts.EffectWrite, g.deleteMessage).
+		messageLeaves = append(messageLeaves, command.Leaf(name("delete"), contracts.EffectWrite, g.deleteMessage).
 			Access(contracts.ResourceConnection).
 			Bound(discordWaitLimit).
 			Help("discord.help.message_delete").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true))
 	}
-	commands := []contracts.Command{
-		contracts.Group(name("channel"),
-			contracts.Leaf(name("read"), contracts.EffectRead, g.readChannel).
+	commands := []command.Command{
+		command.Group(name("channel"),
+			command.Leaf(name("read"), contracts.EffectRead, g.readChannel).
 				Access(contracts.ResourceConnection).
 				Bound(discordWaitLimit).
 				Help("discord.help.channel_read").
 				Param("id", "discord.param.channel_id", true).
 				ValueParam("limit", "discord.param.limit", false).
 				ValueParam("after", "discord.param.after", false),
-			contracts.Leaf(name("post"), contracts.EffectSend, g.postChannel).
+			command.Leaf(name("post"), contracts.EffectSend, g.postChannel).
 				Access(contracts.ResourceConnection).
 				Bound(discordWaitLimit).
 				Help("discord.help.channel_post").
 				Param("id", "discord.param.channel_id", true).
 				Param("text", "discord.param.text", true),
 		),
-		contracts.Group(name("user"),
-			contracts.Leaf(name("dm"), contracts.EffectSend, g.dmUser).
+		command.Group(name("user"),
+			command.Leaf(name("dm"), contracts.EffectSend, g.dmUser).
 				Access(contracts.ResourceConnection).
 				Bound(discordWaitLimit).
 				Help("discord.help.user_dm").
 				Param("user", "discord.param.user_id", true).
 				Param("text", "discord.param.text", true),
 		),
-		contracts.Group(name("turn"),
-			contracts.Leaf(name("quiet"), contracts.EffectWrite, g.silenceTurn).
+		command.Group(name("turn"),
+			command.Leaf(name("quiet"), contracts.EffectWrite, g.silenceTurn).
 				Access(contracts.ResourceConnection).
 				Help("discord.help.turn_quiet"),
 		),
-		contracts.Group(name("message"), messageLeaves...),
-		contracts.Group(name("thread"),
-			contracts.Leaf(name("list"), contracts.EffectRead, g.listThreads).
+		command.Group(name("message"), messageLeaves...),
+		command.Group(name("thread"),
+			command.Leaf(name("list"), contracts.EffectRead, g.listThreads).
 				Access(contracts.ResourceConnection).
 				Bound(discordWaitLimit).
 				Help("discord.help.thread_list").
 				Param("id", "discord.param.channel_id", true),
-			contracts.Leaf(name("archive"), contracts.EffectWrite, g.archiveThread).
+			command.Leaf(name("archive"), contracts.EffectWrite, g.archiveThread).
 				Access(contracts.ResourceConnection).
 				Bound(discordWaitLimit).
 				Help("discord.help.thread_archive").
 				Param("id", "discord.param.thread_id", true),
-			contracts.Leaf(name("unarchive"), contracts.EffectWrite, g.unarchiveThread).
+			command.Leaf(name("unarchive"), contracts.EffectWrite, g.unarchiveThread).
 				Access(contracts.ResourceConnection).
 				Bound(discordWaitLimit).
 				Help("discord.help.thread_unarchive").
 				Param("id", "discord.param.thread_id", true),
 		),
-		contracts.Leaf(name("pins"), contracts.EffectRead, g.listPins).
+		command.Leaf(name("pins"), contracts.EffectRead, g.listPins).
 			Access(contracts.ResourceConnection).
 			Bound(discordWaitLimit).
 			Help("discord.help.pins").
 			Param("id", "discord.param.channel_id", true),
-		contracts.Leaf(name("pin"), contracts.EffectWrite, g.pinMessage).
+		command.Leaf(name("pin"), contracts.EffectWrite, g.pinMessage).
 			Access(contracts.ResourceConnection).
 			Bound(discordWaitLimit).
 			Help("discord.help.pin").
 			Param("id", "discord.param.channel_id", true).
 			Param("msg", "discord.param.message_id", true),
-		contracts.Leaf(name("unpin"), contracts.EffectWrite, g.unpinMessage).
+		command.Leaf(name("unpin"), contracts.EffectWrite, g.unpinMessage).
 			Access(contracts.ResourceConnection).
 			Bound(discordWaitLimit).
 			Help("discord.help.unpin").
@@ -145,7 +148,7 @@ func (g *Gateway) Commands() ([]contracts.Command, error) {
 	return commands, nil
 }
 
-func (g *Gateway) readChannel(ctx context.Context, input contracts.Input) (contracts.Result, error) {
+func (g *Gateway) readChannel(ctx context.Context, input command.Input) (contracts.Result, error) {
 	limit, _ := input.Lookup("limit")
 	after, _ := input.Lookup("after")
 	msgs, err := g.c.ReadMessages(ctx, input.Args["id"], capLimit(limit, readCap), after)
@@ -156,7 +159,7 @@ func (g *Gateway) readChannel(ctx context.Context, input contracts.Input) (contr
 	return contracts.DataResult(renderMessages(g.msgs, kept)), nil
 }
 
-func (g *Gateway) postChannel(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) postChannel(ctx context.Context, in command.Input) (contracts.Result, error) {
 	sent, err := g.Post(ctx, contracts.Conversation{ID: in.Args["id"]}, in.Args["text"])
 	if err != nil {
 		return contracts.Result{}, err
@@ -164,7 +167,7 @@ func (g *Gateway) postChannel(ctx context.Context, in contracts.Input) (contract
 	return contracts.DataResult(g.msgs.say("discord.result.posted", map[string]any{idArg: string(sent)})), nil
 }
 
-func (g *Gateway) replyMessage(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) replyMessage(ctx context.Context, in command.Input) (contracts.Result, error) {
 	sent, err := g.Reply(ctx, contracts.Conversation{ID: in.Args["id"]}, contracts.MessageID(in.Args["to"]), in.Args["text"])
 	if err != nil {
 		return contracts.Result{}, err
@@ -172,28 +175,28 @@ func (g *Gateway) replyMessage(ctx context.Context, in contracts.Input) (contrac
 	return contracts.DataResult(g.msgs.say("discord.result.replied", map[string]any{idArg: string(sent)})), nil
 }
 
-func (g *Gateway) reactMessage(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) reactMessage(ctx context.Context, in command.Input) (contracts.Result, error) {
 	if err := g.c.React(ctx, in.Args["id"], in.Args["msg"], in.Args["emoji"]); err != nil {
 		return contracts.Result{}, fmt.Errorf("discord message react: %w", err)
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.reacted", nil)), nil
 }
 
-func (g *Gateway) unreactMessage(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) unreactMessage(ctx context.Context, in command.Input) (contracts.Result, error) {
 	if err := g.c.Unreact(ctx, in.Args["id"], in.Args["msg"], in.Args["emoji"]); err != nil {
 		return contracts.Result{}, fmt.Errorf("discord message unreact: %w", err)
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.unreacted", nil)), nil
 }
 
-func (g *Gateway) editMessage(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) editMessage(ctx context.Context, in command.Input) (contracts.Result, error) {
 	if err := g.Edit(ctx, in.Args["id"], in.Args["msg"], in.Args["text"]); err != nil {
 		return contracts.Result{}, err
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.edited", nil)), nil
 }
 
-func (g *Gateway) deleteMessage(ctx context.Context, input contracts.Input) (contracts.Result, error) {
+func (g *Gateway) deleteMessage(ctx context.Context, input command.Input) (contracts.Result, error) {
 	if err := g.ownMessage(ctx, input.Args["id"], input.Args["msg"]); err != nil {
 		return contracts.Result{}, err
 	}
@@ -203,7 +206,7 @@ func (g *Gateway) deleteMessage(ctx context.Context, input contracts.Input) (con
 	return contracts.DataResult(g.msgs.say("discord.result.deleted", nil)), nil
 }
 
-func (g *Gateway) listThreads(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) listThreads(ctx context.Context, in command.Input) (contracts.Result, error) {
 	threads, err := g.c.ActiveThreads(ctx, in.Args["id"])
 	if err != nil {
 		return contracts.Result{}, fmt.Errorf("discord thread list: %w", err)
@@ -222,21 +225,21 @@ func renderThreads(texts messages, threads []dctl.Channel) string {
 	return strings.Join(lines, "\n")
 }
 
-func (g *Gateway) archiveThread(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) archiveThread(ctx context.Context, in command.Input) (contracts.Result, error) {
 	if err := g.c.ArchiveThread(ctx, in.Args["id"]); err != nil {
 		return contracts.Result{}, fmt.Errorf("discord thread archive: %w", err)
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.archived", nil)), nil
 }
 
-func (g *Gateway) unarchiveThread(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) unarchiveThread(ctx context.Context, in command.Input) (contracts.Result, error) {
 	if err := g.c.UnarchiveThread(ctx, in.Args["id"]); err != nil {
 		return contracts.Result{}, fmt.Errorf("discord thread unarchive: %w", err)
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.unarchived", nil)), nil
 }
 
-func (g *Gateway) listPins(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) listPins(ctx context.Context, in command.Input) (contracts.Result, error) {
 	pins, err := g.c.PinnedMessages(ctx, in.Args["id"])
 	if err != nil {
 		return contracts.Result{}, fmt.Errorf("discord pins: %w", err)
@@ -245,14 +248,14 @@ func (g *Gateway) listPins(ctx context.Context, in contracts.Input) (contracts.R
 	return contracts.DataResult(renderMessages(g.msgs, kept)), nil
 }
 
-func (g *Gateway) pinMessage(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) pinMessage(ctx context.Context, in command.Input) (contracts.Result, error) {
 	if err := g.c.PinMessage(ctx, in.Args["id"], in.Args["msg"]); err != nil {
 		return contracts.Result{}, fmt.Errorf("discord pin: %w", err)
 	}
 	return contracts.DataResult(g.msgs.say("discord.result.pinned", nil)), nil
 }
 
-func (g *Gateway) unpinMessage(ctx context.Context, in contracts.Input) (contracts.Result, error) {
+func (g *Gateway) unpinMessage(ctx context.Context, in command.Input) (contracts.Result, error) {
 	if err := g.c.UnpinMessage(ctx, in.Args["id"], in.Args["msg"]); err != nil {
 		return contracts.Result{}, fmt.Errorf("discord unpin: %w", err)
 	}

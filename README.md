@@ -625,10 +625,10 @@ names the setting, for the host to show the operator.
 
 When a notice cannot be rendered, `Notify` posts a fallback text that names the
 failure, then returns the render error. That error satisfies
-`errors.Is(err, contracts.ErrNoticeFallbackPosted)`, which says the fallback is already in the channel.
+`errors.Is(err, gateway.ErrNoticeFallbackPosted)`, which says the fallback is already in the channel.
 The host must not call `Notify` again for that notice, nor post `Degrade` behind it, or
 the operator receives the message twice. If the fallback itself cannot be posted,
-`Notify` returns the error of the post, which does not satisfy `contracts.ErrNoticeFallbackPosted`:
+`Notify` returns the error of the post, which does not satisfy `gateway.ErrNoticeFallbackPosted`:
 the gateway posted nothing for that notice, so the host decides whether to retry.
 
 ## Reconnection
@@ -646,7 +646,7 @@ during that restart are not delivered.
 
 ## Sending files
 
-The gateway implements `contracts.FileSender`: `SendFiles` posts a text with files
+The gateway implements `gateway.FileSender`: `SendFiles` posts a text with files
 attached. A long text is split into parts posted first, and the files go in batches of at most
 ten files and 9 MiB, under the Discord limits for a message so the request envelope fits. The first message is a reply
 when the host gives a reply target, and the rest are plain posts. A part or a batch

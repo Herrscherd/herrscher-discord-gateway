@@ -9,12 +9,14 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func TestThreadWithoutLiveSessionTakesTheParentProject(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	requireNoError(t, r.binds.MarkThread("t1", "c1"))
 
@@ -32,7 +34,7 @@ func TestThreadWithoutLiveSessionTakesTheParentProject(t *testing.T) {
 
 func TestForkingIntoAThreadSaysWhereTheWorkWent(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	c.nextThreadID = "t1"
 
@@ -51,7 +53,7 @@ func TestForkingIntoAThreadSaysWhereTheWorkWent(t *testing.T) {
 
 func TestThreadRequestOpensAPrivateThreadAndWorksThere(t *testing.T) {
 	r, ctrl, c, f := newTestRouterRendering(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	c.nextThreadID = "t1"
 
@@ -83,7 +85,7 @@ func TestThreadRequestOpensAPrivateThreadAndWorksThere(t *testing.T) {
 
 func TestThreadInheritsTheChannelRenderLevel(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	c.nextThreadID = "t1"
 	if err := r.binds.SetLevel("c1", levelFull); err != nil {
@@ -133,7 +135,7 @@ func TestBlankedThreadMessageIsReadBack(t *testing.T) {
 
 func TestThreadFailureFallsBackToTheChannelOutLoud(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	c.threadErr = errors.New("missing permission")
 
@@ -149,7 +151,7 @@ func TestThreadFailureFallsBackToTheChannelOutLoud(t *testing.T) {
 
 func TestThreadWithoutItsMemberIsNotUsed(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	c.memberErr = errors.New("forbidden")
 
@@ -162,7 +164,7 @@ func TestThreadWithoutItsMemberIsNotUsed(t *testing.T) {
 
 func TestThreadWithoutItsMemberIsDeleted(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	c.memberErr = errors.New("forbidden")
 
@@ -177,7 +179,7 @@ func TestOrphanThreadSurvivesAFailedDelete(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
 	var logs bytes.Buffer
 	r.log = bufferLog(&logs)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	c.memberErr = errors.New("forbidden")
 	c.deleteChanErr = errors.New("missing permission")
@@ -197,7 +199,7 @@ func TestOrphanThreadSurvivesAFailedDelete(t *testing.T) {
 
 func TestRebindingInsideAThreadStaysInIt(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	if err := r.binds.BindThread("t1", "t1", "c1", "ch-t1"); err != nil {
 		t.Fatal(err)
@@ -302,7 +304,7 @@ func TestThreadWordInsideAThreadDoesNotForkAgain(t *testing.T) {
 
 func TestASupportChannelOpensAThreadPerPing(t *testing.T) {
 	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 
 	rememberProject(t, r.binds, "c1")
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
@@ -326,7 +328,7 @@ func TestASupportChannelOpensAThreadPerPing(t *testing.T) {
 
 func TestTheSupportRoomUsesItsBoundProject(t *testing.T) {
 	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 
 	rememberProject(t, r.binds, "c1")
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
@@ -342,7 +344,7 @@ func TestTheSupportRoomUsesItsBoundProject(t *testing.T) {
 
 func TestASupportThreadThatCannotOpenAnswersInTheChannelOutLoud(t *testing.T) {
 	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	c.publicErr = errors.New("403: Missing Permissions")
 
@@ -358,7 +360,7 @@ func TestASupportThreadThatCannotOpenAnswersInTheChannelOutLoud(t *testing.T) {
 
 func TestAPingInsideASupportThreadStaysThere(t *testing.T) {
 	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	r.onMessage(context.Background(), supportPing("m1", "corrige herrscher"))
 	thread := ctrl.created[0].ChannelID
@@ -379,7 +381,7 @@ func TestAPingInsideASupportThreadStaysThere(t *testing.T) {
 
 func TestASupportThreadInheritsTheChannelRenderLevel(t *testing.T) {
 	r, ctrl, _ := newTestRouterOn(t, bindStoreInMode(t, supportMode))
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	if err := r.binds.SetLevel("c1", levelSilent); err != nil {
 		t.Fatal(err)
 	}

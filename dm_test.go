@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
 )
 
 type fakeDMOpener struct {
@@ -37,8 +38,8 @@ func withPrincipal(principal string) context.Context {
 	return contracts.WithPrincipal(context.Background(), principal)
 }
 
-func dmInput(user, text string) contracts.Input {
-	return contracts.Input{Args: map[string]string{"user": user, "text": text}}
+func dmInput(user, text string) command.Input {
+	return command.Input{Args: map[string]string{"user": user, "text": text}}
 }
 
 func withOpener(t *testing.T, g *Gateway, userID string) {

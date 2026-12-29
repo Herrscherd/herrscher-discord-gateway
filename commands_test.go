@@ -7,29 +7,32 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
 const testKind = "gw"
 
-func mountOf(t *testing.T, g *Gateway) *contracts.Tree {
+func mountOf(t *testing.T, g *Gateway) *command.Tree {
 	t.Helper()
 	commands, err := g.Commands()
 	if err != nil {
 		t.Fatalf("declaring the gateway commands: %v", err)
 	}
-	kind, err := contracts.ParseName(testKind)
+	kind, err := command.ParseName(testKind)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var tree contracts.Tree
-	if err := tree.Insert(contracts.PluginRoot(), contracts.Family(kind, contracts.RoleOperator, commands...)); err != nil {
+	var tree command.Tree
+	if err := tree.Insert(command.PluginRoot(), command.Family(kind, contracts.RoleOperator, commands...)); err != nil {
 		t.Fatalf("mounting the gateway commands: %v", err)
 	}
 	return &tree
 }
 
-func cmdNamed(t *testing.T, g *Gateway, path ...string) contracts.MountedLeaf {
+func cmdNamed(t *testing.T, g *Gateway, path ...string) command.MountedLeaf {
 	t.Helper()
 	leaf, rest, ok := mountOf(t, g).Lookup(append([]string{testKind}, path...))
 	if !ok || len(rest) != 0 {
@@ -39,7 +42,7 @@ func cmdNamed(t *testing.T, g *Gateway, path ...string) contracts.MountedLeaf {
 }
 
 func TestCommandsAreDeclaredUnprefixed(t *testing.T) {
-	var _ contracts.CommandSource = (*Gateway)(nil)
+	var _ plugin.CommandSource = (*Gateway)(nil)
 
 	g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
 	specs := mountOf(t, g).Specs()
@@ -92,7 +95,7 @@ func TestDeleteRefusesAnotherAuthorsMessage(t *testing.T) {
 	f := &fakeClient{getMsg: &dctl.Message{ID: "m1", Author: dctl.Author{ID: "u9", Username: "ana"}}}
 	g := deleting(f)
 	_, err := runText(context.Background(), cmdNamed(t, g, "message", "delete"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1"}})
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1"}})
 	if err == nil {
 		t.Fatal("deleting a message this bot did not write must be refused")
 	}
@@ -108,7 +111,7 @@ func TestDeleteAcceptsTheBotsOwnMessage(t *testing.T) {
 	f := &fakeClient{getMsg: &dctl.Message{ID: "m1", Author: dctl.Author{ID: "app1", Username: "bot"}}}
 	g := deleting(f)
 	if _, err := runText(context.Background(), cmdNamed(t, g, "message", "delete"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}); err != nil {
 		t.Fatalf("delete of the bot's own message: %v", err)
 	}
 	if len(f.deleted) != 1 || f.deleted[0] != "c1/m1" {
@@ -120,14 +123,14 @@ func TestDeleteRefusesWhenAuthorshipCannotBeChecked(t *testing.T) {
 	f := &fakeClient{getErr: errors.New("discord says no")}
 	g := deleting(f)
 	if _, err := runText(context.Background(), cmdNamed(t, g, "message", "delete"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}); err == nil {
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}); err == nil {
 		t.Fatal("an unreadable message must not be deleted")
 	}
 
 	f = &fakeClient{}
 	g = deleting(f)
 	if _, err := runText(context.Background(), cmdNamed(t, g, "message", "delete"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}); err == nil {
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}); err == nil {
 		t.Fatal("a message that does not come back must not be deleted")
 	}
 	if len(f.deleted) != 0 {
@@ -142,7 +145,7 @@ func TestChannelReadRendersAuthorsAndIDs(t *testing.T) {
 	}}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	out, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1"}})
+		command.Input{Args: map[string]string{"id": "c1"}})
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -167,7 +170,7 @@ func TestChannelReadKeepsBotMessages(t *testing.T) {
 	f := &fakeClient{read: []dctl.Message{{ID: "2", Content: "an answer", Author: dctl.Author{ID: "u3", Username: "bot", Bot: true}}}}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	out, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1"}})
+		command.Input{Args: map[string]string{"id": "c1"}})
 	requireNoError(t, err)
 	if !strings.Contains(out, "an answer") {
 		t.Fatalf("a bot message must survive an explicit read: %q", out)
@@ -178,7 +181,7 @@ func TestChannelReadCapsTheLimit(t *testing.T) {
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	if _, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1", "limit": "5000"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "limit": "5000"}}); err != nil {
 		t.Fatalf("read: %v", err)
 	}
 	if f.readLimit != readCap {
@@ -186,7 +189,7 @@ func TestChannelReadCapsTheLimit(t *testing.T) {
 	}
 	f.readLimit = 0
 	if _, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1", "limit": "abc"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "limit": "abc"}}); err != nil {
 		t.Fatalf("read: %v", err)
 	}
 	if f.readLimit != readCap {
@@ -194,7 +197,7 @@ func TestChannelReadCapsTheLimit(t *testing.T) {
 	}
 	f.readLimit = -1
 	if _, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1", "limit": "0"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "limit": "0"}}); err != nil {
 		t.Fatalf("read: %v", err)
 	}
 	if f.readLimit != readCap {
@@ -202,7 +205,7 @@ func TestChannelReadCapsTheLimit(t *testing.T) {
 	}
 	f.readLimit = -1
 	if _, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1", "limit": "-1"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "limit": "-1"}}); err != nil {
 		t.Fatalf("read: %v", err)
 	}
 	if f.readLimit != readCap {
@@ -213,7 +216,7 @@ func TestChannelReadCapsTheLimit(t *testing.T) {
 func TestChannelReadSaysWhenEmpty(t *testing.T) {
 	g := NewGateway(&fakeClient{}, testRun(), testMessages(), testLog())
 	out, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1"}})
+		command.Input{Args: map[string]string{"id": "c1"}})
 	if err != nil {
 		t.Fatalf("an empty channel is not an error: %v", err)
 	}
@@ -229,7 +232,7 @@ func TestChannelReadFlattensAForgedLine(t *testing.T) {
 	}}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	out, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1"}})
+		command.Input{Args: map[string]string{"id": "c1"}})
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -258,7 +261,7 @@ func TestChannelReadNamesAnAttachmentOnlyMessage(t *testing.T) {
 	}}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	out, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1"}})
+		command.Input{Args: map[string]string{"id": "c1"}})
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -276,7 +279,7 @@ func TestWriteCommandsReachTheClient(t *testing.T) {
 	ctx := context.Background()
 
 	if _, err := runText(ctx, cmdNamed(t, g, "channel", "post"),
-		contracts.Input{Args: map[string]string{"id": "c1", "text": "yo"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "text": "yo"}}); err != nil {
 		t.Fatalf("post: %v", err)
 	}
 	if len(f.sent) != 1 || f.sent[0] != (outMsg{"c1", "yo"}) {
@@ -284,7 +287,7 @@ func TestWriteCommandsReachTheClient(t *testing.T) {
 	}
 
 	if _, err := runText(ctx, cmdNamed(t, g, "message", "edit"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1", "text": "fixed"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1", "text": "fixed"}}); err != nil {
 		t.Fatalf("edit: %v", err)
 	}
 	if len(f.edited) != 1 || f.edited[0] != (outEdit{"c1", "m1", "fixed"}) {
@@ -299,21 +302,21 @@ func TestChannelReadReactUnreactWrapTheClientError(t *testing.T) {
 	f := &fakeClient{readErr: sentinel}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	if _, err := runText(ctx, cmdNamed(t, g, "channel", "read"),
-		contracts.Input{Args: map[string]string{"id": "c1"}}); !errors.Is(err, sentinel) {
+		command.Input{Args: map[string]string{"id": "c1"}}); !errors.Is(err, sentinel) {
 		t.Fatalf("channel read must wrap the client error, got %v", err)
 	}
 
 	f = &fakeClient{reactErr: sentinel}
 	g = NewGateway(f, testRun(), testMessages(), testLog())
 	if _, err := runText(ctx, cmdNamed(t, g, "message", "react"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}}); !errors.Is(err, sentinel) {
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}}); !errors.Is(err, sentinel) {
 		t.Fatalf("message react must wrap the client error, got %v", err)
 	}
 
 	f = &fakeClient{unreactErr: sentinel}
 	g = NewGateway(f, testRun(), testMessages(), testLog())
 	if _, err := runText(ctx, cmdNamed(t, g, "message", "unreact"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}}); !errors.Is(err, sentinel) {
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}}); !errors.Is(err, sentinel) {
 		t.Fatalf("message unreact must wrap the client error, got %v", err)
 	}
 }
@@ -338,7 +341,7 @@ func TestReactVerbsReachTheClient(t *testing.T) {
 	ctx := context.Background()
 
 	if _, err := runText(ctx, cmdNamed(t, g, "message", "reply"),
-		contracts.Input{Args: map[string]string{"id": "c1", "to": "m1", "text": "sure"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "to": "m1", "text": "sure"}}); err != nil {
 		t.Fatalf("reply: %v", err)
 	}
 	if len(f.replied) != 1 || f.replied[0] != (outReply{"c1", "m1", "sure"}) {
@@ -346,7 +349,7 @@ func TestReactVerbsReachTheClient(t *testing.T) {
 	}
 
 	if _, err := runText(ctx, cmdNamed(t, g, "message", "react"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}}); err != nil {
 		t.Fatalf("react: %v", err)
 	}
 	if len(f.reacted) != 1 || f.reacted[0] != (outReact{"c1", "m1", "👀"}) {
@@ -354,7 +357,7 @@ func TestReactVerbsReachTheClient(t *testing.T) {
 	}
 
 	if _, err := runText(ctx, cmdNamed(t, g, "message", "unreact"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}}); err != nil {
 		t.Fatalf("unreact: %v", err)
 	}
 	if len(f.unreacted) != 1 || f.unreacted[0] != (outReact{"c1", "m1", "👀"}) {
@@ -368,8 +371,8 @@ func TestEveryVerbThatCallsDiscordOutlastsARateLimit(t *testing.T) {
 		if path == "turn quiet" {
 			continue
 		}
-		if spec.Bound <= contracts.DefaultBound {
-			t.Errorf("%s may run for %s, want more than the default %s", path, spec.Bound, contracts.DefaultBound)
+		if spec.Bound <= command.DefaultBound {
+			t.Errorf("%s may run for %s, want more than the default %s", path, spec.Bound, command.DefaultBound)
 		}
 	}
 }

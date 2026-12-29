@@ -15,6 +15,7 @@ import (
 	"time"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
 )
 
 const (
@@ -158,7 +159,7 @@ func sleepContext(ctx context.Context, wait time.Duration) error {
 	}
 }
 
-func (g *Gateway) dmUser(ctx context.Context, input contracts.Input) (contracts.Result, error) {
+func (g *Gateway) dmUser(ctx context.Context, input command.Input) (contracts.Result, error) {
 	userID := input.Args["user"]
 	if err := g.authorizeDM(ctx, userID); err != nil {
 		return contracts.Result{}, err
@@ -265,7 +266,7 @@ func (g *Gateway) sessionNameOf(incarnation string) string {
 	return g.incarnations.nameOf(incarnation, g.slash.ctrl.Sessions)
 }
 
-func (g *Gateway) silenceTurn(ctx context.Context, _ contracts.Input) (contracts.Result, error) {
+func (g *Gateway) silenceTurn(ctx context.Context, _ command.Input) (contracts.Result, error) {
 	session, isSession := strings.CutPrefix(contracts.PrincipalFrom(ctx), sessionPrincipal)
 	if !isSession || session == "" {
 		return contracts.Result{}, contracts.AccessRefused(g.msgs.say("discord.turn.quiet_refused", nil))

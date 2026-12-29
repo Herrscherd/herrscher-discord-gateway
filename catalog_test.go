@@ -4,20 +4,21 @@ import (
 	"context"
 	"testing"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
-func registeredDescriptor(t *testing.T) contracts.Plugin {
+func registeredDescriptor(t *testing.T) plugin.Plugin {
 	t.Helper()
-	gateways := contracts.Default.Gateways()
+	gateways := plugin.Default.Gateways()
 	for idx := range gateways {
 		if gateways[idx].Manifest.Kind == gatewayKind {
 			return gateways[idx]
 		}
 	}
 	t.Fatal("the gateway descriptor is not registered")
-	return contracts.Plugin{}
+	return plugin.Plugin{}
 }
 
 func TestDescriptorCatalogFeedsAHost(t *testing.T) {
@@ -81,7 +82,7 @@ func TestWriteResultsSpeakTheGatewayLanguage(t *testing.T) {
 	g := NewGateway(&fakeClient{}, testRun(), msgs, testLog())
 	ctx := context.Background()
 	out, err := runText(ctx, cmdNamed(t, g, "message", "reply"),
-		contracts.Input{Args: map[string]string{"id": "c1", "to": "m1", "text": "yo"}})
+		command.Input{Args: map[string]string{"id": "c1", "to": "m1", "text": "yo"}})
 	if err != nil {
 		t.Fatalf("reply: %v", err)
 	}
@@ -89,7 +90,7 @@ func TestWriteResultsSpeakTheGatewayLanguage(t *testing.T) {
 		t.Fatalf("reply result = %q, want %q", out, "réponse m2 envoyée")
 	}
 	out, err = runText(ctx, cmdNamed(t, g, "message", "react"),
-		contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}})
+		command.Input{Args: map[string]string{"id": "c1", "msg": "m1", "emoji": "👀"}})
 	if err != nil {
 		t.Fatalf("react: %v", err)
 	}

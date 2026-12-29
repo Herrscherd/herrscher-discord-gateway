@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type placedClient struct{ *fakeClient }
@@ -17,7 +19,7 @@ func (placedClient) PlaceNames(context.Context, string) (placeNames, error) {
 	return placeNames{server: "herrscher", room: "general"}, nil
 }
 
-func contextOf(in contracts.Inbound) string {
+func contextOf(in gateway.Inbound) string {
 	if in.Context == nil {
 		return ""
 	}

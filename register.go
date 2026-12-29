@@ -13,8 +13,11 @@ import (
 	"strings"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
 //go:embed skills
@@ -59,9 +62,9 @@ func init() {
 		{Key: headsSetting, Env: headsEnv, Help: "discord.setting.heads_file"},
 		{Key: "message_deletes", Env: "DISCORD_MESSAGE_DELETES", Help: "discord.setting.message_deletes"},
 	}
-	contracts.Register(contracts.Plugin{
+	plugin.Register(plugin.Plugin{
 		Manifest: manifest,
-		Gateway: func(ctx context.Context, cfg contracts.PluginConfig) (contracts.GatewaySet, error) {
+		Gateway: func(ctx context.Context, cfg contracts.PluginConfig) (plugin.GatewaySet, error) {
 			return NewGatewaySet(ctx, cfg, slog.Default())
 		},
 		Skills:  shipSkills,
@@ -92,41 +95,41 @@ func operatorMessages(raw string, log *slog.Logger) (messages, error) {
 
 // NewGatewaySet builds the Discord channel from config: it wires the outbound
 // gateway, the read/status reader, the channel admin and the reachability prober.
-func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Logger) (contracts.GatewaySet, error) {
+func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Logger) (plugin.GatewaySet, error) {
 	log = log.With("gateway", gatewayKind)
 	msgs, err := gatewayMessages(cfg, log)
 	if err != nil {
-		return contracts.GatewaySet{}, err
+		return plugin.GatewaySet{}, err
 	}
 	run := lifetimeFrom(ctx)
 	token := cfg.Get(botSettingKey)
 	owner := cfg.Get("owner")
 	bot := dctl.New(token, "", dctl.WithGlobalCommands())
 	voices := newVoiceBots(bot)
-	gateway := NewGateway(voicedClient{voices}, run, msgs, log)
-	gateway.voices = voices
-	gateway.owner = owner
-	gateway.dms = newDMChannels(token, discordAPIBase, &http.Client{Timeout: dmRequestTimeout})
+	chatGateway := NewGateway(voicedClient{voices}, run, msgs, log)
+	chatGateway.voices = voices
+	chatGateway.owner = owner
+	chatGateway.dms = newDMChannels(token, discordAPIBase, &http.Client{Timeout: dmRequestTimeout})
 	plat := NewPlatform(voices)
 	bindPath, err := bindStorePath()
 	if err != nil {
-		return contracts.GatewaySet{}, err
+		return plugin.GatewaySet{}, err
 	}
 	binds := newBindStore(bindPath, log)
 	plat.binds = binds
 
 	level := verbositySetting().read(cfg.Get(verbositySettingKey), msgs)
-	gateway.langs = sessionLanguages{ctrl: func() contracts.SessionControl { return gateway.slash.ctrl }, binds: binds}
+	chatGateway.langs = sessionLanguages{ctrl: func() gateway.SessionControl { return chatGateway.slash.ctrl }, binds: binds}
 	sinks := newSinks(sinkWiring{
 		run:   run,
 		rc:    renderAdapter{plat},
 		owner: owner,
 		tidy:  switchSetting(cfg.Get("tidy_pings"), false),
 		base:  msgs,
-		langs: gateway.langs,
+		langs: chatGateway.langs,
 		rooms: roomSessions{
-			nameOf:          gateway.sessionNameOf,
-			incarnationOf:   gateway.incarnationOf,
+			nameOf:          chatGateway.sessionNameOf,
+			incarnationOf:   chatGateway.incarnationOf,
 			boundTo:         binds.SessionsIn,
 			rememberProject: binds.RememberProject,
 		},
@@ -137,24 +140,24 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 		}
 		return level
 	})
-	gateway.sinks = sinks
+	chatGateway.sinks = sinks
 
 	appID, err := bot.Interactions().AppID(ctx)
 	if err != nil {
-		return contracts.GatewaySet{}, fmt.Errorf("discord gateway: resolve application id: %w", err)
+		return plugin.GatewaySet{}, fmt.Errorf("discord gateway: resolve application id: %w", err)
 	}
 
-	gateway.deletes = switchSetting(cfg.Get("message_deletes"), false)
-	gateway.banner = bannerSetting().read(cfg.Get(bannerSettingKey), msgs)
-	gateway.selfID = appID
+	chatGateway.deletes = switchSetting(cfg.Get("message_deletes"), false)
+	chatGateway.banner = bannerSetting().read(cfg.Get(bannerSettingKey), msgs)
+	chatGateway.selfID = appID
 	plat.selfID = appID
 
 	allowPath, err := allowStorePath()
 	if err != nil {
-		return contracts.GatewaySet{}, err
+		return plugin.GatewaySet{}, err
 	}
-	gateway.slash = newSlash(bot.Interactions(), bot.Components(), gatewayURL, token, newAllowStore(allowPath, log), binds, msgs, log)
-	gateway.slash.members = newMemberCache(bot.Members(), memberRolesTTL)
+	chatGateway.slash = newSlash(bot.Interactions(), bot.Components(), gatewayURL, token, newAllowStore(allowPath, log), binds, msgs, log)
+	chatGateway.slash.members = newMemberCache(bot.Members(), memberRolesTTL)
 	address := defaultAddress(appID)
 	address.requireMention = switchSetting(cfg.Get("require_mention"), address.requireMention)
 	address.threadRequireMention = switchSetting(cfg.Get("thread_require_mention"), address.threadRequireMention)
@@ -169,8 +172,8 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 		log.Warn("free response channels set without an agent, so replies there get no persona gating their tools")
 	}
 
-	gateway.slash.router = newRouter(
-		func() contracts.SessionControl { return gateway.slash.ctrl },
+	chatGateway.slash.router = newRouter(
+		func() gateway.SessionControl { return chatGateway.slash.ctrl },
 		voicedClient{voices}, binds, sinks, msgs, log,
 		routerConfig{
 			owner:           owner,
@@ -178,7 +181,7 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 			voices:          voices,
 			contextMessages: intSetting(cfg.Get("context_messages"), defaultContextMessages),
 			playbook:        strSetting(cfg.Get("playbook"), "pr-job"),
-			capabilities:    gateway.offeredCapabilities(),
+			capabilities:    chatGateway.offeredCapabilities(),
 			agent:           agent,
 			access: accessSettings{
 				users:    newIDSet(cfg.Get("allowed_users")),
@@ -192,8 +195,8 @@ func NewGatewaySet(ctx context.Context, cfg contracts.PluginConfig, log *slog.Lo
 			scope:   scope,
 		},
 	)
-	return contracts.GatewaySet{
-		Gateway: gateway,
+	return plugin.GatewaySet{
+		Gateway: chatGateway,
 		Reader:  plat,
 		Admin:   NewChannelAdmin(voices),
 		Prober:  NewProber(bot),

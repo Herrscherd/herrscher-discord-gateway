@@ -3,7 +3,7 @@ package discord
 import (
 	"context"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type channelDelete struct {
@@ -49,7 +49,7 @@ func (r *router) endConversation(ctx context.Context, conversationID string) {
 	}
 }
 
-func (r *router) closeGone(ctx context.Context, ctrl contracts.SessionControl, session, conv string) {
+func (r *router) closeGone(ctx context.Context, ctrl gateway.SessionControl, session, conv string) {
 	if _, err := ctrl.Close(ctx, session, false); err == nil {
 		r.log.Info("conversation deleted, session closed", "conv", conv, "session", session)
 		return

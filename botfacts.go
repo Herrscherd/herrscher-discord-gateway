@@ -5,7 +5,8 @@ import (
 	"time"
 
 	"github.com/Herrscherd/dctl"
-	contracts "github.com/Herrscherd/herrscher-contracts"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const factsTTL = time.Minute
@@ -13,7 +14,7 @@ const factsTTL = time.Minute
 type slowFacts struct {
 	application dctl.Application
 	commands    []dctl.RegisteredCommand
-	banner      contracts.Picture
+	banner      gateway.Picture
 }
 
 type cachedFacts struct {

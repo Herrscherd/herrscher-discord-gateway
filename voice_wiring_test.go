@@ -12,8 +12,9 @@ import (
 	"time"
 
 	"github.com/Herrscherd/dctl"
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/coder/websocket"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type tokenAppIDs struct{ known string }
@@ -66,9 +67,9 @@ func (tr blockingAppID) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 }
 
-func botToken(t *testing.T, secret string) contracts.BotToken {
+func botToken(t *testing.T, secret string) gateway.BotToken {
 	t.Helper()
-	token, err := contracts.NewBotToken(secret)
+	token, err := gateway.NewBotToken(secret)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +141,7 @@ func TestAgentWithATokenGetsItsOwnSocketAndAFailedOneIsSkipped(t *testing.T) {
 	identify := make(chan identified, 4)
 	url := identifyingGateway(t, identify)
 	g := &Gateway{log: testLog(), voices: newVoiceBots(nil), agents: agentConnector{wsURL: url, newBot: botsWith(tokenAppIDs{known: "good"})}}
-	voices := []contracts.AgentVoice{
+	voices := []gateway.AgentVoice{
 		{Agent: "bob", Token: botToken(t, "good")},
 		{Agent: "carol", Token: botToken(t, "bad")},
 	}
@@ -171,7 +172,7 @@ func TestCloseDoesNotWaitForAnAgentBotToIdentify(t *testing.T) {
 	g.log = testLog()
 	g.voices = newVoiceBots(nil)
 	g.agents.newBot = botsWith(transport)
-	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []contracts.AgentVoice{{Agent: "bob", Token: botToken(t, "t")}}}
+	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []gateway.AgentVoice{{Agent: "bob", Token: botToken(t, "t")}}}
 
 	g.BindSessionControl(ctrl)
 	select {
@@ -211,7 +212,7 @@ func TestTheHouseStartsWhileAnAgentAppIDCallBlocks(t *testing.T) {
 	g.voices = newVoiceBots(nil)
 	g.agents.newBot = botsWith(transport)
 	g.slash.socket.url = identifyingGateway(t, identify)
-	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []contracts.AgentVoice{{Agent: "bob", Token: botToken(t, "agent-token")}}}
+	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []gateway.AgentVoice{{Agent: "bob", Token: botToken(t, "agent-token")}}}
 
 	g.BindSessionControl(ctrl)
 	defer func() {
@@ -235,8 +236,8 @@ func TestRejectedChannelsVoiceRestartsTheHouseWithTheContentIntent(t *testing.T)
 	g.voices = newVoiceBots(nil)
 	g.agents.newBot = botsWith(tokenAppIDs{known: "good"})
 	g.slash.socket.url = identifyingGateway(t, identify)
-	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []contracts.AgentVoice{
-		{Agent: "bob", Token: botToken(t, "bad"), Reply: contracts.ReplyInChannels, Channels: []string{"c1"}},
+	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []gateway.AgentVoice{
+		{Agent: "bob", Token: botToken(t, "bad"), Reply: gateway.ReplyInChannels, Channels: []string{"c1"}},
 	}}
 
 	g.BindSessionControl(ctrl)
@@ -253,17 +254,17 @@ func TestRejectedChannelsVoiceRestartsTheHouseWithTheContentIntent(t *testing.T)
 
 func TestHouseIdentifiesWithContentOnlyForATokenlessChannelsVoice(t *testing.T) {
 	cases := map[string]struct {
-		voice contracts.AgentVoice
+		voice gateway.AgentVoice
 		want  bool
 	}{
-		"tokenless channels":  {contracts.AgentVoice{Agent: "bob", Reply: contracts.ReplyInChannels, Channels: []string{"c1"}}, true},
-		"channels with token": {contracts.AgentVoice{Agent: "bob", Token: botToken(t, "t"), Reply: contracts.ReplyInChannels}, false},
-		"tokenless mention":   {contracts.AgentVoice{Agent: "bob", Reply: contracts.ReplyOnMention}, false},
-		"tokenless bad name":  {contracts.AgentVoice{Agent: "-bob", Reply: contracts.ReplyInChannels}, false},
+		"tokenless channels":  {gateway.AgentVoice{Agent: "bob", Reply: gateway.ReplyInChannels, Channels: []string{"c1"}}, true},
+		"channels with token": {gateway.AgentVoice{Agent: "bob", Token: botToken(t, "t"), Reply: gateway.ReplyInChannels}, false},
+		"tokenless mention":   {gateway.AgentVoice{Agent: "bob", Reply: gateway.ReplyOnMention}, false},
+		"tokenless bad name":  {gateway.AgentVoice{Agent: "-bob", Reply: gateway.ReplyInChannels}, false},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			if got := houseNeedsContent([]contracts.AgentVoice{tc.voice}, tokenGiven); got != tc.want {
+			if got := houseNeedsContent([]gateway.AgentVoice{tc.voice}, tokenGiven); got != tc.want {
 				t.Fatalf("houseNeedsContent = %v, want %v", got, tc.want)
 			}
 		})
