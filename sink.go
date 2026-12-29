@@ -267,8 +267,8 @@ func (s *sink) onReset() {
 func (s *sink) onAbandoned(ctx context.Context, incarnation string, body contracts.AbandonedEvent) {
 	s.closeProgress()
 	s.turns.forgetPause(s.channelPauseKey())
-	dropped, open := s.turns.abandon(s.turnSession(incarnation), body.MessageID)
-	if open || dropped.id == "" || dropped == s.acked {
+	dropped := s.turns.abandon(s.turnSession(incarnation), body.MessageID)
+	if body.MessageID != "" && s.acked.id == body.MessageID {
 		s.clearAck(ctx, s.ch)
 	}
 	if dropped.id != "" {

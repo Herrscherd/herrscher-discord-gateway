@@ -89,7 +89,7 @@ func (b *turnBook) startTurn(session, messageID string) msgRef {
 	turn := b.entry(session)
 	turn.open = true
 	turn.quiet = false
-	turn.trigger = turn.take(messageID)
+	turn.trigger = turn.remove(messageID)
 	turn.resetDMs()
 	return turn.trigger
 }
@@ -140,26 +140,25 @@ func (b *turnBook) closeTurn(session string) (msgRef, bool) {
 	return trigger, quiet
 }
 
-func (b *turnBook) abandon(session, messageID string) (msgRef, bool) {
+func (b *turnBook) abandon(session, messageID string) msgRef {
 	if session == "" {
-		return msgRef{}, false
+		return msgRef{}
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	delete(b.paused, session)
 	turn, found := b.sessions[session]
-	if !found {
-		return msgRef{}, false
+	if !found || messageID == "" {
+		return msgRef{}
 	}
-	if turn.open {
-		trigger, _ := turn.close()
-		b.prune(session, turn)
-		return trigger, true
+	var dropped msgRef
+	if turn.open && turn.trigger.id == messageID {
+		dropped, _ = turn.close()
+	} else {
+		dropped = turn.remove(messageID)
 	}
-	ref := turn.take(messageID)
-	turn.quiet = false
 	b.prune(session, turn)
-	return ref, false
+	return dropped
 }
 
 func (b *turnBook) reserveDM(session, userID string) (*dmBudget, error) {
@@ -208,13 +207,16 @@ func (b *turnBook) prune(session string, turn *sessionTurn) {
 	}
 }
 
-func (t *sessionTurn) take(messageID string) msgRef {
+func (t *sessionTurn) remove(messageID string) msgRef {
+	if messageID == "" {
+		return msgRef{}
+	}
 	index := slices.IndexFunc(t.queued, func(queued msgRef) bool { return queued.id == messageID })
 	if index < 0 {
 		return msgRef{}
 	}
 	ref := t.queued[index]
-	t.queued = t.queued[index+1:]
+	t.queued = slices.Delete(t.queued, index, index+1)
 	return ref
 }
 

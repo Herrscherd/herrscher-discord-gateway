@@ -148,7 +148,7 @@ func TestSilentLevelClearsTheAckOnAbandon(t *testing.T) {
 	s.rooms.nameOf = testSessionNames
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read x"}})
-	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{MessageID: "u1"}})
 
 	if len(f.unreacted) != 1 || f.unreacted[0] != englishHead(headAck) {
 		t.Fatalf("unreacted = %v, want the ack cleared", f.unreacted)
@@ -265,7 +265,7 @@ func TestSinkAbandonedClearsAck(t *testing.T) {
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
 	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read x"}})
 	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Edit y"}})
-	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{MessageID: "u1"}})
 
 	if len(f.unreacted) != 1 || f.unreacted[0] != englishHead(headAck) {
 		t.Fatalf("unreacted = %v, want one %q on abandon", f.unreacted, englishHead(headAck))

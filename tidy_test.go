@@ -51,7 +51,7 @@ func TestTidyKeepsThePingOnAbandonedTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := tidySink(f, "c1")
 	s.ack(context.Background(), "c1", "m1", "42")
-	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{MessageID: "m1"}})
 
 	if len(f.deleted) != 0 {
 		t.Fatalf("deleted = %+v, want the ping kept when the turn produced nothing", f.deleted)

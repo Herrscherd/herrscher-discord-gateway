@@ -251,9 +251,10 @@ func TestAbandonedWithoutIncarnationClosesTheOnlySessionsTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.rooms.boundTo = func(string) []string { return []string{"s1"} }
-	s.turns.startTurn("s1", "")
+	s.turns.queueTrigger("s1", pendingOf("m1"))
+	s.turns.startTurn("s1", "m1")
 	s.turns.silence("s1")
-	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{MessageID: "m1"}})
 
 	if _, quiet := s.turns.closeTurn("s1"); quiet {
 		t.Fatal("the quiet turn survived an abandoned turn of the only bound session")
@@ -264,9 +265,10 @@ func TestAbandonedWithoutIncarnationWithTwoSessionsClosesNoTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.rooms.boundTo = func(string) []string { return []string{"s1", "s2"} }
-	s.turns.startTurn("s1", "")
+	s.turns.queueTrigger("s1", pendingOf("m1"))
+	s.turns.startTurn("s1", "m1")
 	s.turns.silence("s1")
-	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{MessageID: "m1"}})
 
 	if _, quiet := s.turns.closeTurn("s1"); !quiet {
 		t.Fatal("an abandoned turn with two bound sessions closed the quiet turn of s1")

@@ -106,7 +106,7 @@ func TestAbandonedOpenTurnFailsItsTrigger(t *testing.T) {
 		if quiet {
 			s.turns.silence("s1")
 		}
-		s.handle(contracts.Event{SessionIncarnation: "inc1", Body: contracts.AbandonedEvent{}})
+		s.handle(contracts.Event{SessionIncarnation: "inc1", Body: contracts.AbandonedEvent{MessageID: "m1"}})
 
 		if got := r.reactedOn(testMessages().head(headFail)); !slices.Equal(got, []string{"m1"}) {
 			t.Fatalf("quiet=%v: fail reactions on %v, want the fail mark on the trigger m1", quiet, got)

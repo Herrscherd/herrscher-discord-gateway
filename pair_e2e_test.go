@@ -142,7 +142,7 @@ func TestPairAbandonedQuietTurnWithItsIncarnationReleasesTheFlag(t *testing.T) {
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")
-	s.handle(contracts.Event{SessionIncarnation: "incA", Body: contracts.AbandonedEvent{}})
+	s.handle(contracts.Event{SessionIncarnation: "incA", Body: contracts.AbandonedEvent{MessageID: "m1"}})
 	p.r.onMessage(ctx, pairMsg("m2", "owner1", "tâche suivante, non liée"))
 	s.handle(sessionReply("incA", "réponse à la tâche suivante"))
 
@@ -162,7 +162,7 @@ func TestPairAbandonedQuietTurnWithoutIncarnationReleasesTheOnlySessionsFlag(t *
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")
-	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{MessageID: "m1"}})
 	p.r.onMessage(ctx, pairMsg("m2", "owner1", "tâche suivante"))
 	s.handle(sessionReply("incA", "réponse à la tâche suivante"))
 
@@ -218,5 +218,5 @@ func TestPairUnattributedReplyInTwoSessionChannelIsPostedAndKeepsTheFlag(t *test
 }
 
 func openSessionATurn(p pairRig) {
-	p.r.sinks.at("c1").handle(contracts.Event{SessionIncarnation: "incA", Body: contracts.HumanEvent{}})
+	p.r.sinks.at("c1").handle(contracts.Event{SessionIncarnation: "incA", Body: contracts.HumanEvent{MessageID: "m1"}})
 }
