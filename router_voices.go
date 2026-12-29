@@ -76,14 +76,6 @@ func (r *router) blankMayMatter(ctrl contracts.SessionControl, msg messageCreate
 	return false
 }
 
-func directoryVoices(ctrl contracts.SessionControl) []contracts.AgentVoice {
-	directory, ok := ctrl.(contracts.AgentDirectory)
-	if !ok {
-		return nil
-	}
-	return directory.AgentVoices(gatewayKind)
-}
-
 type routeCache struct {
 	mu      sync.Mutex
 	primed  bool
@@ -149,7 +141,7 @@ func buildRoutes(voices []contracts.AgentVoice, bots *voiceBots) []voiceRoute {
 }
 
 func (r *router) voiceRoutes(ctrl contracts.SessionControl) []voiceRoute {
-	return r.routes.of(directoryVoices(ctrl), r.cfg.voices.version(), func(voices []contracts.AgentVoice) []voiceRoute {
+	return r.routes.of(contracts.DirectoryVoices(ctrl, gatewayKind), r.cfg.voices.version(), func(voices []contracts.AgentVoice) []voiceRoute {
 		return buildRoutes(voices, r.cfg.voices)
 	})
 }

@@ -19,7 +19,6 @@ var localeFS embed.FS
 const (
 	countArg             = "Count"
 	idArg                = "ID"
-	detailArg            = "Detail"
 	nameArg              = "Name"
 	detailMaxRunes       = 1500
 	zeroWidthSpace       = "\u200b"
@@ -161,7 +160,7 @@ func (m messages) renderFailed(lang i18n.Language, notice contracts.Notice, err 
 }
 
 func (m messages) unexpected(lang i18n.Language, notice contracts.Notice) string {
-	return m.unexpectedDetail(lang, detailOf(notice))
+	return m.unexpectedDetail(lang, notice.Detail())
 }
 
 func (m messages) unexpectedDetail(lang i18n.Language, detail string) string {
@@ -186,15 +185,6 @@ func (m messages) channelRef(lang i18n.Language, channelID string) string {
 		return m.catalogText(lang, unknownChannelKey)
 	}
 	return fmt.Sprintf(channelMentionFormat, channelID)
-}
-
-func detailOf(notice contracts.Notice) string {
-	for _, arg := range notice.Args {
-		if arg.Name() == detailArg {
-			return fmt.Sprint(arg.Value())
-		}
-	}
-	return ""
 }
 
 func codeBlock(detail string) string {

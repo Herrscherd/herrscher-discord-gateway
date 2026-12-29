@@ -98,6 +98,39 @@ type declaredOption struct {
 	Name     string           `json:"name"`
 	Required bool             `json:"required"`
 	Options  []declaredOption `json:"options"`
+	Choices  []declaredChoice `json:"choices"`
+}
+
+type declaredChoice struct {
+	Name  string `json:"name"`
+	Value string `json:"value"`
+}
+
+func (o declaredOption) at(t *testing.T, path ...string) declaredOption {
+	t.Helper()
+	for _, name := range path {
+		i := slices.IndexFunc(o.Options, func(child declaredOption) bool { return child.Name == name })
+		if i < 0 {
+			t.Fatalf("%s has no option %q", o.Name, name)
+		}
+		o = o.Options[i]
+	}
+	return o
+}
+
+func TestSessionSwitchOffersEveryHandoffMode(t *testing.T) {
+	raw, err := json.Marshal(commandSession(newLabels(testMessages())).JSON())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var session declaredOption
+	if err := json.Unmarshal(raw, &session); err != nil {
+		t.Fatal(err)
+	}
+	want := []declaredChoice{{"none", "none"}, {"full", "full"}, {"summary", "summary"}}
+	if got := session.at(t, "switch", "handoff").Choices; !slices.Equal(got, want) {
+		t.Fatalf("handoff choices = %v, want %v", got, want)
+	}
 }
 
 func TestSlashCommandsDeclareRequiredOptionsFirst(t *testing.T) {

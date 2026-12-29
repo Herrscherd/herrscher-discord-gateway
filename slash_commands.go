@@ -2,6 +2,7 @@ package discord
 
 import (
 	"github.com/Herrscherd/dctl"
+	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
@@ -202,7 +203,7 @@ func commandSession(lab labelSet) *dctl.Command {
 				lab.str("cmd", "discord.slash.session.switch.cmd", true),
 				lab.str("model", "discord.slash.session.switch.model", false).Autocomplete(),
 				lab.str("handoff", "discord.slash.session.switch.handoff", false).
-					Choices(dctl.NewChoice("none", "none"), dctl.NewChoice("full", "full"), dctl.NewChoice("summary", "summary")),
+					Choices(handoffChoices()...),
 			),
 			lab.sub(
 				"move", "discord.slash.session.move",
@@ -273,6 +274,15 @@ func commandVerbosity(lab labelSet) *dctl.Command {
 	return lab.command("verbosity", "discord.slash.verbosity").
 		Perms(dctl.PermManageGuild).
 		With(lab.str("level", "discord.slash.verbosity.level", true).Choices(verbosityChoices(lab)...))
+}
+
+func handoffChoices() []dctl.Choice {
+	modes := contracts.HandoffModes()
+	choices := make([]dctl.Choice, 0, len(modes))
+	for _, mode := range modes {
+		choices = append(choices, dctl.NewChoice(string(mode), string(mode)))
+	}
+	return choices
 }
 
 func verbosityChoices(lab labelSet) []dctl.Choice {
