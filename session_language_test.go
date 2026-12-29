@@ -9,7 +9,9 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
@@ -29,7 +31,7 @@ func sentTo(c *fakeClient, channel, content string) bool {
 func supportThreadDenied(t *testing.T, language i18n.Language) (*router, *fakeCtrl, *fakeClient) {
 	t.Helper()
 	r, ctrl, c := newTestRouterOn(t, bindStoreInMode(t, supportMode))
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	c.publicErr = errors.New("403: Missing Permissions")
 	sessionLanguageOf(ctrl, "c1", language)
 	return r, ctrl, c
@@ -91,7 +93,7 @@ func TestNotifyRendersInTheSessionLanguage(t *testing.T) {
 	sessionLanguageOf(ctrl, "ch-1", i18n.French)
 	g := NewGateway(discordClient{bot}, testRun(), testMessages(), testLog())
 	g.langs = sessionLanguages{
-		ctrl:  func() contracts.SessionControl { return ctrl },
+		ctrl:  func() gateway.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
 	}
 	notice := contracts.Notice{Code: contracts.CodeSessionCreated, Args: []contracts.Arg{contracts.Text("Name", "alpha")}}
@@ -116,7 +118,7 @@ func TestSinkProgressSpeaksTheSessionLanguage(t *testing.T) {
 	sessionLanguageOf(ctrl, "chanA", i18n.French)
 	set := newSinks(testWiring(f), staticLevels(levelFull))
 	set.langs = sessionLanguages{
-		ctrl:  func() contracts.SessionControl { return ctrl },
+		ctrl:  func() gateway.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
 	}
 
@@ -146,7 +148,7 @@ func TestSessionLanguageIsResolvedOncePerTurn(t *testing.T) {
 	sessionLanguageOf(ctrl.fakeCtrl, "chanA", i18n.French)
 	set := newSinks(testWiring(f), staticLevels(levelFull))
 	set.langs = sessionLanguages{
-		ctrl:  func() contracts.SessionControl { return ctrl },
+		ctrl:  func() gateway.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
 	}
 	sink := set.at("chanA")
@@ -169,7 +171,7 @@ func TestSessionLanguageChangedBetweenTurnsProgressFollows(t *testing.T) {
 	sessionLanguageOf(ctrl, "chanA", i18n.French)
 	set := newSinks(testWiring(f), staticLevels(levelFull))
 	set.langs = sessionLanguages{
-		ctrl:  func() contracts.SessionControl { return ctrl },
+		ctrl:  func() gateway.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
 	}
 	sink := set.at("chanA")
@@ -195,7 +197,7 @@ func TestSessionLanguageRefreshedWhenANewHumanArrivesBeforeTheEnd(t *testing.T) 
 	sessionLanguageOf(ctrl, "chanA", i18n.French)
 	set := newSinks(testWiring(f), staticLevels(levelFull))
 	set.langs = sessionLanguages{
-		ctrl:  func() contracts.SessionControl { return ctrl },
+		ctrl:  func() gateway.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
 	}
 	sink := set.at("chanA")
@@ -219,7 +221,7 @@ func TestSessionLanguageCountStaysOnePerTurnAcrossTurns(t *testing.T) {
 	sessionLanguageOf(ctrl.fakeCtrl, "chanA", i18n.French)
 	set := newSinks(testWiring(f), staticLevels(levelFull))
 	set.langs = sessionLanguages{
-		ctrl:  func() contracts.SessionControl { return ctrl },
+		ctrl:  func() gateway.SessionControl { return ctrl },
 		binds: newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog()),
 	}
 	sink := set.at("chanA")

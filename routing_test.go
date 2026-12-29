@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
-	contracts "github.com/Herrscherd/herrscher-contracts"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func newGuildRouter(t *testing.T, tune func(*routerConfig)) (*router, *fakeCtrl) {
@@ -16,7 +17,7 @@ func newGuildRouter(t *testing.T, tune func(*routerConfig)) (*router, *fakeCtrl)
 func newGuildRouterOn(t *testing.T, binds *bindStore, tune func(*routerConfig)) (*router, *fakeCtrl) {
 	t.Helper()
 	ctrl, c := newFakeCtrl(), &fakeClient{}
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	cfg := routerConfig{
 		appID:           "app1",
 		agent:           "persona",
@@ -28,7 +29,7 @@ func newGuildRouterOn(t *testing.T, binds *bindStore, tune func(*routerConfig)) 
 	if tune != nil {
 		tune(&cfg)
 	}
-	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds,
+	r := newRouter(func() gateway.SessionControl { return ctrl }, c, binds,
 		newSinks(testWiring(&fakeRender{}), staticLevels(levelSilent)), testMessages(), testLog(), cfg)
 	return r, ctrl
 }

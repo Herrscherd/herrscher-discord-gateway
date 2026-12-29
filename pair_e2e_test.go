@@ -7,7 +7,10 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type pairRig struct {
@@ -23,7 +26,7 @@ type pairRig struct {
 func newPairRig(t *testing.T) pairRig {
 	t.Helper()
 	ctrl, c, f := newFakeCtrl(), &fakeClient{}, &fakeRender{}
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	binds := newBindStore(filepath.Join(t.TempDir(), "router.json"), testLog())
 	sinks := newSinks(testWiring(f), staticLevels(levelSilent))
 	cfg := routerConfig{
@@ -32,7 +35,7 @@ func newPairRig(t *testing.T) pairRig {
 		address: defaultAddress("app1"),
 		scope:   defaultScope(),
 	}
-	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds, sinks, testMessages(), testLog(), cfg)
+	r := newRouter(func() gateway.SessionControl { return ctrl }, c, binds, sinks, testMessages(), testLog(), cfg)
 	opener := &fakeDMOpener{}
 	g := dmGateway(c, opener)
 	g.slash = &slash{binds: binds, ctrl: ctrl}
@@ -94,7 +97,7 @@ func TestPairSessionsInOneChannel(t *testing.T) {
 	}
 
 	openSessionATurn(p)
-	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
+	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), command.Input{}); err != nil {
 		t.Fatalf("silenceTurn A: %v", err)
 	}
 	s := p.r.sinks.at("c1")
@@ -117,7 +120,7 @@ func TestPairBTurnDoesNotResetAQuietFlag(t *testing.T) {
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "tâche A"))
 	openSessionATurn(p)
-	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
+	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), command.Input{}); err != nil {
 		t.Fatalf("silenceTurn A: %v", err)
 	}
 	p.r.onMessage(ctx, pairMsg("m2", "u-b", "question B"))
@@ -138,7 +141,7 @@ func TestPairAbandonedQuietTurnWithItsIncarnationReleasesTheFlag(t *testing.T) {
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "première tâche"))
 	openSessionATurn(p)
-	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
+	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), command.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")
@@ -158,7 +161,7 @@ func TestPairAbandonedQuietTurnWithoutIncarnationReleasesTheOnlySessionsFlag(t *
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "première tâche"))
 	openSessionATurn(p)
-	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
+	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), command.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")
@@ -178,7 +181,7 @@ func TestPairUnattributedReplyInOneSessionChannelEndsTheQuietTurn(t *testing.T) 
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "première tâche"))
 	openSessionATurn(p)
-	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
+	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), command.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")
@@ -202,7 +205,7 @@ func TestPairUnattributedReplyInTwoSessionChannelIsPostedAndKeepsTheFlag(t *test
 
 	p.r.onMessage(ctx, pairMsg("m1", "owner1", "tâche A"))
 	openSessionATurn(p)
-	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), contracts.Input{}); err != nil {
+	if _, err := p.g.silenceTurn(withPrincipal("session:sessA"), command.Input{}); err != nil {
 		t.Fatalf("silenceTurn: %v", err)
 	}
 	s := p.r.sinks.at("c1")

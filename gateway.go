@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
@@ -41,17 +43,17 @@ type client interface {
 }
 
 var (
-	_ contracts.Gateway                = (*Gateway)(nil)
-	_ contracts.SessionControlReceiver = (*Gateway)(nil)
-	_ contracts.GatewayCloser          = (*Gateway)(nil)
-	_ contracts.EventSink              = (*Gateway)(nil)
-	_ contracts.RoutedEventSink        = (*Gateway)(nil)
-	_ contracts.MessageEditor          = (*Gateway)(nil)
-	_ contracts.NoticeSink             = (*Gateway)(nil)
-	_ contracts.FileSender             = (*Gateway)(nil)
+	_ gateway.Gateway                = (*Gateway)(nil)
+	_ gateway.SessionControlReceiver = (*Gateway)(nil)
+	_ gateway.Closer                 = (*Gateway)(nil)
+	_ gateway.EventSink              = (*Gateway)(nil)
+	_ gateway.RoutedEventSink        = (*Gateway)(nil)
+	_ gateway.MessageEditor          = (*Gateway)(nil)
+	_ gateway.NoticeSink             = (*Gateway)(nil)
+	_ gateway.FileSender             = (*Gateway)(nil)
 )
 
-// Gateway adapts the Discord REST client to contracts.Gateway. When built from
+// Gateway adapts the Discord REST client to gateway.Gateway. When built from
 // real config it also carries a slash runtime and a rendering sink, so it drives
 // the slash surface (SessionControlReceiver) and renders the live turn stream
 // (EventSink).
@@ -112,7 +114,7 @@ func NewGateway(c client, run lifetime, msgs messages, log *slog.Logger) *Gatewa
 // gateway's runtime. Only the first binding takes effect: later bindings, and
 // bindings after Close, are ignored. A gateway built without a slash runtime
 // ignores every binding.
-func (g *Gateway) BindSessionControl(ctrl contracts.SessionControl) {
+func (g *Gateway) BindSessionControl(ctrl gateway.SessionControl) {
 	if g.slash == nil {
 		return
 	}
@@ -124,7 +126,7 @@ func (g *Gateway) BindSessionControl(ctrl contracts.SessionControl) {
 	g.surface.bound = true
 	g.surface.mu.Unlock()
 
-	voices := contracts.DirectoryVoices(ctrl, gatewayKind)
+	voices := gateway.DirectoryVoices(ctrl, gatewayKind)
 	g.slash.ctrl = ctrl
 	g.slash.attach = func(ctx context.Context) { g.attachAgents(ctx, voices) }
 	contentHouse := houseNeedsContent(voices, tokenGiven)
@@ -144,7 +146,7 @@ func (g *Gateway) BindSessionControl(ctrl contracts.SessionControl) {
 	g.surface.running = startSlashRuntime(g.run(), g.slash)
 }
 
-func (g *Gateway) expectAgents(voices []contracts.AgentVoice) {
+func (g *Gateway) expectAgents(voices []gateway.AgentVoice) {
 	var agents []string
 	for _, voice := range agentBotVoices(voices) {
 		agents = append(agents, voice.Agent)
@@ -152,8 +154,8 @@ func (g *Gateway) expectAgents(voices []contracts.AgentVoice) {
 	g.voices.expect(agents)
 }
 
-func agentBotVoices(voices []contracts.AgentVoice) []contracts.AgentVoice {
-	var bots []contracts.AgentVoice
+func agentBotVoices(voices []gateway.AgentVoice) []gateway.AgentVoice {
+	var bots []gateway.AgentVoice
 	for _, voice := range voices {
 		if tokenGiven(voice) && validAgent(voice.Agent) {
 			bots = append(bots, voice)
@@ -162,18 +164,18 @@ func agentBotVoices(voices []contracts.AgentVoice) []contracts.AgentVoice {
 	return bots
 }
 
-func tokenGiven(voice contracts.AgentVoice) bool {
+func tokenGiven(voice gateway.AgentVoice) bool {
 	return voice.Token.Valid()
 }
 
-func (g *Gateway) ownsBot(voice contracts.AgentVoice) bool {
+func (g *Gateway) ownsBot(voice gateway.AgentVoice) bool {
 	_, ok := g.voices.ownOf(voice.Agent)
 	return ok
 }
 
-func houseNeedsContent(voices []contracts.AgentVoice, owned func(contracts.AgentVoice) bool) bool {
+func houseNeedsContent(voices []gateway.AgentVoice, owned func(gateway.AgentVoice) bool) bool {
 	for _, voice := range voices {
-		if validAgent(voice.Agent) && voice.Reply == contracts.ReplyInChannels && !owned(voice) {
+		if validAgent(voice.Agent) && voice.Reply == gateway.ReplyInChannels && !owned(voice) {
 			return true
 		}
 	}
@@ -183,12 +185,12 @@ func houseNeedsContent(voices []contracts.AgentVoice, owned func(contracts.Agent
 const appIDTimeout = 10 * time.Second
 
 type resolvedAgent struct {
-	voice contracts.AgentVoice
+	voice gateway.AgentVoice
 	bot   *dctl.Client
 	appID string
 }
 
-func (g *Gateway) attachAgents(ctx context.Context, voices []contracts.AgentVoice) {
+func (g *Gateway) attachAgents(ctx context.Context, voices []gateway.AgentVoice) {
 	sockets := g.bindAgents(ctx, voices)
 	var running sync.WaitGroup
 	for _, socket := range sockets {
@@ -201,7 +203,7 @@ func (g *Gateway) attachAgents(ctx context.Context, voices []contracts.AgentVoic
 	running.Wait()
 }
 
-func (g *Gateway) bindAgents(ctx context.Context, voices []contracts.AgentVoice) []*ws {
+func (g *Gateway) bindAgents(ctx context.Context, voices []gateway.AgentVoice) []*ws {
 	if g.voices == nil {
 		return nil
 	}
@@ -216,7 +218,7 @@ func (g *Gateway) bindAgents(ctx context.Context, voices []contracts.AgentVoice)
 	return sockets
 }
 
-func (g *Gateway) settleHouseContent(voices []contracts.AgentVoice) {
+func (g *Gateway) settleHouseContent(voices []gateway.AgentVoice) {
 	if g.slash == nil {
 		return
 	}
@@ -231,7 +233,7 @@ func (g *Gateway) settleHouseContent(voices []contracts.AgentVoice) {
 
 func (g *Gateway) agentSocket(agent resolvedAgent) *ws {
 	name := agent.voice.Agent
-	content := agent.voice.Reply == contracts.ReplyInChannels
+	content := agent.voice.Reply == gateway.ReplyInChannels
 	onMessage := func(ctx context.Context, msg messageCreate) {
 		g.slash.router.onAgentMessage(ctx, name, msg, content)
 	}
@@ -243,7 +245,7 @@ func (g *Gateway) agentSocket(agent resolvedAgent) *ws {
 	return socket
 }
 
-func (g *Gateway) resolveAgents(ctx context.Context, voices []contracts.AgentVoice) []resolvedAgent {
+func (g *Gateway) resolveAgents(ctx context.Context, voices []gateway.AgentVoice) []resolvedAgent {
 	g.warnInvalidAgentNames(voices)
 	candidates := agentBotVoices(voices)
 	results := make([]*resolvedAgent, len(candidates))
@@ -265,7 +267,7 @@ func (g *Gateway) resolveAgents(ctx context.Context, voices []contracts.AgentVoi
 	return resolved
 }
 
-func (g *Gateway) warnInvalidAgentNames(voices []contracts.AgentVoice) {
+func (g *Gateway) warnInvalidAgentNames(voices []gateway.AgentVoice) {
 	for _, voice := range voices {
 		if tokenGiven(voice) && !validAgent(voice.Agent) {
 			g.log.Warn("agent name is not a valid bot name, the agent gets no bot of its own", "agent", voice.Agent)
@@ -273,7 +275,7 @@ func (g *Gateway) warnInvalidAgentNames(voices []contracts.AgentVoice) {
 	}
 }
 
-func (g *Gateway) resolveAgent(ctx context.Context, voice contracts.AgentVoice) *resolvedAgent {
+func (g *Gateway) resolveAgent(ctx context.Context, voice gateway.AgentVoice) *resolvedAgent {
 	defer g.voices.settle(voice.Agent)
 	bot := g.agents.botFor(voice.Token.Secret())
 	appID, err := appIDOf(ctx, bot)
@@ -345,7 +347,7 @@ func gatewayManifest() contracts.Manifest {
 }
 
 // EmitTo renders one live turn event into the conversation the host routed it
-// to. It satisfies contracts.RoutedEventSink, which the host prefers over the
+// to. It satisfies gateway.RoutedEventSink, which the host prefers over the
 // flat EventSink, so each session renders into its own channel instead of one
 // global default.
 func (g *Gateway) EmitTo(conv contracts.Conversation, event contracts.Event) {
@@ -357,7 +359,7 @@ func (g *Gateway) EmitTo(conv contracts.Conversation, event contracts.Event) {
 
 // Emit is the unrouted fallback for a host that does not route events. Without a
 // conversation there is nothing to render into, so it drops rather than guessing
-// a channel. It satisfies contracts.EventSink.
+// a channel. It satisfies gateway.EventSink.
 func (g *Gateway) Emit(contracts.Event) {}
 
 // Post sends text as new messages in conv, split so that each part fits Discord's
@@ -382,7 +384,7 @@ func (g *Gateway) Reply(ctx context.Context, conv contracts.Conversation, replyT
 }
 
 // Notify renders notice in lang and posts it into conv. A zero lang renders in the
-// operator's default language. It satisfies contracts.NoticeSink.
+// operator's default language. It satisfies gateway.NoticeSink.
 func (g *Gateway) Notify(ctx context.Context, conv contracts.Conversation, lang i18n.Language, notice contracts.Notice) (contracts.MessageID, error) {
 	if !g.banner.publishes(notice.Code) {
 		return "", nil
@@ -401,7 +403,7 @@ func (g *Gateway) Notify(ctx context.Context, conv contracts.Conversation, lang 
 		return sent, err
 	}
 	if renderErr != nil {
-		return sent, fmt.Errorf("discord notify: %w: %w", contracts.ErrNoticeFallbackPosted, renderErr)
+		return sent, fmt.Errorf("discord notify: %w: %w", gateway.ErrNoticeFallbackPosted, renderErr)
 	}
 	return sent, nil
 }
@@ -442,7 +444,7 @@ func (g *Gateway) sendLeadParts(ctx context.Context, conv contracts.Conversation
 	return err
 }
 
-// Edit rewrites a message already sent. It satisfies contracts.MessageEditor.
+// Edit rewrites a message already sent. It satisfies gateway.MessageEditor.
 func (g *Gateway) Edit(ctx context.Context, channelID, messageID, content string) error {
 	if _, err := g.c.EditMessage(ctx, channelID, messageID, content); err != nil {
 		return fmt.Errorf("discord edit: %w", err)
@@ -450,7 +452,7 @@ func (g *Gateway) Edit(ctx context.Context, channelID, messageID, content string
 	return nil
 }
 
-// Delete removes a message already sent. It satisfies contracts.MessageEditor.
+// Delete removes a message already sent. It satisfies gateway.MessageEditor.
 func (g *Gateway) Delete(ctx context.Context, channelID, messageID string) error {
 	if err := g.c.DeleteMessage(ctx, channelID, messageID); err != nil {
 		return fmt.Errorf("discord delete: %w", err)
@@ -538,7 +540,7 @@ const discordUnknownMessage = 10008
 
 func messageAbsentAsGone(err error) error {
 	if apiErr, ok := errors.AsType[*dctl.APIError](err); ok && apiErr.Code == discordUnknownMessage {
-		return fmt.Errorf("%w: %w", contracts.ErrMessageAbsent, err)
+		return fmt.Errorf("%w: %w", gateway.ErrMessageAbsent, err)
 	}
 	return err
 }

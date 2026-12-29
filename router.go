@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type routerConfig struct {
@@ -32,7 +33,7 @@ type accessSettings struct {
 }
 
 type router struct {
-	ctrl  func() contracts.SessionControl
+	ctrl  func() gateway.SessionControl
 	c     client
 	binds *bindStore
 	sinks *sinks
@@ -56,7 +57,7 @@ type job struct {
 	agent  string
 }
 
-func newRouter(ctrl func() contracts.SessionControl, api client, binds *bindStore, sinks *sinks, msgs messages, log *slog.Logger, cfg routerConfig) *router {
+func newRouter(ctrl func() gateway.SessionControl, api client, binds *bindStore, sinks *sinks, msgs messages, log *slog.Logger, cfg routerConfig) *router {
 	if cfg.address.appID == "" {
 		cfg.address.appID = cfg.appID
 	}
@@ -177,7 +178,7 @@ func (r *router) answersAsHouse(msg messageCreate, parent string) bool {
 
 const hydrateWindow = 5
 
-func (r *router) hydrated(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, parent, conv string) (messageCreate, bool) {
+func (r *router) hydrated(ctx context.Context, ctrl gateway.SessionControl, msg messageCreate, parent, conv string) (messageCreate, bool) {
 	if !msg.blank() {
 		return msg, true
 	}
@@ -208,11 +209,11 @@ func (r *router) hydrate(ctx context.Context, msg messageCreate, conv string) me
 	return msg
 }
 
-func (r *router) ask(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate) {
+func (r *router) ask(ctx context.Context, ctrl gateway.SessionControl, msg messageCreate) {
 	r.askPlaced(ctx, ctrl, msg, r.binds.repoParent(msg.ChannelID), func() job { return r.place(ctx, msg) })
 }
 
-func (r *router) askPlaced(ctx context.Context, ctrl contracts.SessionControl, msg messageCreate, repoParent string, place func() job) {
+func (r *router) askPlaced(ctx context.Context, ctrl gateway.SessionControl, msg messageCreate, repoParent string, place func() job) {
 	project := knownProject(r.binds.Repo(repoParent))
 	task := place()
 	r.sinks.at(task.conv).ack(ctx, msg.ChannelID, msg.ID, msg.Author.ID)
@@ -229,7 +230,7 @@ func (r *router) noteSaveFailure(ctx context.Context, conv string, err error) {
 	r.sinks.at(conv).fail(ctx, reason)
 }
 
-func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task job, project string, msg messageCreate) string {
+func (r *router) bind(ctx context.Context, ctrl gateway.SessionControl, task job, project string, msg messageCreate) string {
 	texts := r.textsIn(task.conv)
 	if task.slot == "" {
 		task.slot = task.conv
@@ -238,7 +239,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 	if task.agent != "" {
 		agent = task.agent
 	}
-	spec := contracts.CreateSession{
+	spec := gateway.CreateSession{
 		Name:      sessionNameFor(task.slot),
 		ChannelID: task.conv,
 		Gateways:  []string{gatewayKind},
@@ -246,7 +247,7 @@ func (r *router) bind(ctx context.Context, ctrl contracts.SessionControl, task j
 		Project:   project,
 	}
 	if _, err := ctrl.Create(ctx, spec); err != nil {
-		if errors.Is(err, contracts.ErrStaySilent) {
+		if errors.Is(err, gateway.ErrStaySilent) {
 			r.sinks.at(task.conv).quiet(ctx)
 			return ""
 		}
@@ -276,16 +277,16 @@ func (r *router) openingPlaybook(project string) string {
 }
 
 func (r *router) undelivered(ctx context.Context, conv, session string, fromBot bool, err error) {
-	if errors.Is(err, contracts.ErrStaySilent) {
+	if errors.Is(err, gateway.ErrStaySilent) {
 		r.sinks.at(conv).quiet(ctx)
 		return
 	}
-	if fromBot && !errors.Is(err, contracts.ErrNoSession) {
+	if fromBot && !errors.Is(err, gateway.ErrNoSession) {
 		r.log.Warn("a buffered bot message was refused by the core", "conv", conv, "err", errorLog(err))
 		r.sinks.at(conv).fail(ctx, "")
 		return
 	}
-	if !errors.Is(err, contracts.ErrNoSession) {
+	if !errors.Is(err, gateway.ErrNoSession) {
 		r.sinks.at(conv).fail(ctx, r.refusalText(conv, err))
 		return
 	}
@@ -317,7 +318,7 @@ func (r *router) noteOpener(ctx context.Context, conv, session, incarnation, use
 	}
 }
 
-func incarnationNamed(ctrl contracts.SessionControl, name string) string {
+func incarnationNamed(ctrl gateway.SessionControl, name string) string {
 	sessions := ctrl.Sessions()
 	for index := range sessions {
 		if sessions[index].Name == name {
@@ -327,14 +328,14 @@ func incarnationNamed(ctrl contracts.SessionControl, name string) string {
 	return ""
 }
 
-func (r *router) sessionOf(ctrl contracts.SessionControl, conv, user string, direct bool) string {
+func (r *router) sessionOf(ctrl gateway.SessionControl, conv, user string, direct bool) string {
 	if session := r.boundSession(ctrl, conv, user, direct); session != "" {
 		return session
 	}
 	return conv
 }
 
-func (r *router) boundSession(ctrl contracts.SessionControl, conv, user string, direct bool) string {
+func (r *router) boundSession(ctrl gateway.SessionControl, conv, user string, direct bool) string {
 	if s := r.binds.Session(r.cfg.scope.slot(r.kindOf(conv, direct), conv, user)); s != "" {
 		return s
 	}
@@ -351,14 +352,14 @@ func (r *router) boundSession(ctrl contracts.SessionControl, conv, user string, 
 	return ""
 }
 
-func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl, session, conv string, msg messageCreate, shared bool) bool {
+func (r *router) sendToBound(ctx context.Context, ctrl gateway.SessionControl, session, conv string, msg messageCreate, shared bool) bool {
 	err := r.submit(ctx, ctrl, session, conv, msg, nil, shared)
 	switch {
 	case err == nil:
 		return true
-	case errors.Is(err, contracts.ErrNoSession):
+	case errors.Is(err, gateway.ErrNoSession):
 		return false
-	case errors.Is(err, contracts.ErrStaySilent):
+	case errors.Is(err, gateway.ErrStaySilent):
 		return true
 	case msg.Author.Bot:
 		r.log.Warn("a bot message was refused by the core", "conv", conv, "err", errorLog(err))
@@ -369,9 +370,9 @@ func (r *router) sendToBound(ctx context.Context, ctrl contracts.SessionControl,
 	}
 }
 
-func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, session, conv string, msg messageCreate, opening *openingTurn, shared bool) error {
+func (r *router) submit(ctx context.Context, ctrl gateway.SessionControl, session, conv string, msg messageCreate, opening *openingTurn, shared bool) error {
 	ref := r.reference(ctx, msg)
-	inbound := contracts.Inbound{
+	inbound := gateway.Inbound{
 		Conversation: contracts.Conversation{Gateway: gatewayKind, ID: conv},
 		Author:       msg.Author.Username,
 		AuthorID:     msg.Author.ID,
@@ -395,7 +396,7 @@ func (r *router) submit(ctx context.Context, ctrl contracts.SessionControl, sess
 	return nil
 }
 
-func (r *router) sendTriggered(ctx context.Context, ctrl contracts.SessionControl, session string, trigger msgRef, inbound contracts.Inbound) error {
+func (r *router) sendTriggered(ctx context.Context, ctrl gateway.SessionControl, session string, trigger msgRef, inbound gateway.Inbound) error {
 	turns := r.sinks.turns
 	unlock := turns.sendLock(session)
 	defer unlock()

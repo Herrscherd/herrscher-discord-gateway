@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/backend"
 )
 
 func TestProgressViewRendersToolLineWithEmoji(t *testing.T) {
@@ -17,7 +17,7 @@ func TestProgressViewRendersToolLineWithEmoji(t *testing.T) {
 		return "m1", nil
 	}, levelFull, time.Unix(0, 0), testMessages(), testLog())
 
-	pv.add(contracts.BackendEvent{Kind: "tool", Tool: "Read", Detail: "envfile.go"})
+	pv.add(backend.Event{Kind: "tool", Tool: "Read", Detail: "envfile.go"})
 	pv.flush(true)
 
 	if !strings.Contains(last, "📖 Read") || !strings.Contains(last, "envfile.go") {
@@ -33,7 +33,7 @@ func TestProgressBodyFitsDiscordsLimit(t *testing.T) {
 	}, levelFull, time.Unix(0, 0), testMessages(), testLog())
 
 	for i := range maxLines * 2 {
-		pv.add(contracts.BackendEvent{
+		pv.add(backend.Event{
 			Kind: "tool", Tool: "Bash",
 			Detail: strconv.Itoa(i) + strings.Repeat("x", 200),
 		})
@@ -55,8 +55,8 @@ func TestQuietDropsToolDetailAndAssistantText(t *testing.T) {
 		return "m1", nil
 	}, levelQuiet, time.Unix(0, 0), testMessages(), testLog())
 
-	pv.add(contracts.BackendEvent{Kind: "tool", Tool: "Read", Detail: "/home/op/secret-client/app.go"})
-	pv.add(contracts.BackendEvent{Kind: "text", Detail: "looking at /home/op/secret-client"})
+	pv.add(backend.Event{Kind: "tool", Tool: "Read", Detail: "/home/op/secret-client/app.go"})
+	pv.add(backend.Event{Kind: "text", Detail: "looking at /home/op/secret-client"})
 	pv.flush(true)
 
 	if !strings.Contains(last, "📖 Read") {
@@ -78,9 +78,9 @@ func TestRepeatedLinesCollapse(t *testing.T) {
 	}, levelQuiet, time.Unix(0, 0), testMessages(), testLog())
 
 	for range 3 {
-		pv.add(contracts.BackendEvent{Kind: "tool", Tool: "Read", Detail: "a.go"})
+		pv.add(backend.Event{Kind: "tool", Tool: "Read", Detail: "a.go"})
 	}
-	pv.add(contracts.BackendEvent{Kind: "tool", Tool: "Bash", Detail: "go test"})
+	pv.add(backend.Event{Kind: "tool", Tool: "Bash", Detail: "go test"})
 	pv.flush(true)
 
 	if !strings.Contains(last, "📖 Read ×3") {
@@ -100,7 +100,7 @@ func TestFullKeepsDetail(t *testing.T) {
 		last = content
 		return "m1", nil
 	}, levelFull, time.Unix(0, 0), testMessages(), testLog())
-	pv.add(contracts.BackendEvent{Kind: "tool", Tool: "Read", Detail: "/home/op/app.go"})
+	pv.add(backend.Event{Kind: "tool", Tool: "Read", Detail: "/home/op/app.go"})
 	pv.flush(true)
 	if !strings.Contains(last, "/home/op/app.go") {
 		t.Fatalf("progress body = %q, want the detail at full", last)
@@ -113,9 +113,9 @@ func TestProgressViewSummaryCountsActions(t *testing.T) {
 		posted = append(posted, content)
 		return "m1", nil
 	}, levelFull, time.Unix(0, 0), testMessages(), testLog())
-	pv.add(contracts.BackendEvent{Kind: "tool", Tool: "Read"})
-	pv.add(contracts.BackendEvent{Kind: "tool", Tool: "Read"})
-	pv.add(contracts.BackendEvent{Kind: "result", Cost: 0.02})
+	pv.add(backend.Event{Kind: "tool", Tool: "Read"})
+	pv.add(backend.Event{Kind: "tool", Tool: "Read"})
+	pv.add(backend.Event{Kind: "result", Cost: 0.02})
 	pv.finish(endingOf(pv.msgs, ""))
 
 	got := posted[len(posted)-1]

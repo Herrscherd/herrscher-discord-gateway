@@ -6,14 +6,15 @@ import (
 	"testing"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 func TestTheGatewayDeclaresItsOwnerAsADiscordIdentity(t *testing.T) {
-	if got := contracts.OwnerIdentityOf(contracts.Degrade(&Gateway{owner: "42"})); got != "discord:42" {
+	if got := gateway.OwnerIdentityOf(gateway.Degrade(&Gateway{owner: "42"})); got != "discord:42" {
 		t.Fatalf("OwnerIdentityOf = %q, want discord:42", got)
 	}
-	if got := contracts.OwnerIdentityOf(&Gateway{}); got != "" {
+	if got := gateway.OwnerIdentityOf(&Gateway{}); got != "" {
 		t.Fatalf("OwnerIdentityOf without an owner = %q, want empty", got)
 	}
 }

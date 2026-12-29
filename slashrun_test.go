@@ -11,7 +11,8 @@ import (
 	"testing/synctest"
 
 	"github.com/Herrscherd/dctl"
-	contracts "github.com/Herrscherd/herrscher-contracts"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const noGatewaySocket = "://no-gateway"
@@ -73,7 +74,7 @@ func releasedTeardown() <-chan struct{} {
 }
 
 type fakeControl struct {
-	contracts.SessionControl
+	gateway.SessionControl
 }
 
 func TestCloseDoesNotReturnWhileTheSlashRuntimeIsStillStopping(t *testing.T) {
@@ -180,7 +181,7 @@ func TestSecondBindKeepsTheFirstController(t *testing.T) {
 		g.BindSessionControl(first)
 		g.BindSessionControl(second)
 
-		if g.slash.ctrl != contracts.SessionControl(first) {
+		if g.slash.ctrl != gateway.SessionControl(first) {
 			t.Fatal("second bind replaced the controller, want the first one kept")
 		}
 		if err := g.Close(context.Background()); err != nil {

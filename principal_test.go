@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func TestPrincipalOfNamesTheCallerInAGuildAndInADM(t *testing.T) {
@@ -39,7 +41,7 @@ func TestMessagePrincipalNamesItsAuthorOrNobody(t *testing.T) {
 func TestAMessageNamesItsAuthorToTheCoreWhenItOpensASession(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
 	r.acl.users = idSet{"u7": true}
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, r.binds, "c1")
 	m := ownerPing("le bug d'auth de herrscher, tu vois ?")
 	m.Author = dctl.Author{ID: "u7", Username: "leo"}

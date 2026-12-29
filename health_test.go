@@ -11,6 +11,7 @@ import (
 	"time"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/plugin"
 )
 
 const probeTestToken = "probe-secret-token"
@@ -180,7 +181,7 @@ func TestProbeStopsAtTheContextDeadline(t *testing.T) {
 }
 
 func TestPluginRegistersItsProbe(t *testing.T) {
-	for _, p := range contracts.Default.Gateways() {
+	for _, p := range plugin.Default.Gateways() {
 		if p.Manifest.Kind == gatewayKind {
 			if p.Probe == nil {
 				t.Fatal("registered discord plugin has no Probe")
@@ -188,5 +189,5 @@ func TestPluginRegistersItsProbe(t *testing.T) {
 			return
 		}
 	}
-	t.Fatal("discord gateway did not self-register into contracts.Default")
+	t.Fatal("discord gateway did not self-register into plugin.Default")
 }

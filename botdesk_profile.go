@@ -13,7 +13,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/Herrscherd/dctl"
-	contracts "github.com/Herrscherd/herrscher-contracts"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const (
@@ -25,14 +26,14 @@ const (
 	pictureGIF       = "gif"
 )
 
-func validateProfile(change contracts.BotProfileChange) error {
+func validateProfile(change gateway.BotProfileChange) error {
 	if change.About != nil && utf8.RuneCountInString(*change.About) > maxAboutRunes {
 		return refusedProfile("about is longer than %d characters", maxAboutRunes)
 	}
 	if change.Nickname != nil && utf8.RuneCountInString(*change.Nickname) > maxNicknameRunes {
 		return refusedProfile("nickname is longer than %d characters", maxNicknameRunes)
 	}
-	for _, picture := range []*contracts.Picture{change.Image, change.Banner} {
+	for _, picture := range []*gateway.Picture{change.Image, change.Banner} {
 		if picture == nil {
 			continue
 		}
@@ -43,7 +44,7 @@ func validateProfile(change contracts.BotProfileChange) error {
 	return nil
 }
 
-func validPicture(picture contracts.Picture) error {
+func validPicture(picture gateway.Picture) error {
 	if len(picture.Data) == 0 {
 		return nil
 	}
@@ -89,10 +90,10 @@ func decodePicture(data []byte) (image.Config, string, error) {
 }
 
 func refusedProfile(format string, args ...any) error {
-	return fmt.Errorf("%w: %s", contracts.ErrBotProfileRefused, fmt.Sprintf(format, args...))
+	return fmt.Errorf("%w: %s", gateway.ErrBotProfileRefused, fmt.Sprintf(format, args...))
 }
 
-func profileGuild(ctx context.Context, client *dctl.Client, change contracts.BotProfileChange) (string, error) {
+func profileGuild(ctx context.Context, client *dctl.Client, change gateway.BotProfileChange) (string, error) {
 	if change.Nickname == nil {
 		return "", nil
 	}
@@ -106,7 +107,7 @@ func profileGuild(ctx context.Context, client *dctl.Client, change contracts.Bot
 	return guilds[0].ID, nil
 }
 
-func writeProfile(ctx context.Context, client *dctl.Client, guildID string, change contracts.BotProfileChange) error {
+func writeProfile(ctx context.Context, client *dctl.Client, guildID string, change gateway.BotProfileChange) error {
 	self := client.Self()
 	if change.About != nil {
 		if err := self.SetDescription(ctx, *change.About); err != nil {
@@ -131,7 +132,7 @@ func writeProfile(ctx context.Context, client *dctl.Client, guildID string, chan
 	return nil
 }
 
-func imageOf(picture contracts.Picture) *dctl.Image {
+func imageOf(picture gateway.Picture) *dctl.Image {
 	return &dctl.Image{Data: picture.Data, ContentType: "image/" + picture.Format}
 }
 
@@ -140,7 +141,7 @@ func profileWriteError(field string, err error) error {
 		return refusedProfile("the platform does not accept the %s picture", field)
 	}
 	if apiErr, ok := errors.AsType[*dctl.APIError](err); ok && apiErr.Status == http.StatusBadRequest {
-		return fmt.Errorf("%w: the platform refused the %s: %w", contracts.ErrBotProfileRefused, field, err)
+		return fmt.Errorf("%w: the platform refused the %s: %w", gateway.ErrBotProfileRefused, field, err)
 	}
 	return fmt.Errorf("write bot %s: %w", field, err)
 }

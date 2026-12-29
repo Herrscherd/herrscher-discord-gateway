@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
-	contracts "github.com/Herrscherd/herrscher-contracts"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type readCounter struct {
@@ -59,7 +60,7 @@ func TestBlankMessageWhoseContentCannotBeReadIsIgnored(t *testing.T) {
 			if tc.pending {
 				bots.expect([]string{tc.agent})
 			}
-			voices := []contracts.AgentVoice{{Agent: tc.agent, Reply: contracts.ReplyOnMention}}
+			voices := []gateway.AgentVoice{{Agent: tc.agent, Reply: gateway.ReplyOnMention}}
 			r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, bots)
 			r.c = tc.client
 
@@ -75,7 +76,7 @@ func TestBlankMessageWhoseContentCannotBeReadIsIgnored(t *testing.T) {
 func TestBlankMessageIsReadOnlyWhenItCanMatter(t *testing.T) {
 	cases := []struct {
 		name    string
-		voices  []contracts.AgentVoice
+		voices  []gateway.AgentVoice
 		setup   func(*voiceBots)
 		ambient bool
 		mention bool
@@ -84,7 +85,7 @@ func TestBlankMessageIsReadOnlyWhenItCanMatter(t *testing.T) {
 		{name: "unaddressed with no voices", reads: 0},
 		{
 			name:   "unaddressed with only an own voice",
-			voices: []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}},
+			voices: []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}},
 			setup:  func(b *voiceBots) { b.register("bob", nil, "bot-app") },
 			reads:  0,
 		},
@@ -92,12 +93,12 @@ func TestBlankMessageIsReadOnlyWhenItCanMatter(t *testing.T) {
 		{name: "ambient channel", ambient: true, reads: 1},
 		{
 			name:   "token-less voice",
-			voices: []contracts.AgentVoice{{Agent: "alice", Reply: contracts.ReplyOnMention}},
+			voices: []gateway.AgentVoice{{Agent: "alice", Reply: gateway.ReplyOnMention}},
 			reads:  1,
 		},
 		{
 			name:   "pending agent",
-			voices: []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}},
+			voices: []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}},
 			setup:  func(b *voiceBots) { b.expect([]string{"bob"}) },
 			reads:  1,
 		},
@@ -124,7 +125,7 @@ func TestBlankMessageIsReadOnlyWhenItCanMatter(t *testing.T) {
 func TestAgentSocketReadsTheBlankMessageInTheAgentsChannel(t *testing.T) {
 	bots := newVoiceBots(nil)
 	bots.register("bob", nil, "bot-app")
-	voices := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
+	voices := []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}}
 	r, _ := newVoiceRouter(t, voices, bots)
 	counter := &readCounter{fakeClient: &fakeClient{read: []dctl.Message{{ID: "m-u1", ChannelID: "c1", Content: "hi"}}}}
 	r.c = counter
@@ -139,7 +140,7 @@ func TestAgentSocketReadsTheBlankMessageInTheAgentsChannel(t *testing.T) {
 }
 
 func TestBotAuthorWithoutMentionIsCapturedByNoOneInAChannel(t *testing.T) {
-	voices := []contracts.AgentVoice{{Agent: "alice", Reply: contracts.ReplyInChannels, Channels: []string{"c1"}}}
+	voices := []gateway.AgentVoice{{Agent: "alice", Reply: gateway.ReplyInChannels, Channels: []string{"c1"}}}
 
 	t.Run("human author in the capture channel is captured", func(t *testing.T) {
 		r, ctrl := newVoiceRouter(t, voices, newVoiceBots(nil))
@@ -178,7 +179,7 @@ func TestBlankSystemMessageIsDroppedBeforeAnyRead(t *testing.T) {
 	}
 	for _, tc := range routes {
 		t.Run(tc.name, func(t *testing.T) {
-			voices := []contracts.AgentVoice{{Agent: "alice", Reply: contracts.ReplyOnMention}}
+			voices := []gateway.AgentVoice{{Agent: "alice", Reply: gateway.ReplyOnMention}}
 			r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, newVoiceBots(nil))
 			counter := &readCounter{fakeClient: &fakeClient{}}
 			r.c = counter

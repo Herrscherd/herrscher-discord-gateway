@@ -9,7 +9,9 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type deleteOutcomes struct {
@@ -38,16 +40,16 @@ func (f answersWith) RoundTrip(r *http.Request) (*http.Response, error) { return
 
 func TestAWithdrawalOfAnAbsentPostReportsItAsAbsent(t *testing.T) {
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "c1"}
-	g := gatewayDeleting(map[string]error{"p1": contracts.ErrMessageAbsent, "p2": contracts.ErrMessageAbsent})
+	g := gatewayDeleting(map[string]error{"p1": gateway.ErrMessageAbsent, "p2": gateway.ErrMessageAbsent})
 	err := g.WithdrawForOperator(context.Background(), conv, "p1"+operatorPartSeparator+"p2")
-	if !errors.Is(err, contracts.ErrMessageAbsent) {
+	if !errors.Is(err, gateway.ErrMessageAbsent) {
 		t.Fatalf("WithdrawForOperator = %v, want ErrMessageAbsent when every part is already gone", err)
 	}
 }
 
 func TestAWithdrawalWithPartsRemovedAndGoneIsNotAbsent(t *testing.T) {
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "c1"}
-	g := gatewayDeleting(map[string]error{"p1": contracts.ErrMessageAbsent, "p2": nil})
+	g := gatewayDeleting(map[string]error{"p1": gateway.ErrMessageAbsent, "p2": nil})
 	if err := g.WithdrawForOperator(context.Background(), conv, "p1"+operatorPartSeparator+"p2"); err != nil {
 		t.Fatalf("WithdrawForOperator = %v, want nil when the other part was removed", err)
 	}
@@ -56,19 +58,19 @@ func TestAWithdrawalWithPartsRemovedAndGoneIsNotAbsent(t *testing.T) {
 func TestAPartThatCannotBeDeletedKeepsTheWithdrawalFailed(t *testing.T) {
 	refused := errors.New("discord 403: missing access")
 	conv := contracts.Conversation{Gateway: gatewayKind, ID: "c1"}
-	g := gatewayDeleting(map[string]error{"p1": contracts.ErrMessageAbsent, "p2": refused})
+	g := gatewayDeleting(map[string]error{"p1": gateway.ErrMessageAbsent, "p2": refused})
 	err := g.WithdrawForOperator(context.Background(), conv, "p1"+operatorPartSeparator+"p2")
 	if !errors.Is(err, refused) {
 		t.Fatalf("WithdrawForOperator = %v, want the refusal of p2", err)
 	}
-	if errors.Is(err, contracts.ErrMessageAbsent) {
+	if errors.Is(err, gateway.ErrMessageAbsent) {
 		t.Fatalf("WithdrawForOperator = %v, a refused part must not read as absent", err)
 	}
 }
 
 func TestDiscordUnknownMessageIsMappedToAbsent(t *testing.T) {
 	gone := discordClient{answeringDiscord(http.StatusNotFound, `{"message": "Unknown Message", "code": 10008}`)}
-	if err := gone.DeleteMessage(context.Background(), "c1", "m1"); !errors.Is(err, contracts.ErrMessageAbsent) {
+	if err := gone.DeleteMessage(context.Background(), "c1", "m1"); !errors.Is(err, gateway.ErrMessageAbsent) {
 		t.Fatalf("DeleteMessage on an unknown message = %v, want ErrMessageAbsent", err)
 	}
 }
@@ -79,7 +81,7 @@ func TestDiscordRefusalOtherThanUnknownMessageIsNotAbsent(t *testing.T) {
 	if err == nil {
 		t.Fatal("DeleteMessage on a refusal = nil, want the refusal")
 	}
-	if errors.Is(err, contracts.ErrMessageAbsent) {
+	if errors.Is(err, gateway.ErrMessageAbsent) {
 		t.Fatalf("DeleteMessage = %v, a refusal other than 10008 must not read as absent", err)
 	}
 }

@@ -11,7 +11,9 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -62,7 +64,7 @@ func TestPlatformReadKeepsEachFieldAndSkipsOperatorPosts(t *testing.T) {
 
 	got, err := p.Read(context.Background(), "c1", 100, "")
 	requireNoError(t, err)
-	want := []contracts.Message{
+	want := []gateway.Message{
 		{
 			ID: "1", ChannelID: "c1", Content: "a", AuthorID: "u1", AuthorName: "alice",
 			Attachments: []contracts.Attachment{{Filename: "f.txt", URL: "http://files.invalid/f", ContentType: "text/plain", Size: 7}},

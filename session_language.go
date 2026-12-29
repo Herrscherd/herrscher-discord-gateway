@@ -1,12 +1,12 @@
 package discord
 
 import (
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 type sessionLanguages struct {
-	ctrl  func() contracts.SessionControl
+	ctrl  func() gateway.SessionControl
 	binds *bindStore
 }
 

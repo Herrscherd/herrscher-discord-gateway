@@ -23,6 +23,8 @@ import (
 	"testing/fstest"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 	"github.com/Herrscherd/herrscher-contracts/i18n/i18ntest"
 )
@@ -297,6 +299,8 @@ const (
 	gatewayPkg   = "github.com/Herrscherd/herrscher-discord-gateway"
 	contractsPkg = "github.com/Herrscherd/herrscher-contracts"
 	catalogPkg   = contractsPkg + "/i18n"
+	commandPkg   = contractsPkg + "/command"
+	pluginPkg    = contractsPkg + "/plugin"
 )
 
 func TestEveryKeyTheCodeUsesIsDeclared(t *testing.T) {
@@ -448,10 +452,10 @@ func relayKeyIndex(call *ast.CallExpr, info *types.Info) (int, bool) {
 		return 0, false
 	}
 	switch qualifiedMethod(method) {
-	case gatewayPkg + ".messages.say", contractsPkg + ".LeafNode.Help", catalogPkg + ".Catalog.Has":
+	case gatewayPkg + ".messages.say", commandPkg + ".LeafNode.Help", catalogPkg + ".Catalog.Has":
 		return 0, true
 	case gatewayPkg + ".messages.sayIn", gatewayPkg + ".messages.catalogText", gatewayPkg + ".messages.failed",
-		contractsPkg + ".LeafNode.Param", contractsPkg + ".LeafNode.ValueParam", catalogPkg + ".Catalog.Message":
+		commandPkg + ".LeafNode.Param", commandPkg + ".LeafNode.ValueParam", catalogPkg + ".Catalog.Message":
 		return 1, true
 	}
 	return 0, false
@@ -497,19 +501,19 @@ func declaredTextFindings(fset *token.FileSet, info *types.Info, lit *ast.Compos
 
 func textFields(t types.Type) []string {
 	named, ok := t.(*types.Named)
-	if !ok || named.Obj().Pkg() == nil || named.Obj().Pkg().Path() != contractsPkg {
+	if !ok || named.Obj().Pkg() == nil {
 		return nil
 	}
-	switch named.Obj().Name() {
-	case "Setting":
+	switch named.Obj().Pkg().Path() + "." + named.Obj().Name() {
+	case contractsPkg + ".Setting":
 		return []string{"Help"}
-	case "SetupDeclaration":
+	case pluginPkg + ".SetupDeclaration":
 		return []string{"About"}
-	case "SetupScreen":
+	case pluginPkg + ".SetupScreen":
 		return []string{"Title", "Intro"}
-	case "SetupMode", "SetupField":
+	case pluginPkg + ".SetupMode", pluginPkg + ".SetupField":
 		return []string{"Label", "Hint", "Action"}
-	case "SetupMessage":
+	case pluginPkg + ".SetupMessage":
 		return []string{"Key"}
 	}
 	return nil
@@ -607,7 +611,7 @@ func TestRefArgumentIsRefusedForATextParameter(t *testing.T) {
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), msgs, testLog())
 	_, err := g.Notify(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, i18n.English, notice)
-	if !errors.Is(err, contracts.ErrNoticeFallbackPosted) || !errors.Is(err, contracts.ErrNoticeArgs) {
+	if !errors.Is(err, gateway.ErrNoticeFallbackPosted) || !errors.Is(err, contracts.ErrNoticeArgs) {
 		t.Fatalf("Notify returned %v, want ErrNoticeFallbackPosted wrapping ErrNoticeArgs", err)
 	}
 	if len(f.sent) != 1 || !strings.HasPrefix(f.sent[0].content, englishHead(headFail)+" ") {
@@ -720,7 +724,7 @@ func TestNotifyPostsTheNoticeInTheGivenLanguage(t *testing.T) {
 	}
 }
 
-func runText(ctx context.Context, cmd contracts.MountedLeaf, in contracts.Input) (string, error) {
+func runText(ctx context.Context, cmd command.MountedLeaf, in command.Input) (string, error) {
 	res, err := cmd.Exec(ctx, in)
 	if err != nil {
 		return "", err
@@ -772,7 +776,7 @@ func TestNotifyPostsFallbackAndReturnsRenderError(t *testing.T) {
 	if !errors.Is(err, contracts.ErrUnknownCode) {
 		t.Fatalf("Notify returned %v, want the render error", err)
 	}
-	if !errors.Is(err, contracts.ErrNoticeFallbackPosted) {
+	if !errors.Is(err, gateway.ErrNoticeFallbackPosted) {
 		t.Fatalf("Notify returned %v, want ErrNoticeFallbackPosted so the host never retries", err)
 	}
 	if want := g.msgs.catalogText(i18n.English, renderFailedKey); len(f.sent) != 1 || !strings.Contains(f.sent[0].content, want) {
@@ -789,7 +793,7 @@ func TestNotifyReturnsPostErrorWithoutFallbackSentinel(t *testing.T) {
 	if !errors.Is(err, postErr) {
 		t.Fatalf("Notify returned %v, want the Post error", err)
 	}
-	if errors.Is(err, contracts.ErrNoticeFallbackPosted) {
+	if errors.Is(err, gateway.ErrNoticeFallbackPosted) {
 		t.Fatalf("Notify returned %v with ErrNoticeFallbackPosted, but no fallback reached the channel", err)
 	}
 }
@@ -1060,7 +1064,7 @@ func TestUnknownCodeNoticeIsPostedAsAFailure(t *testing.T) {
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	_, err := g.Notify(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, i18n.English, contracts.Notice{Code: contracts.Code(9999)})
-	if !errors.Is(err, contracts.ErrNoticeFallbackPosted) {
+	if !errors.Is(err, gateway.ErrNoticeFallbackPosted) {
 		t.Fatalf("Notify returned %v, want ErrNoticeFallbackPosted", err)
 	}
 	if len(f.sent) != 1 || !strings.HasPrefix(f.sent[0].content, englishHead(headFail)+" ") {
@@ -1081,7 +1085,7 @@ func TestNoticeWithoutADiscordTextIsPostedAsAFailure(t *testing.T) {
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), msgs, testLog())
 	_, err = g.Notify(context.Background(), contracts.Conversation{Gateway: gatewayKind, ID: "c1"}, i18n.English, contracts.Notice{Code: contracts.CodeNodeMerged})
-	if !errors.Is(err, contracts.ErrNoticeFallbackPosted) || !errors.Is(err, errUndeclaredKey) {
+	if !errors.Is(err, gateway.ErrNoticeFallbackPosted) || !errors.Is(err, errUndeclaredKey) {
 		t.Fatalf("Notify returned %v, want ErrNoticeFallbackPosted for the undeclared key", err)
 	}
 	if len(f.sent) != 1 || !strings.HasPrefix(f.sent[0].content, englishHead(headFail)+" ") {

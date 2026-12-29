@@ -10,15 +10,17 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 type fakeCtrl struct {
-	repos       []contracts.RepoRef
+	repos       []gateway.RepoRef
 	sessions    []contracts.SessionInfo
-	created     []contracts.CreateSession
-	submitted   map[string][]contracts.Inbound
+	created     []gateway.CreateSession
+	submitted   map[string][]gateway.Inbound
 	live        map[string]bool
 	picked      map[string][]string
 	interrupted []string
@@ -39,7 +41,7 @@ type closeCall struct {
 
 func newFakeCtrl() *fakeCtrl {
 	return &fakeCtrl{
-		submitted: make(map[string][]contracts.Inbound),
+		submitted: make(map[string][]gateway.Inbound),
 		live:      make(map[string]bool),
 		picked:    make(map[string][]string),
 	}
@@ -71,7 +73,7 @@ func pickOperands(args []string) (dispatchedPick, bool) {
 	return dispatchedPick{session: session, value: value}, named && valued
 }
 
-func (f *fakeCtrl) Create(ctx context.Context, s contracts.CreateSession) (contracts.Result, error) {
+func (f *fakeCtrl) Create(ctx context.Context, s gateway.CreateSession) (contracts.Result, error) {
 	f.principals = append(f.principals, contracts.PrincipalFrom(ctx))
 	if f.createErr != nil {
 		return contracts.Result{}, f.createErr
@@ -89,25 +91,25 @@ func (f *fakeCtrl) Close(_ context.Context, name string, force bool) (contracts.
 	delete(f.live, name)
 	return contracts.Result{}, nil
 }
-func (f *fakeCtrl) Sessions() []contracts.SessionInfo            { return f.sessions }
-func (f *fakeCtrl) Scrollback(string) []contracts.ScrollbackLine { return nil }
-func (f *fakeCtrl) Resume(string) error                          { return nil }
+func (f *fakeCtrl) Sessions() []contracts.SessionInfo          { return f.sessions }
+func (f *fakeCtrl) Scrollback(string) []gateway.ScrollbackLine { return nil }
+func (f *fakeCtrl) Resume(string) error                        { return nil }
 func (f *fakeCtrl) Interrupt(name string) bool {
 	f.interrupted = append(f.interrupted, name)
 	return f.live[name]
 }
 
-func (f *fakeCtrl) Submit(name string, in contracts.Inbound) bool {
+func (f *fakeCtrl) Submit(name string, in gateway.Inbound) bool {
 	return f.Send(context.Background(), name, in) == nil
 }
 
-func (f *fakeCtrl) Send(ctx context.Context, name string, in contracts.Inbound) error {
+func (f *fakeCtrl) Send(ctx context.Context, name string, in gateway.Inbound) error {
 	f.principals = append(f.principals, contracts.PrincipalFrom(ctx))
 	if f.sendErr != nil {
 		return f.sendErr
 	}
 	if f.sessionGone || !f.live[name] {
-		return contracts.ErrNoSession
+		return gateway.ErrNoSession
 	}
 	f.submitted[name] = append(f.submitted[name], in)
 	return nil
@@ -120,7 +122,7 @@ func (f *fakeCtrl) Pick(name, value string) bool {
 	f.picked[name] = append(f.picked[name], value)
 	return true
 }
-func (f *fakeCtrl) Repos(context.Context) ([]contracts.RepoRef, error) { return f.repos, nil }
+func (f *fakeCtrl) Repos(context.Context) ([]gateway.RepoRef, error) { return f.repos, nil }
 
 func newTestRouter(t *testing.T) (*router, *fakeCtrl, *fakeClient) {
 	t.Helper()
@@ -147,7 +149,7 @@ func newTestRouterRenderingOn(t *testing.T, binds *bindStore) (*router, *fakeCtr
 	sinks.rooms.boundTo = binds.SessionsIn
 	sinks.rooms.nameOf = func(incarnation string) string { return names.nameOf(incarnation, ctrl.Sessions) }
 	sinks.rooms.incarnationOf = func(session string) string { return incarnationNamed(ctrl, session) }
-	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds, sinks,
+	r := newRouter(func() gateway.SessionControl { return ctrl }, c, binds, sinks,
 		testMessages(), testLog(),
 		routerConfig{owner: "owner1", appID: "app1", contextMessages: 5, playbook: "pr-job"})
 	return r, ctrl, c, f
@@ -171,7 +173,7 @@ func ownerPing(text string) messageCreate {
 
 func TestRoomWithoutProjectOpensItsSessionWithoutAMenu(t *testing.T) {
 	r, ctrl, c := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}, {Name: "Herrscherd/dctl"}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}, {Name: "Herrscherd/dctl"}}
 
 	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 
@@ -188,7 +190,7 @@ func TestRoomWithoutProjectOpensItsSessionWithoutAMenu(t *testing.T) {
 
 func TestRoomWithoutProjectReplaysThePingInItsSession(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 
 	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 
@@ -223,7 +225,7 @@ func TestOpeningTurnOfARoomWithAProjectNamesTheConfiguredPlaybook(t *testing.T) 
 
 func TestAskAcksThePingItIsAnswering(t *testing.T) {
 	r, ctrl, _, f := newTestRouterRendering(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 
 	r.onMessage(context.Background(), ownerPing("fix the login bug"))
 
@@ -243,7 +245,7 @@ func TestAskAcksThePingItIsAnswering(t *testing.T) {
 
 func TestAckResolvesToAFailureWhenTheSessionCannotBeCreated(t *testing.T) {
 	r, ctrl, _, f := newTestRouterRendering(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	ctrl.createErr = errors.New("no home set")
 	rememberProject(t, r.binds, "c1")
 
@@ -405,7 +407,7 @@ type gatedCreate struct {
 	once    sync.Once
 }
 
-func (g *gatedCreate) Create(ctx context.Context, s contracts.CreateSession) (contracts.Result, error) {
+func (g *gatedCreate) Create(ctx context.Context, s gateway.CreateSession) (contracts.Result, error) {
 	g.once.Do(func() {
 		close(g.entered)
 		<-g.release
@@ -416,7 +418,7 @@ func (g *gatedCreate) Create(ctx context.Context, s contracts.CreateSession) (co
 func TestConcurrentPingsInANewRoomCreateOneSession(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
 	gate := &gatedCreate{fakeCtrl: ctrl, entered: make(chan struct{}), release: make(chan struct{})}
-	r.ctrl = func() contracts.SessionControl { return gate }
+	r.ctrl = func() gateway.SessionControl { return gate }
 	first, second := ownerPing("fix the login bug"), ownerPing("now the tests")
 	second.ID = "m2"
 
@@ -463,12 +465,12 @@ func TestAmbientRoomWithoutPersonaIsRefusedAndLogged(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(&logs, nil))
 	binds := bindStoreInMode(t, ambientMode)
 	ctrl, c := newFakeCtrl(), &fakeClient{}
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}}
 	rememberProject(t, binds, "c1")
 	wiring := testWiring(&fakeRender{})
 	wiring.log = log
 	sinks := newSinks(wiring, staticLevels(levelSilent))
-	r := newRouter(func() contracts.SessionControl { return ctrl }, c, binds, sinks, testMessages(), log,
+	r := newRouter(func() gateway.SessionControl { return ctrl }, c, binds, sinks, testMessages(), log,
 		routerConfig{appID: "app1", access: accessSettings{users: newIDSet("*")}, address: defaultAddress("app1"), scope: defaultScope()})
 
 	r.onMessage(context.Background(), guildPing("u1", "bonjour à tous", false))
@@ -557,7 +559,7 @@ func TestChoicePickResolvesTheChannelToItsSession(t *testing.T) {
 
 func TestProjectNamedInAMessageDoesNotPickTheRoomProject(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
-	ctrl.repos = []contracts.RepoRef{{Name: "herrscher", Local: true}, {Name: "Herrscherd/dctl"}}
+	ctrl.repos = []gateway.RepoRef{{Name: "herrscher", Local: true}, {Name: "Herrscherd/dctl"}}
 
 	r.onMessage(context.Background(), ownerPing("le bug d'auth de herrscher, tu vois ?"))
 
@@ -663,7 +665,7 @@ func TestABufferedBotMessageRefusedByTheCoreJournalsNoErrorText(t *testing.T) {
 func TestChoiceGoneSpeaksTheConversationLanguage(t *testing.T) {
 	r, ctrl, _ := newTestRouter(t)
 	sessionLanguageOf(ctrl, "c1", i18n.French)
-	r.ctrl = func() contracts.SessionControl { return nil }
+	r.ctrl = func() gateway.SessionControl { return nil }
 	got := r.onChoicePick(context.Background(), "c1", "u7", true, "yes")
 	want := testMessages().in(i18n.French).say("discord.choice.gone", nil)
 	english := testMessages().say("discord.choice.gone", nil)

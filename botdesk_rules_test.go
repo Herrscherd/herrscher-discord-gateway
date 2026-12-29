@@ -16,9 +16,11 @@ import (
 	"time"
 
 	"github.com/Herrscherd/dctl"
-	contracts "github.com/Herrscherd/herrscher-contracts"
-	"github.com/Herrscherd/herrscher-contracts/i18n"
 	"github.com/coder/websocket"
+
+	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
+	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
 const (
@@ -89,16 +91,16 @@ func twoGuilds() string {
 	return `[{"id":"` + deskGuild + `","name":"Salon"},{"id":"` + deskOtherGuild + `","name":"Autre"}]`
 }
 
-func deskVoice() contracts.AgentVoice {
-	return contracts.AgentVoice{
+func deskVoice() gateway.AgentVoice {
+	return gateway.AgentVoice{
 		Agent:    deskAgent,
-		Reply:    contracts.ReplyOnMention,
+		Reply:    gateway.ReplyOnMention,
 		Channels: []string{deskChannel},
-		Presence: contracts.BotPresence{Status: presenceIdle, Activity: activityWatching, Text: "tests"},
+		Presence: gateway.BotPresence{Status: presenceIdle, Activity: activityWatching, Text: "tests"},
 	}
 }
 
-func newRoutedDesk(t *testing.T, table routeTable, voice contracts.AgentVoice, calls *[]string) *Gateway {
+func newRoutedDesk(t *testing.T, table routeTable, voice gateway.AgentVoice, calls *[]string) *Gateway {
 	t.Helper()
 	transport := routedTransport(calls, table)
 	client := botsWith(transport)("tok")
@@ -106,12 +108,12 @@ func newRoutedDesk(t *testing.T, table routeTable, voice contracts.AgentVoice, c
 	bots := newVoiceBots(nil)
 	bots.register(deskAgent, client, testAppID)
 	bots.registerGlobal(deskAgent, global)
-	rt, _ := newVoiceRouter(t, []contracts.AgentVoice{voice}, bots)
-	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []contracts.AgentVoice{voice}}
+	rt, _ := newVoiceRouter(t, []gateway.AgentVoice{voice}, bots)
+	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []gateway.AgentVoice{voice}}
 	return &Gateway{voices: bots, log: testLog(), msgs: testMessages(), deskWait: time.Second, slash: &slash{ctrl: ctrl, router: rt}}
 }
 
-func commandNames(items []contracts.BotCommand) []string {
+func commandNames(items []gateway.BotCommand) []string {
 	names := make([]string, 0, len(items))
 	for _, item := range items {
 		names = append(names, item.Name)
@@ -119,7 +121,7 @@ func commandNames(items []contracts.BotCommand) []string {
 	return names
 }
 
-func readCompleteStanding(t *testing.T) contracts.BotStanding {
+func readCompleteStanding(t *testing.T) gateway.BotStanding {
 	t.Helper()
 	var calls []string
 	g := newRoutedDesk(t, deskRoutes(oneGuild()), deskVoice(), &calls)
@@ -168,7 +170,7 @@ func TestBotStandingListsThePresenceChoices(t *testing.T) {
 	if got := statusValues(standing.Statuses); !slices.Equal(got, presenceStatuses()) {
 		t.Fatalf("status values = %v, want %v", got, presenceStatuses())
 	}
-	wantTones := []contracts.UITone{contracts.UIToneSuccess, contracts.UIToneWarning, contracts.UIToneDanger, contracts.UIToneDefault}
+	wantTones := []contracts.Tone{contracts.ToneSuccess, contracts.ToneWarning, contracts.ToneDanger, contracts.ToneDefault}
 	for index, status := range standing.Statuses {
 		if status.Tone != wantTones[index] {
 			t.Fatalf("tone of %s = %q, want %q", status.Value, status.Tone, wantTones[index])
@@ -192,7 +194,7 @@ func TestBotStandingReadsPermissionsAndPlaces(t *testing.T) {
 	}
 }
 
-func statusValues(statuses []contracts.BotStatus) []string {
+func statusValues(statuses []gateway.BotStatus) []string {
 	values := make([]string, 0, len(statuses))
 	for _, status := range statuses {
 		values = append(values, status.Value)
@@ -200,7 +202,7 @@ func statusValues(statuses []contracts.BotStatus) []string {
 	return values
 }
 
-func optionValues(options []contracts.BotOption) []string {
+func optionValues(options []gateway.BotOption) []string {
 	values := make([]string, 0, len(options))
 	for _, option := range options {
 		values = append(values, option.Value)
@@ -294,9 +296,9 @@ func pngPicture(t *testing.T) []byte {
 func TestNicknameWithTwoServersIsRefusedBeforeAnyWrite(t *testing.T) {
 	var calls []string
 	g := newRoutedDesk(t, deskRoutes(twoGuilds()), deskVoice(), &calls)
-	change := contracts.BotProfileChange{About: ptr("new about"), Nickname: ptr("Bo")}
+	change := gateway.BotProfileChange{About: ptr("new about"), Nickname: ptr("Bo")}
 	err := g.WriteBotProfile(context.Background(), deskAgent, change)
-	if !errors.Is(err, contracts.ErrBotProfileRefused) {
+	if !errors.Is(err, gateway.ErrBotProfileRefused) {
 		t.Fatalf("WriteBotProfile error = %v, want ErrBotProfileRefused", err)
 	}
 	if writesIn(calls) != 0 {
@@ -307,9 +309,9 @@ func TestNicknameWithTwoServersIsRefusedBeforeAnyWrite(t *testing.T) {
 func TestImageWithAnotherRealFormatIsRefusedBeforeAnyWrite(t *testing.T) {
 	var calls []string
 	g := newRoutedDesk(t, deskRoutes(oneGuild()), deskVoice(), &calls)
-	change := contracts.BotProfileChange{About: ptr("new about"), Image: &contracts.Picture{Data: pngPicture(t), Format: pictureJPEG}}
+	change := gateway.BotProfileChange{About: ptr("new about"), Image: &gateway.Picture{Data: pngPicture(t), Format: pictureJPEG}}
 	err := g.WriteBotProfile(context.Background(), deskAgent, change)
-	if !errors.Is(err, contracts.ErrBotProfileRefused) {
+	if !errors.Is(err, gateway.ErrBotProfileRefused) {
 		t.Fatalf("WriteBotProfile error = %v, want ErrBotProfileRefused", err)
 	}
 	if writesIn(calls) != 0 {
@@ -319,7 +321,7 @@ func TestImageWithAnotherRealFormatIsRefusedBeforeAnyWrite(t *testing.T) {
 
 func TestUnsupportedImageTypeFromTheClientIsARefusal(t *testing.T) {
 	err := profileWriteError("banner", &dctl.UnsupportedImageError{Type: "image/bmp"})
-	if !errors.Is(err, contracts.ErrBotProfileRefused) {
+	if !errors.Is(err, gateway.ErrBotProfileRefused) {
 		t.Fatalf("profileWriteError = %v, want ErrBotProfileRefused", err)
 	}
 }
@@ -337,14 +339,14 @@ func pingReply() messageCreate {
 }
 
 func TestPingReplyStaysWhenOnlyMentionsAreIgnored(t *testing.T) {
-	route := voiceRoute{reply: contracts.ReplyOnMention, appID: testAppID, ignore: contracts.BotTriggers{Mentions: true}}
+	route := voiceRoute{reply: gateway.ReplyOnMention, appID: testAppID, ignore: gateway.BotTriggers{Mentions: true}}
 	if route.ignores(pingReply(), "") {
 		t.Fatal("a reply with an implicit mention is dropped, want it kept when only Mentions is ignored")
 	}
 }
 
 func TestPingReplyIsDroppedWhenRepliesAreIgnored(t *testing.T) {
-	route := voiceRoute{reply: contracts.ReplyOnMention, appID: testAppID, ignore: contracts.BotTriggers{Replies: true}}
+	route := voiceRoute{reply: gateway.ReplyOnMention, appID: testAppID, ignore: gateway.BotTriggers{Replies: true}}
 	if !route.ignores(pingReply(), "") {
 		t.Fatal("a reply is kept although Replies is ignored")
 	}
@@ -355,11 +357,11 @@ func TestReplyWithExplicitMentionDropsOnlyWhenEveryTriggerIsIgnored(t *testing.T
 	msg := pingReply()
 	msg.Content = "<@" + numericAppID + "> hello"
 	msg.Referenced.Author.ID = numericAppID
-	onlyMentions := voiceRoute{reply: contracts.ReplyOnMention, appID: numericAppID, ignore: contracts.BotTriggers{Mentions: true}}
+	onlyMentions := voiceRoute{reply: gateway.ReplyOnMention, appID: numericAppID, ignore: gateway.BotTriggers{Mentions: true}}
 	if onlyMentions.ignores(msg, "") {
 		t.Fatal("a mention and a reply are dropped although the reply is still answered")
 	}
-	both := voiceRoute{reply: contracts.ReplyOnMention, appID: numericAppID, ignore: contracts.BotTriggers{Mentions: true, Replies: true}}
+	both := voiceRoute{reply: gateway.ReplyOnMention, appID: numericAppID, ignore: gateway.BotTriggers{Mentions: true, Replies: true}}
 	if !both.ignores(msg, "") {
 		t.Fatal("a mention and a reply are kept although both are ignored")
 	}
@@ -367,11 +369,11 @@ func TestReplyWithExplicitMentionDropsOnlyWhenEveryTriggerIsIgnored(t *testing.T
 
 func TestDirectMessageIsDroppedWhenPrivateIsIgnored(t *testing.T) {
 	msg := messageCreate{ID: "m2", ChannelID: "dm1", Content: "hi", Author: dctl.Author{ID: "u1"}}
-	ignoring := voiceRoute{reply: contracts.ReplyOnMention, appID: testAppID, ignore: contracts.BotTriggers{Private: true}}
+	ignoring := voiceRoute{reply: gateway.ReplyOnMention, appID: testAppID, ignore: gateway.BotTriggers{Private: true}}
 	if !ignoring.ignores(msg, "") {
 		t.Fatal("a direct message is kept although Private is ignored")
 	}
-	open := voiceRoute{reply: contracts.ReplyOnMention, appID: testAppID}
+	open := voiceRoute{reply: gateway.ReplyOnMention, appID: testAppID}
 	if open.ignores(msg, "") {
 		t.Fatal("a direct message is dropped without any ignore rule")
 	}

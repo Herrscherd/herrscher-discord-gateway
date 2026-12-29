@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
 	"github.com/coder/websocket"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 func TestCloseStopsTheAgentWebsockets(t *testing.T) {
@@ -32,7 +33,7 @@ func TestCloseStopsTheAgentWebsockets(t *testing.T) {
 	g.voices = newVoiceBots(nil)
 	g.agents.wsURL = url
 	g.agents.newBot = botsWith(tokenAppIDs{known: "good"})
-	voices := []contracts.AgentVoice{{Agent: "bob", Token: botToken(t, "good")}}
+	voices := []gateway.AgentVoice{{Agent: "bob", Token: botToken(t, "good")}}
 	g.slash.attach = func(ctx context.Context) { g.attachAgents(ctx, voices) }
 	g.surface.running = startSlashRuntime(g.run(), g.slash)
 

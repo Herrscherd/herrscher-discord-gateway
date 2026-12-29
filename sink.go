@@ -8,6 +8,7 @@ import (
 	"time"
 
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/backend"
 )
 
 const gatewayMaxLen = 2000
@@ -254,7 +255,7 @@ func (s *sink) onStatus(text string) {
 
 func (s *sink) onChunk(text string) {
 	if s.pv != nil {
-		s.pv.add(contracts.BackendEvent{Kind: "text", Detail: text})
+		s.pv.add(backend.Event{Kind: "text", Detail: text})
 	}
 }
 
@@ -301,7 +302,7 @@ func (s *sink) onToolDone(call contracts.ToolCall) {
 	if s.pv == nil || call.State != contracts.ToolCallFailed {
 		return
 	}
-	s.pv.add(contracts.BackendEvent{Kind: "tool_failed", Tool: call.Tool})
+	s.pv.add(backend.Event{Kind: "tool_failed", Tool: call.Tool})
 }
 
 func (s *sink) onReply(ctx context.Context, incarnation string, body contracts.ReplyEvent) {
@@ -327,7 +328,7 @@ func (s *sink) finishProgress(body contracts.ReplyEvent, ending turnEnding) {
 		return
 	}
 	if body.Cost > 0 {
-		s.pv.add(contracts.BackendEvent{Kind: "result", Cost: body.Cost})
+		s.pv.add(backend.Event{Kind: "result", Cost: body.Cost})
 	}
 	s.pv.finish(ending)
 	s.pv = nil
@@ -442,9 +443,9 @@ func (m msgRef) chOr(def string) string {
 	return m.ch
 }
 
-func toolEvent(text string) contracts.BackendEvent {
+func toolEvent(text string) backend.Event {
 	name, detail, _ := strings.Cut(strings.TrimSpace(text), " ")
-	return contracts.BackendEvent{Kind: "tool", Tool: name, Detail: strings.TrimSpace(detail)}
+	return backend.Event{Kind: "tool", Tool: name, Detail: strings.TrimSpace(detail)}
 }
 
 func chunkText(text string, limit int) []string {

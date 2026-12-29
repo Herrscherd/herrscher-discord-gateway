@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/command"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
@@ -115,7 +117,7 @@ func TestChannelReadLeavesOperatorPostsOut(t *testing.T) {
 	f := &fakeClient{read: []dctl.Message{posted, {ID: "2", Content: "kept", Author: dctl.Author{ID: "u1", Username: "ana"}}}}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	g.selfID = "self1"
-	out, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"), contracts.Input{Args: map[string]string{"id": "c1"}})
+	out, err := runText(context.Background(), cmdNamed(t, g, "channel", "read"), command.Input{Args: map[string]string{"id": "c1"}})
 	requireNoError(t, err)
 	if strings.Contains(out, "SECRETSTATE") || !strings.Contains(out, "kept") {
 		t.Fatalf("channel read = %q, want the operator post left out", out)

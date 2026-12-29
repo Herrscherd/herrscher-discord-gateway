@@ -7,7 +7,8 @@ import (
 	"testing"
 
 	"github.com/Herrscherd/dctl"
-	contracts "github.com/Herrscherd/herrscher-contracts"
+
+	"github.com/Herrscherd/herrscher-contracts/command"
 )
 
 func TestThreadVerbsReachTheClient(t *testing.T) {
@@ -16,7 +17,7 @@ func TestThreadVerbsReachTheClient(t *testing.T) {
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 
 	if _, err := runText(ctx, cmdNamed(t, g, "thread", "list"),
-		contracts.Input{Args: map[string]string{"id": "c1"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "c1"}}); err != nil {
 		t.Fatalf("thread list: %v", err)
 	}
 	if len(f.listed) != 1 || f.listed[0] != "c1" {
@@ -24,7 +25,7 @@ func TestThreadVerbsReachTheClient(t *testing.T) {
 	}
 
 	if _, err := runText(ctx, cmdNamed(t, g, "thread", "archive"),
-		contracts.Input{Args: map[string]string{"id": "t1"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "t1"}}); err != nil {
 		t.Fatalf("thread archive: %v", err)
 	}
 	if len(f.archived) != 1 || f.archived[0] != "t1" {
@@ -32,7 +33,7 @@ func TestThreadVerbsReachTheClient(t *testing.T) {
 	}
 
 	if _, err := runText(ctx, cmdNamed(t, g, "thread", "unarchive"),
-		contracts.Input{Args: map[string]string{"id": "t1"}}); err != nil {
+		command.Input{Args: map[string]string{"id": "t1"}}); err != nil {
 		t.Fatalf("thread unarchive: %v", err)
 	}
 	if len(f.unarchived) != 1 || f.unarchived[0] != "t1" {
@@ -44,7 +45,7 @@ func TestPinVerbsReachTheClient(t *testing.T) {
 	ctx := context.Background()
 	f := &fakeClient{}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
-	in := contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}
+	in := command.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}
 
 	if _, err := runText(ctx, cmdNamed(t, g, "pins"), in); err != nil {
 		t.Fatalf("pins: %v", err)
@@ -71,7 +72,7 @@ func TestPinVerbsReachTheClient(t *testing.T) {
 func TestThreadAndPinVerbsWrapTheClientError(t *testing.T) {
 	sentinel := errors.New("discord says no")
 	ctx := context.Background()
-	in := contracts.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}
+	in := command.Input{Args: map[string]string{"id": "c1", "msg": "m1"}}
 	tests := []struct {
 		name   string
 		client *fakeClient
@@ -97,7 +98,7 @@ func TestThreadListRendersIDsAndNeutralisesNames(t *testing.T) {
 	f := &fakeClient{threadList: []dctl.Channel{{ID: "t1", Name: "@everyone bilan"}, {ID: "t2", Name: "suite"}}}
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	out, err := runText(ctx, cmdNamed(t, g, "thread", "list"),
-		contracts.Input{Args: map[string]string{"id": "c1"}})
+		command.Input{Args: map[string]string{"id": "c1"}})
 	if err != nil {
 		t.Fatalf("thread list: %v", err)
 	}
@@ -112,7 +113,7 @@ func TestThreadListRendersIDsAndNeutralisesNames(t *testing.T) {
 	f = &fakeClient{}
 	g = NewGateway(f, testRun(), testMessages(), testLog())
 	out, err = runText(ctx, cmdNamed(t, g, "thread", "list"),
-		contracts.Input{Args: map[string]string{"id": "c1"}})
+		command.Input{Args: map[string]string{"id": "c1"}})
 	if err != nil {
 		t.Fatalf("empty thread list: %v", err)
 	}
@@ -128,7 +129,7 @@ func TestPinsRendersThePinnedMessages(t *testing.T) {
 	g := NewGateway(f, testRun(), testMessages(), testLog())
 	g.selfID = "bot"
 	out, err := runText(ctx, cmdNamed(t, g, "pins"),
-		contracts.Input{Args: map[string]string{"id": "c1"}})
+		command.Input{Args: map[string]string{"id": "c1"}})
 	if err != nil {
 		t.Fatalf("pins: %v", err)
 	}

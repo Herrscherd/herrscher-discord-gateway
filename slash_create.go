@@ -9,7 +9,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/Herrscherd/dctl"
+
 	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const (
@@ -103,16 +105,16 @@ func (s *slash) autoProjects(ctx context.Context, typed string) []dctl.Autocompl
 	return out
 }
 
-func listProjects(ctx context.Context, ctrl contracts.SessionControl, log *slog.Logger) []contracts.ProjectInfo {
+func listProjects(ctx context.Context, ctrl gateway.SessionControl, log *slog.Logger) []contracts.ProjectInfo {
 	projects, _ := tryListProjects(ctx, ctrl, log)
 	return projects
 }
 
-func tryListProjects(ctx context.Context, ctrl contracts.SessionControl, log *slog.Logger) ([]contracts.ProjectInfo, bool) {
+func tryListProjects(ctx context.Context, ctrl gateway.SessionControl, log *slog.Logger) ([]contracts.ProjectInfo, bool) {
 	return listJSON[[]contracts.ProjectInfo](ctx, ctrl, log, []string{projectCommand, listVerb, jsonFlag})
 }
 
-func listJSON[T any](ctx context.Context, ctrl contracts.SessionControl, log *slog.Logger, args []string) (T, bool) {
+func listJSON[T any](ctx context.Context, ctrl gateway.SessionControl, log *slog.Logger, args []string) (T, bool) {
 	var into T
 	if ctrl == nil {
 		return into, false

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sync"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 )
 
 const (
@@ -66,7 +66,7 @@ func idlePresence() presenceFrame {
 	return presenceFrame{Status: defaultPresence, Activities: []presenceActivity{}}
 }
 
-func presenceFor(voice contracts.AgentVoice, seen *presenceWarnings, log *slog.Logger) presenceFrame {
+func presenceFor(voice gateway.AgentVoice, seen *presenceWarnings, log *slog.Logger) presenceFrame {
 	frame := idlePresence()
 	if voice.Paused {
 		frame.Status = presenceInvisible
@@ -92,7 +92,7 @@ func statusOf(status string, seen *presenceWarnings, log *slog.Logger) string {
 	return defaultPresence
 }
 
-func activityOf(presence contracts.BotPresence, seen *presenceWarnings, log *slog.Logger) (presenceActivity, bool) {
+func activityOf(presence gateway.BotPresence, seen *presenceWarnings, log *slog.Logger) (presenceActivity, bool) {
 	if presence.Activity == "" || presence.Text == "" {
 		return presenceActivity{}, false
 	}

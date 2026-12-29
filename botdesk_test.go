@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	contracts "github.com/Herrscherd/herrscher-contracts"
+	"github.com/Herrscherd/herrscher-contracts/gateway"
 	"github.com/Herrscherd/herrscher-contracts/i18n"
 )
 
@@ -33,7 +33,7 @@ func statusTransport(status int, calls *int) roundTripFunc {
 func TestBotStandingWithoutOwnBotIsRefused(t *testing.T) {
 	g := deskGateway(t, statusTransport(http.StatusNotFound, new(int)))
 	_, err := g.BotStanding(context.Background(), "nobody", i18n.English)
-	if !errors.Is(err, contracts.ErrNoOwnBot) {
+	if !errors.Is(err, gateway.ErrNoOwnBot) {
 		t.Fatalf("BotStanding error = %v, want ErrNoOwnBot", err)
 	}
 }
@@ -94,8 +94,8 @@ func TestForgetDropsCachedFacts(t *testing.T) {
 
 func TestProfileRefusalsHappenBeforeAnyCall(t *testing.T) {
 	long := strings.Repeat("a", maxAboutRunes+1)
-	bmp := contracts.Picture{Data: []byte("x"), Format: "bmp"}
-	cases := map[string]contracts.BotProfileChange{
+	bmp := gateway.Picture{Data: []byte("x"), Format: "bmp"}
+	cases := map[string]gateway.BotProfileChange{
 		"about too long":    {About: &long},
 		"nickname too long": {Nickname: ptr(strings.Repeat("n", maxNicknameRunes+1))},
 		"unknown format":    {Image: &bmp},
@@ -105,7 +105,7 @@ func TestProfileRefusalsHappenBeforeAnyCall(t *testing.T) {
 			calls := 0
 			g := deskGateway(t, statusTransport(http.StatusOK, &calls))
 			err := g.WriteBotProfile(context.Background(), "bob", change)
-			if !errors.Is(err, contracts.ErrBotProfileRefused) {
+			if !errors.Is(err, gateway.ErrBotProfileRefused) {
 				t.Fatalf("WriteBotProfile error = %v, want ErrBotProfileRefused", err)
 			}
 			if calls != 0 {
@@ -118,8 +118,8 @@ func TestProfileRefusalsHappenBeforeAnyCall(t *testing.T) {
 func TestProfileBadRequestIsWrittenOnce(t *testing.T) {
 	calls := 0
 	g := deskGateway(t, statusTransport(http.StatusBadRequest, &calls))
-	err := g.WriteBotProfile(context.Background(), "bob", contracts.BotProfileChange{About: ptr("hello")})
-	if !errors.Is(err, contracts.ErrBotProfileRefused) {
+	err := g.WriteBotProfile(context.Background(), "bob", gateway.BotProfileChange{About: ptr("hello")})
+	if !errors.Is(err, gateway.ErrBotProfileRefused) {
 		t.Fatalf("WriteBotProfile error = %v, want ErrBotProfileRefused", err)
 	}
 	if calls != 1 {
@@ -146,13 +146,13 @@ func TestSetPresenceWithoutConnectionKeepsTheFrameForIdentify(t *testing.T) {
 }
 
 func TestPausedVoiceIsInvisibleAndNeverRoutes(t *testing.T) {
-	voice := contracts.AgentVoice{Agent: "bob", Reply: contracts.ReplyOnMention, Paused: true}
+	voice := gateway.AgentVoice{Agent: "bob", Reply: gateway.ReplyOnMention, Paused: true}
 	var seen presenceWarnings
 	if frame := presenceFor(voice, &seen, testLog()); frame.Status != presenceInvisible {
 		t.Fatalf("paused status = %q, want invisible", frame.Status)
 	}
-	routes := buildRoutes([]contracts.AgentVoice{voice}, newVoiceBots(nil))
-	if len(routes) != 1 || routes[0].reply != contracts.ReplyNever {
+	routes := buildRoutes([]gateway.AgentVoice{voice}, newVoiceBots(nil))
+	if len(routes) != 1 || routes[0].reply != gateway.ReplyNever {
 		t.Fatalf("routes = %+v, want one route that never replies", routes)
 	}
 }
@@ -168,11 +168,11 @@ func TestUnknownStatusFallsBackToDefault(t *testing.T) {
 }
 
 func TestSameVoicesSeesPauseIgnoresAndPresence(t *testing.T) {
-	base := []contracts.AgentVoice{{Agent: "bob", Reply: contracts.ReplyOnMention}}
-	changes := map[string]func(*contracts.AgentVoice){
-		"paused":   func(v *contracts.AgentVoice) { v.Paused = true },
-		"ignores":  func(v *contracts.AgentVoice) { v.Ignores.Private = true },
-		"presence": func(v *contracts.AgentVoice) { v.Presence.Status = presenceIdle },
+	base := []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}}
+	changes := map[string]func(*gateway.AgentVoice){
+		"paused":   func(v *gateway.AgentVoice) { v.Paused = true },
+		"ignores":  func(v *gateway.AgentVoice) { v.Ignores.Private = true },
+		"presence": func(v *gateway.AgentVoice) { v.Presence.Status = presenceIdle },
 	}
 	for name, change := range changes {
 		t.Run(name, func(t *testing.T) {
@@ -188,11 +188,11 @@ func TestSameVoicesSeesPauseIgnoresAndPresence(t *testing.T) {
 func TestIgnoredMentionsAreDroppedUnlessAnsweringInChannel(t *testing.T) {
 	const numericAppID = "123"
 	msg := guildPing("u1", "<@"+numericAppID+"> hello", true)
-	route := voiceRoute{reply: contracts.ReplyOnMention, appID: numericAppID, ignore: contracts.BotTriggers{Mentions: true}}
+	route := voiceRoute{reply: gateway.ReplyOnMention, appID: numericAppID, ignore: gateway.BotTriggers{Mentions: true}}
 	if !route.ignores(msg, "") {
 		t.Fatal("a mention is not ignored although Mentions is set")
 	}
-	inChannel := voiceRoute{reply: contracts.ReplyInChannels, channels: channelSet([]string{msg.ChannelID}), appID: numericAppID, ignore: contracts.BotTriggers{Mentions: true}}
+	inChannel := voiceRoute{reply: gateway.ReplyInChannels, channels: channelSet([]string{msg.ChannelID}), appID: numericAppID, ignore: gateway.BotTriggers{Mentions: true}}
 	if inChannel.ignores(msg, "") {
 		t.Fatal("a message in an answering channel is ignored")
 	}
@@ -200,7 +200,7 @@ func TestIgnoredMentionsAreDroppedUnlessAnsweringInChannel(t *testing.T) {
 
 func TestStaySilentPostsNothingAndReportsHandled(t *testing.T) {
 	r, ctrl := newVoiceRouter(t, nil, newVoiceBots(nil))
-	ctrl.sendErr = contracts.ErrStaySilent
+	ctrl.sendErr = gateway.ErrStaySilent
 	if !r.sendToBound(context.Background(), ctrl, "s", "c1", guildPing("u1", "hi", false), false) {
 		t.Fatal("sendToBound reports the message unhandled, want handled")
 	}
