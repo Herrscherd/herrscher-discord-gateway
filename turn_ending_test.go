@@ -12,8 +12,8 @@ func turnWithReply(outcome contracts.TurnOutcome, text string) *fakeRender {
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
-	s.handle(contracts.Event{T: "status", Text: "Read envfile.go"})
-	s.handle(contracts.Event{T: "reply", Text: text, Done: true, Outcome: outcome})
+	s.handle(contracts.Event{Body: contracts.StatusTextEvent{Text: "Read envfile.go"}})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: text, Outcome: outcome}})
 	return f
 }
 
@@ -72,10 +72,10 @@ func toolDoneTurn(t *testing.T, state contracts.ToolCallState) string {
 	t.Helper()
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
-	s.handle(contracts.Event{T: "human"})
-	s.handle(contracts.Event{T: "status", Text: "Bash ls", ToolCall: &contracts.ToolCall{ID: "t1", Tool: "Bash", State: contracts.ToolCallStarted}})
-	s.handle(contracts.Event{T: "tool_done", ToolCall: &contracts.ToolCall{ID: "t1", Tool: "Bash", State: state}})
-	s.handle(contracts.Event{T: "abandoned"})
+	s.handle(contracts.Event{Body: contracts.HumanEvent{}})
+	s.handle(contracts.Event{Body: contracts.StatusToolEvent{Text: "Bash ls", ToolCall: contracts.ToolCall{ID: "t1", Tool: "Bash", State: contracts.ToolCallStarted}}})
+	s.handle(contracts.Event{Body: contracts.ToolDoneEvent{ToolCall: contracts.ToolCall{ID: "t1", Tool: "Bash", State: state}}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
 	return lastStatus(t, f)
 }
 
@@ -105,7 +105,7 @@ func tidyTurn(outcome contracts.TurnOutcome, text string) *fakeRender {
 	s := newSink(wiring, newTurnBook(), "c1", staticLevel(levelSilent))
 	s.rooms.nameOf = testSessionNames
 	s.handle(armTurn(s, msgRef{ch: "c1", id: "u1", author: "42"}))
-	s.handle(contracts.Event{T: "reply", Text: text, Done: true, Outcome: outcome})
+	s.handle(contracts.Event{Body: contracts.ReplyEvent{Text: text, Outcome: outcome}})
 	return f
 }
 
@@ -148,10 +148,10 @@ func TestFailedToolCallErrorTextNeverReachesDiscord(t *testing.T) {
 	const secret = "token sk-fixture-7f3a9c"
 	f := &fakeRender{channel: "c1"}
 	s := newTestSink(f)
-	s.handle(contracts.Event{T: "human"})
-	s.handle(contracts.Event{T: "status", Text: "Bash ls", ToolCall: &contracts.ToolCall{ID: "t1", Tool: "Bash", State: contracts.ToolCallStarted}})
-	s.handle(contracts.Event{T: "tool_done", ToolCall: &contracts.ToolCall{ID: "t1", Tool: "Bash", State: contracts.ToolCallFailed, Error: secret}})
-	s.handle(contracts.Event{T: "abandoned"})
+	s.handle(contracts.Event{Body: contracts.HumanEvent{}})
+	s.handle(contracts.Event{Body: contracts.StatusToolEvent{Text: "Bash ls", ToolCall: contracts.ToolCall{ID: "t1", Tool: "Bash", State: contracts.ToolCallStarted}}})
+	s.handle(contracts.Event{Body: contracts.ToolDoneEvent{ToolCall: contracts.ToolCall{ID: "t1", Tool: "Bash", State: contracts.ToolCallFailed, Error: secret}}})
+	s.handle(contracts.Event{Body: contracts.AbandonedEvent{}})
 
 	last := lastStatus(t, f)
 	if !slices.Contains(strings.Split(last, "\n"), englishHead(headFail)+" Bash") {

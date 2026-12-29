@@ -10,7 +10,7 @@ import (
 )
 
 func pausedOf(reason string) contracts.Event {
-	return contracts.Event{T: "paused", Text: reason, SessionIncarnation: "inc1"}
+	return contracts.Event{SessionIncarnation: "inc1", Body: contracts.PausedEvent{Reason: reason}}
 }
 
 func TestPauseNoticeIsTranslatedInEachLanguage(t *testing.T) {
@@ -106,7 +106,7 @@ func TestAbandonedOpenTurnFailsItsTrigger(t *testing.T) {
 		if quiet {
 			s.turns.silence("s1")
 		}
-		s.handle(contracts.Event{T: "abandoned", SessionIncarnation: "inc1"})
+		s.handle(contracts.Event{SessionIncarnation: "inc1", Body: contracts.AbandonedEvent{MessageID: "m1"}})
 
 		if got := r.reactedOn(testMessages().head(headFail)); !slices.Equal(got, []string{"m1"}) {
 			t.Fatalf("quiet=%v: fail reactions on %v, want the fail mark on the trigger m1", quiet, got)
@@ -132,7 +132,7 @@ func TestAbandonedQueuedTriggerGetsTheFailMark(t *testing.T) {
 	startTurnOn(s, pendingOf("m1"))
 	s.turns.queueTrigger("s1", pendingOf("m2"))
 	s.handle(sessionReply("inc1", "done"))
-	s.handle(contracts.Event{T: "abandoned", Who: "alice", Text: "text m2", SessionIncarnation: "inc1"})
+	s.handle(contracts.Event{SessionIncarnation: "inc1", Body: contracts.AbandonedEvent{Who: "alice", Text: "text m2", MessageID: "m2"}})
 
 	if got := r.reactedOn(testMessages().head(headFail)); !slices.Equal(got, []string{"m2"}) {
 		t.Fatalf("fail reactions on %v, want the fail mark on the dropped queued trigger m2", got)
@@ -144,7 +144,7 @@ func TestPauseNoticeIsAnnouncedOnceForSeveralUnresolvedSessions(t *testing.T) {
 	s := quietSink(f)
 	s.rooms.boundTo = func(string) []string { return []string{"s1", "s2", "s3"} }
 	for range 3 {
-		s.handle(contracts.Event{T: "paused", Text: "cost"})
+		s.handle(contracts.Event{Body: contracts.PausedEvent{Reason: "cost"}})
 	}
 
 	if n := countContaining(f.posts, testMessages().pauseText("cost")); n != 1 {
@@ -156,7 +156,7 @@ func TestPauseNoticeOfAKnownSessionIsApartFromTheChannels(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.rooms.boundTo = func(string) []string { return []string{"s1", "s2"} }
-	s.handle(contracts.Event{T: "paused", Text: "cost"})
+	s.handle(contracts.Event{Body: contracts.PausedEvent{Reason: "cost"}})
 	s.handle(pausedOf("cost"))
 
 	if n := countContaining(f.posts, testMessages().pauseText("cost")); n != 2 {
@@ -168,7 +168,7 @@ func TestPauseNoticeIsAnnouncedAgainAfterAnAbandonedTurn(t *testing.T) {
 	f := &fakeRender{}
 	s := quietSink(f)
 	s.handle(pausedOf("cost"))
-	s.handle(contracts.Event{T: "abandoned", SessionIncarnation: "inc1"})
+	s.handle(contracts.Event{SessionIncarnation: "inc1", Body: contracts.AbandonedEvent{}})
 	s.handle(pausedOf("cost"))
 
 	if n := countContaining(f.posts, testMessages().pauseText("cost")); n != 2 {
