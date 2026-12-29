@@ -145,3 +145,24 @@ func TestStatusNoticesAddNoLineAndNoAction(t *testing.T) {
 		t.Fatalf("lines %d, actions %d after notices, want %d and %d: a notice must not reach the progress card", len(s.pv.lines), s.pv.actions, lines, actions)
 	}
 }
+
+func TestAbandonClosesTheTurnOpenedByAMessageDiscordNeverSaw(t *testing.T) {
+	for name, messageID := range map[string]string{"from the terminal": "", "from another gateway": "telegram-7"} {
+		t.Run(name, func(t *testing.T) {
+			book := newTurnBook()
+			book.queueTrigger("s1", pendingOf("m2"))
+			book.startTurn("s1", messageID)
+			book.silence("s1")
+
+			dropped := book.abandon("s1", messageID)
+
+			if dropped.id != "" {
+				t.Fatalf("dropped %+v, want no Discord message marked as failed", dropped)
+			}
+			turn := book.sessions["s1"]
+			if turn == nil || turn.open || turn.quiet || len(turn.queued) != 1 {
+				t.Fatalf("turn = %+v, want it closed with m2 still queued", turn)
+			}
+		})
+	}
+}

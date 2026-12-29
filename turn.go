@@ -15,6 +15,7 @@ type turnBook struct {
 
 type sessionTurn struct {
 	open    bool
+	opener  string
 	trigger msgRef
 	queued  []msgRef
 	quiet   bool
@@ -89,6 +90,7 @@ func (b *turnBook) startTurn(session, messageID string) msgRef {
 	turn := b.entry(session)
 	turn.open = true
 	turn.quiet = false
+	turn.opener = messageID
 	turn.trigger = turn.remove(messageID)
 	turn.resetDMs()
 	return turn.trigger
@@ -148,11 +150,11 @@ func (b *turnBook) abandon(session, messageID string) msgRef {
 	defer b.mu.Unlock()
 	delete(b.paused, session)
 	turn, found := b.sessions[session]
-	if !found || messageID == "" {
+	if !found {
 		return msgRef{}
 	}
 	var dropped msgRef
-	if turn.open && turn.trigger.id == messageID {
+	if turn.open && turn.opener == messageID {
 		dropped, _ = turn.close()
 	} else {
 		dropped = turn.remove(messageID)
@@ -222,7 +224,7 @@ func (t *sessionTurn) remove(messageID string) msgRef {
 
 func (t *sessionTurn) close() (msgRef, bool) {
 	trigger, quiet := t.trigger, t.quiet
-	t.open, t.trigger, t.quiet = false, msgRef{}, false
+	t.open, t.opener, t.trigger, t.quiet = false, "", msgRef{}, false
 	t.resetDMs()
 	return trigger, quiet
 }
