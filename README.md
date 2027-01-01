@@ -775,8 +775,13 @@ threads.
 ## The agent bot desk
 
 The daemon can read and change the bot of an agent that has one of its own.
-The desk answers `BotStanding`, `WriteBotProfile` and `RefreshBot` for that
-agent; an agent without its own bot gets `ErrNoOwnBot`.
+The desk answers `BotStanding`, `WriteBotProfile`, `RefreshBot` and `RenameBot`
+for that agent; an agent without its own bot gets `ErrNoOwnBot`.
+
+`RenameBot` moves the bot to a new name on the live connection, which is kept
+open. The name must be a valid bot name and must not be held by another bot
+alive or identifying; the refused rename changes nothing. Messages received by
+the bot and its replies follow the new name at once.
 
 `BotStanding` reads what the bot shows about itself: its handle, its status and
 activity choices, the application's intents and invite link, the registered

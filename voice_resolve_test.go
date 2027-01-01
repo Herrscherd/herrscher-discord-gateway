@@ -42,7 +42,7 @@ func TestAgentBotsResolveInParallel(t *testing.T) {
 	defer cancel()
 
 	resolved := make(chan []resolvedAgent, 1)
-	go func() { resolved <- g.resolveAgents(ctx, voices) }()
+	go func() { resolved <- g.resolveAgents(ctx, g.expectAgents(voices)) }()
 
 	select {
 	case <-secondStarted:

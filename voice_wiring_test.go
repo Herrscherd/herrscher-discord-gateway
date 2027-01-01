@@ -146,7 +146,7 @@ func TestAgentWithATokenGetsItsOwnSocketAndAFailedOneIsSkipped(t *testing.T) {
 		{Agent: "carol", Token: botToken(t, "bad")},
 	}
 
-	sockets := g.bindAgents(context.Background(), voices)
+	sockets := g.bindAgents(context.Background(), voices, g.expectAgents(voices))
 
 	if len(sockets) != 1 {
 		t.Fatalf("sockets = %d, want only bob's: carol's token is refused", len(sockets))

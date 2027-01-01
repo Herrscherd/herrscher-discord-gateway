@@ -19,7 +19,7 @@ const testAppID = "app1"
 func deskGateway(t *testing.T, transport http.RoundTripper) *Gateway {
 	t.Helper()
 	bots := newVoiceBots(nil)
-	bots.register("bob", botsWith(transport)("tok"), testAppID)
+	bots.register(bots.slot("bob"), botsWith(transport)("tok"), testAppID)
 	return &Gateway{voices: bots, log: testLog(), msgs: testMessages(), deskWait: time.Second}
 }
 

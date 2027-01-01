@@ -94,7 +94,7 @@ func TestTokenlessAgentSpeaksWithItsHeaderThroughTheHouseBot(t *testing.T) {
 func TestAgentWithItsOwnBotSpeaksThroughItsOwnClient(t *testing.T) {
 	house, own := &sendRecorder{}, &sendRecorder{}
 	bots := newVoiceBots(house.client())
-	bots.register("bob", own.client(), "bot-app")
+	bots.register(bots.slot("bob"), own.client(), "bot-app")
 
 	if _, err := (voicedClient{bots}).Send(context.Background(), "c1@bob", "hi"); err != nil {
 		t.Fatal(err)
@@ -110,7 +110,7 @@ func TestAgentWithItsOwnBotSpeaksThroughItsOwnClient(t *testing.T) {
 func TestMenusAlwaysGoThroughTheHouseBot(t *testing.T) {
 	house, own := &sendRecorder{}, &sendRecorder{}
 	bots := newVoiceBots(house.client())
-	bots.register("bob", own.client(), "bot-app")
+	bots.register(bots.slot("bob"), own.client(), "bot-app")
 
 	options := []dctl.SelectOption{{Label: "one", Value: "1"}}
 	if _, err := (voicedClient{bots}).SendSelectMenu(context.Background(), "c1@bob", "", "pick", "dctlchoice:c1@bob", options); err != nil {
@@ -299,7 +299,7 @@ func TestVoicedProgressFitsTheLimitWithItsHeader(t *testing.T) {
 func TestTidyPingIsDeletedByTheHouseBot(t *testing.T) {
 	house, own := &requestLog{}, &requestLog{}
 	bots := newVoiceBots(house.client())
-	bots.register("bob", own.client(), "bot-app")
+	bots.register(bots.slot("bob"), own.client(), "bot-app")
 	wiring := testWiring(renderAdapter{&Platform{bots: bots}})
 	wiring.owner, wiring.tidy = "u1", true
 	s := newSink(wiring, newTurnBook(), "c1@bob", staticLevel(defaultLevel))
