@@ -783,6 +783,9 @@ activity choices, the application's intents and invite link, the registered
 commands, the places it answers in, the gateway limits, and the recent connection
 events with the latency of the last heartbeat. The server, the nickname and the
 permissions there are read only when the bot sits in exactly one server.
+The roles of every server are listed as groups, under the same identifier a
+message carries, so the host can name the ones it maps; the role everyone holds
+is left out, and the server name follows the role when there are several servers.
 
 The four statuses (online, idle, do not disturb, invisible) and the three
 activities (playing, listening, watching) are always listed, each with its

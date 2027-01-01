@@ -37,9 +37,13 @@ func roleGroups(guildID string, roles []string) []string {
 	}
 	groups := make([]string, 0, len(roles))
 	for _, role := range roles {
-		groups = append(groups, roleGroupPrefix+guildID+":"+role)
+		groups = append(groups, roleGroup(guildID, role))
 	}
 	return groups
+}
+
+func roleGroup(guildID, role string) string {
+	return roleGroupPrefix + guildID + ":" + role
 }
 
 func messagePrincipal(ctx context.Context, msg messageCreate) context.Context {

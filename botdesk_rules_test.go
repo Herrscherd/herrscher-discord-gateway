@@ -79,6 +79,7 @@ func deskRoutes(guilds string) routeTable {
 		"GET /applications/app1/guilds/g1/commands": `[{"name":"guild","description":"Guild"}]`,
 		"GET /guilds/g1/members/app1":               `{"user":{"id":"app1"},"nick":"Bobby","roles":["r1"]}`,
 		"GET /guilds/g1/roles":                      `[{"id":"g1","name":"everyone","permissions":"0"},{"id":"r1","name":"ops","permissions":"1024"}]`,
+		"GET /guilds/g2/roles":                      `[{"id":"g2","name":"everyone","permissions":"0"},{"id":"r2","name":"ops","permissions":"0"}]`,
 		"GET /channels/c1":                          `{"id":"c1","name":"general","type":0,"guild_id":"g1"}`,
 	}
 }
@@ -191,6 +192,30 @@ func TestBotStandingReadsPermissionsAndPlaces(t *testing.T) {
 	}
 	if !standing.Places[0].Answers || standing.Places[1].Answers || standing.Places[1].Trigger != textWhenMentioned {
 		t.Fatalf("Places answers = %v, %v; want direct answering, channel not", standing.Places[0].Answers, standing.Places[1].Answers)
+	}
+}
+
+func TestBotStandingNamesTheGroupsAMessageCarries(t *testing.T) {
+	standing := readCompleteStanding(t)
+	want := []gateway.BotGroup{{ID: roleGroups(deskGuild, []string{"r1"})[0], Name: "@ops"}}
+	if !slices.Equal(standing.Groups, want) {
+		t.Fatalf("Groups = %+v, want %+v, without the role everyone holds", standing.Groups, want)
+	}
+}
+
+func TestBotStandingTellsApartTheGroupsOfTwoServers(t *testing.T) {
+	var calls []string
+	g := newRoutedDesk(t, deskRoutes(twoGuilds()), deskVoice(), &calls)
+	standing, err := g.BotStanding(context.Background(), deskAgent, i18n.English)
+	if err != nil {
+		t.Fatalf("BotStanding error = %v", err)
+	}
+	want := []gateway.BotGroup{
+		{ID: roleGroups(deskGuild, []string{"r1"})[0], Name: "@ops (Salon)"},
+		{ID: roleGroups(deskOtherGuild, []string{"r2"})[0], Name: "@ops (Autre)"},
+	}
+	if !slices.Equal(standing.Groups, want) {
+		t.Fatalf("Groups = %+v, want %+v", standing.Groups, want)
 	}
 }
 
