@@ -49,12 +49,12 @@ func TestRenameBotSendsTheNewNameThroughItsOwnBot(t *testing.T) {
 	if err := g.RenameBot(context.Background(), deskAgent, "carl"); err != nil {
 		t.Fatalf("RenameBot error = %v", err)
 	}
-	speaker := g.voices.at("chan@carl")
-	if speaker.client != own.client {
+	renamed := g.voices.at("chan@carl")
+	if renamed.client != own.client {
 		t.Fatal("a reply of the new name does not go out through the bot it owns")
 	}
-	if speaker.header != "" {
-		t.Fatalf("header = %q, want none for an agent with its own bot", speaker.header)
+	if renamed.header != "" {
+		t.Fatalf("header = %q, want none for an agent with its own bot", renamed.header)
 	}
 }
 

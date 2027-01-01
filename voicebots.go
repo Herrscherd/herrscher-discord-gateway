@@ -44,12 +44,12 @@ func newVoiceBots(house *dctl.Client) *voiceBots {
 }
 
 func (b *voiceBots) slot(agent string) *agentSlot {
-	if s, ok := b.slots[agent]; ok {
-		return s
+	if known, ok := b.slots[agent]; ok {
+		return known
 	}
-	s := &agentSlot{name: agent}
-	b.slots[agent] = s
-	return s
+	added := &agentSlot{name: agent}
+	b.slots[agent] = added
+	return added
 }
 
 func (b *voiceBots) nameOf(slot *agentSlot) string {
