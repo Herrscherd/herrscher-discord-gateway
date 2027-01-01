@@ -20,6 +20,7 @@ var _ gateway.BotDesk = (*Gateway)(nil)
 const (
 	defaultDeskWait   = 5 * time.Second
 	inviteBase        = "https://discord.com/oauth2/authorize?"
+	rolePrefix        = "@"
 	inviteScope       = "bot applications.commands"
 	permView          = dctl.Perm(1 << 10)
 	permSend          = dctl.Perm(1 << 11)
@@ -141,6 +142,7 @@ func (r *standingRead) run(ctx context.Context) gateway.BotStanding {
 	r.out.Activities = r.activities()
 	r.liveState()
 	r.places(ctx)
+	r.groups(ctx, guilds)
 	if len(guilds) == 1 {
 		r.server(ctx, guilds[0])
 	}
@@ -339,6 +341,26 @@ func (r *standingRead) eventText(event linkEvent) string {
 		return r.g.msgs.sayIn(r.lang, "discord.bot.event.closed", nil)
 	}
 	return ""
+}
+
+func (r *standingRead) groups(ctx context.Context, guilds []dctl.Guild) {
+	for _, guild := range guilds {
+		roles, err := r.bot.client.Roles().List(ctx, guild.ID)
+		if err != nil {
+			r.fail("roles", err)
+			continue
+		}
+		for _, role := range roles {
+			if role.ID == guild.ID {
+				continue
+			}
+			name := rolePrefix + role.Name
+			if len(guilds) > 1 {
+				name += " (" + guild.Name + ")"
+			}
+			r.out.Groups = append(r.out.Groups, gateway.BotGroup{ID: roleGroup(guild.ID, role.ID), Name: name})
+		}
+	}
 }
 
 func (r *standingRead) server(ctx context.Context, guild dctl.Guild) {
