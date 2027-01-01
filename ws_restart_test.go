@@ -53,7 +53,7 @@ func TestRequiringAnIntentReidentifiesWithoutTheReconnectBackoff(t *testing.T) {
 	defer stop()
 	waitForIdentify(t, identify, func(identified) bool { return true }, "the first connection")
 
-	w.require(intentMessageContent)
+	w.requireContent()
 
 	select {
 	case got := <-identify:
@@ -72,7 +72,7 @@ func TestRestartingForAnIntentDoesNotWarnAboutTheClosedSocket(t *testing.T) {
 	stop := runUntilStopped(t, w)
 	waitForIdentify(t, identify, func(identified) bool { return true }, "the first connection")
 
-	w.require(intentMessageContent)
+	w.requireContent()
 	waitForIdentify(t, identify, func(identified) bool { return true }, "the restarted connection")
 	stop()
 

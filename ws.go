@@ -304,13 +304,13 @@ func (w *ws) readsContent() bool {
 	return w.currentIntents()&intentMessageContent != 0
 }
 
-func (w *ws) require(intents int) {
+func (w *ws) requireContent() {
 	w.link.Lock()
-	if w.intents&intents == intents {
+	if w.intents&intentMessageContent != 0 {
 		w.link.Unlock()
 		return
 	}
-	w.intents |= intents
+	w.intents |= intentMessageContent
 	conn := w.conn
 	if conn == nil {
 		w.link.Unlock()

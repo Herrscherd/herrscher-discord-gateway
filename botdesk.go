@@ -82,7 +82,7 @@ func (g *Gateway) RefreshBot(ctx context.Context, agent string) error {
 		return nil
 	}
 	if voice.Reply == gateway.ReplyInChannels {
-		socket.require(intentMessageContent)
+		socket.requireContent()
 	}
 	return socket.setPresence(ctx, presenceFor(voice, &g.presenceSeen, g.log))
 }

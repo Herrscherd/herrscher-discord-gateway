@@ -60,7 +60,7 @@ func TestSocketReadsContentOnlyWithTheIntent(t *testing.T) {
 	if socket.readsContent() {
 		t.Fatal("readsContent() = true on a socket without the content intent")
 	}
-	socket.require(intentMessageContent)
+	socket.requireContent()
 	if !socket.readsContent() {
 		t.Fatal("readsContent() = false after requiring the content intent")
 	}

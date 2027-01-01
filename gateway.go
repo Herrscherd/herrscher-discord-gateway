@@ -224,7 +224,7 @@ func (g *Gateway) settleHouseContent(voices []gateway.AgentVoice) {
 	}
 	content := houseNeedsContent(voices, g.ownsBot)
 	if content && g.slash.socket != nil {
-		g.slash.socket.require(intentMessageContent)
+		g.slash.socket.requireContent()
 	}
 	if g.slash.router != nil {
 		g.slash.router.setHouseContent(content)
