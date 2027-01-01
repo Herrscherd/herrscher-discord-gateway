@@ -233,12 +233,12 @@ func (g *Gateway) settleHouseContent(voices []gateway.AgentVoice) {
 
 func (g *Gateway) agentSocket(agent resolvedAgent) *ws {
 	name := agent.voice.Agent
-	content := agent.voice.Reply == gateway.ReplyInChannels
+	var socket *ws
 	onMessage := func(ctx context.Context, msg messageCreate) {
-		g.slash.router.onAgentMessage(ctx, name, msg, content)
+		g.slash.router.onAgentMessage(ctx, name, msg, socket.readsContent())
 	}
-	socket := newWS(g.agents.socketURL(), agent.voice.Token.Secret(), g.log, nil, onMessage, nil)
-	if content {
+	socket = newWS(g.agents.socketURL(), agent.voice.Token.Secret(), g.log, nil, onMessage, nil)
+	if agent.voice.Reply == gateway.ReplyInChannels {
 		socket.intents |= intentMessageContent
 	}
 	socket.presence = presenceFor(agent.voice, &g.presenceSeen, g.log)

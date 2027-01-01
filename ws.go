@@ -300,6 +300,10 @@ func (w *ws) currentIntents() int {
 	return w.intents
 }
 
+func (w *ws) readsContent() bool {
+	return w.currentIntents()&intentMessageContent != 0
+}
+
 func (w *ws) require(intents int) {
 	w.link.Lock()
 	if w.intents&intents == intents {

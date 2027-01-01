@@ -68,7 +68,7 @@ func (g *Gateway) WriteBotProfile(ctx context.Context, agent string, change gate
 	return nil
 }
 
-// RefreshBot sends the current presence of agent to its live connection.
+// RefreshBot sends the current presence of agent to its live connection, and asks for the message content when the agent answers in channels.
 func (g *Gateway) RefreshBot(ctx context.Context, agent string) error {
 	if _, ok := g.ownBotOf(agent); !ok {
 		return gateway.ErrNoOwnBot
@@ -80,6 +80,9 @@ func (g *Gateway) RefreshBot(ctx context.Context, agent string) error {
 	socket := g.voices.socketOf(agent)
 	if socket == nil {
 		return nil
+	}
+	if voice.Reply == gateway.ReplyInChannels {
+		socket.require(intentMessageContent)
 	}
 	return socket.setPresence(ctx, presenceFor(voice, &g.presenceSeen, g.log))
 }
