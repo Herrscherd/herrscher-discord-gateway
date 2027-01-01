@@ -44,7 +44,7 @@ func newVoiceRouterOn(t *testing.T, binds *bindStore, voices []gateway.AgentVoic
 
 func TestHouseDropsAMessageThatMentionsOnlyAnAgentBot(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.register("bob", nil, "bot-app")
+	bots.register(bots.slot("bob"), nil, "bot-app")
 	r, ctrl := newVoiceRouter(t, nil, bots)
 
 	msg := guildPing("u1", "<@bot-app> fix the login bug", false)
@@ -102,7 +102,7 @@ func TestChannelsRuleAnswersEveryMessageOfItsChannel(t *testing.T) {
 
 func TestAgentBotAnswersADirectMessageOnItsOwnSocket(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.register("bob", nil, "bot-app")
+	bots.register(bots.slot("bob"), nil, "bot-app")
 	voices := []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
 	rememberProject(t, r.binds, "dm1")
@@ -117,7 +117,7 @@ func TestAgentBotAnswersADirectMessageOnItsOwnSocket(t *testing.T) {
 
 func TestAgentBotNamesTheAuthorToTheCore(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.register("bob", nil, "bot-app")
+	bots.register(bots.slot("bob"), nil, "bot-app")
 	voices := []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
 	rememberProject(t, r.binds, "dm1")
@@ -137,7 +137,7 @@ func TestAgentBotNamesTheAuthorToTheCore(t *testing.T) {
 
 func TestAgentBotIgnoresAChannelMessageThatDoesNotAddressIt(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.register("bob", nil, "bot-app")
+	bots.register(bots.slot("bob"), nil, "bot-app")
 	voices := []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
 
@@ -150,7 +150,7 @@ func TestAgentBotIgnoresAChannelMessageThatDoesNotAddressIt(t *testing.T) {
 
 func TestLoopGuardIgnoresOurOwnBotsWhateverAllowBotsSays(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.register("bob", nil, "bot-app")
+	bots.register(bots.slot("bob"), nil, "bot-app")
 	policy := &accessPolicy{selfID: "app1", voices: bots, bots: botsAll, users: newIDSet("*")}
 
 	ownAgent := messageCreate{ChannelID: "c1", Author: dctl.Author{ID: "bot-app", Bot: true}}
@@ -207,7 +207,7 @@ func TestChannelRuleAnswersOnlyOnASocketWithTheContentIntent(t *testing.T) {
 
 func TestHouseAndAnAgentBotMentionedBothAnswer(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.register("bob", nil, "bot-app")
+	bots.register(bots.slot("bob"), nil, "bot-app")
 	voices := []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}}
 	r, ctrl := newVoiceRouter(t, voices, bots)
 
@@ -226,7 +226,7 @@ func TestHouseAndAnAgentBotMentionedBothAnswer(t *testing.T) {
 
 func TestOurOwnBotsNeverTriggerThroughTheHouseSocket(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.register("bob", nil, "bot-app")
+	bots.register(bots.slot("bob"), nil, "bot-app")
 	voices := []gateway.AgentVoice{
 		{Agent: "bob", Reply: gateway.ReplyOnMention},
 		{Agent: "carol", Reply: gateway.ReplyInChannels, Channels: []string{"c1"}},
@@ -261,8 +261,8 @@ func TestChannelCaptureYieldsToAnExplicitlyAddressedOtherBot(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			bots := newVoiceBots(nil)
-			bots.register("carol", nil, "bot-carol")
-			bots.register("bob", nil, "bot-bob")
+			bots.register(bots.slot("carol"), nil, "bot-carol")
+			bots.register(bots.slot("bob"), nil, "bot-bob")
 			voices := []gateway.AgentVoice{
 				{Agent: "carol", Reply: gateway.ReplyInChannels, Channels: []string{"c1"}},
 				{Agent: "bob", Reply: gateway.ReplyOnMention},
@@ -279,7 +279,7 @@ func TestChannelCaptureYieldsToAnExplicitlyAddressedOtherBot(t *testing.T) {
 	}
 	t.Run("a plain message is still captured", func(t *testing.T) {
 		bots := newVoiceBots(nil)
-		bots.register("carol", nil, "bot-carol")
+		bots.register(bots.slot("carol"), nil, "bot-carol")
 		voices := []gateway.AgentVoice{{Agent: "carol", Reply: gateway.ReplyInChannels, Channels: []string{"c1"}}}
 		r, ctrl := newVoiceRouter(t, voices, bots)
 		r.onAgentMessage(context.Background(), "carol", guildPing("u1", "no one is addressed", false), true)
@@ -291,8 +291,8 @@ func TestChannelCaptureYieldsToAnExplicitlyAddressedOtherBot(t *testing.T) {
 
 func TestLoopGuardOnTheAgentSocketIgnoresOurOwnBots(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.register("bob", nil, "bot-bob")
-	bots.register("carol", nil, "bot-carol")
+	bots.register(bots.slot("bob"), nil, "bot-bob")
+	bots.register(bots.slot("carol"), nil, "bot-carol")
 	voices := []gateway.AgentVoice{
 		{Agent: "bob", Reply: gateway.ReplyOnMention},
 		{Agent: "carol", Reply: gateway.ReplyOnMention},
@@ -359,7 +359,7 @@ func TestBlankedMessageNamingAReadyTokenlessAgentIsAnsweredByIt(t *testing.T) {
 
 func TestPendingWildcardChannelsAgentHoldsTheHouseUntilItSettles(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.expect([]string{"bob"})
+	bob := bots.expect([]string{"bob"})[0]
 	voices := []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyInChannels, Channels: []string{"*"}}}
 	r, ctrl := newVoiceRouterOn(t, bindStoreInMode(t, ambientMode), voices, bots)
 	r.setHouseContent(true)
@@ -369,7 +369,7 @@ func TestPendingWildcardChannelsAgentHoldsTheHouseUntilItSettles(t *testing.T) {
 		t.Fatalf("created = %+v, want the house held in every channel while bob is pending", ctrl.created)
 	}
 
-	bots.settle("bob")
+	bots.settle(bob)
 	r.onMessage(context.Background(), guildPing("u1", "no mention, after bob settled", false))
 	if len(ctrl.created) != 1 || ctrl.created[0].Agent != "bob" {
 		t.Fatalf("created = %+v, want bob to answer the wildcard channel once settled", ctrl.created)

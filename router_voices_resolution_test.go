@@ -16,7 +16,7 @@ func TestOwnBotAnswersAfterItRegistersEvenWithAStaleRouteCached(t *testing.T) {
 	r, ctrl := newVoiceRouter(t, voices, bots)
 	r.onMessage(context.Background(), guildPing("u1", "hello there", false))
 
-	bots.register("bob", nil, "bot-bob")
+	bots.register(bots.slot("bob"), nil, "bot-bob")
 	msg := guildPing("u1", "<@bot-bob> fix the login bug", false)
 	msg.Mentions = []dctl.Author{{ID: "bot-bob", Bot: true}}
 	r.onAgentMessage(context.Background(), "bob", msg, false)
@@ -66,8 +66,8 @@ func TestAPendingAgentBotThatFailsStopsBlockingItsMentions(t *testing.T) {
 		{Agent: "dave", Reply: gateway.ReplyInChannels, Channels: []string{"c1"}},
 	}
 	g := &Gateway{log: testLog(), voices: bots, agents: agentConnector{newBot: botsWith(tokenAppIDs{known: "good"})}}
-	g.expectAgents(voices)
-	g.bindAgents(context.Background(), voices)
+	bindings := g.expectAgents(voices)
+	g.bindAgents(context.Background(), voices, bindings)
 
 	r, ctrl := newVoiceRouter(t, voices, bots)
 	r.setHouseContent(true)
@@ -96,11 +96,11 @@ func TestAPendingAgentWithItsOwnTokenIsNeverAnsweredAsTokenless(t *testing.T) {
 	bots := newVoiceBots(nil)
 	voices := []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention, Token: botToken(t, "slow")}}
 	g := &Gateway{log: testLog(), voices: bots, agents: agentConnector{newBot: botsWith(slowAppID{release})}}
-	g.expectAgents(voices)
+	bindings := g.expectAgents(voices)
 	bindDone := make(chan struct{})
 	go func() {
 		defer close(bindDone)
-		g.bindAgents(context.Background(), voices)
+		g.bindAgents(context.Background(), voices, bindings)
 	}()
 	t.Cleanup(func() {
 		close(release)

@@ -86,7 +86,7 @@ func TestBlankMessageIsReadOnlyWhenItCanMatter(t *testing.T) {
 		{
 			name:   "unaddressed with only an own voice",
 			voices: []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}},
-			setup:  func(b *voiceBots) { b.register("bob", nil, "bot-app") },
+			setup:  func(b *voiceBots) { b.register(b.slot("bob"), nil, "bot-app") },
 			reads:  0,
 		},
 		{name: "mentioned", mention: true, reads: 1},
@@ -124,7 +124,7 @@ func TestBlankMessageIsReadOnlyWhenItCanMatter(t *testing.T) {
 
 func TestAgentSocketReadsTheBlankMessageInTheAgentsChannel(t *testing.T) {
 	bots := newVoiceBots(nil)
-	bots.register("bob", nil, "bot-app")
+	bots.register(bots.slot("bob"), nil, "bot-app")
 	voices := []gateway.AgentVoice{{Agent: "bob", Reply: gateway.ReplyOnMention}}
 	r, _ := newVoiceRouter(t, voices, bots)
 	counter := &readCounter{fakeClient: &fakeClient{read: []dctl.Message{{ID: "m-u1", ChannelID: "c1", Content: "hi"}}}}

@@ -34,7 +34,8 @@ func TestCloseStopsTheAgentWebsockets(t *testing.T) {
 	g.agents.wsURL = url
 	g.agents.newBot = botsWith(tokenAppIDs{known: "good"})
 	voices := []gateway.AgentVoice{{Agent: "bob", Token: botToken(t, "good")}}
-	g.slash.attach = func(ctx context.Context) { g.attachAgents(ctx, voices) }
+	bindings := g.expectAgents(voices)
+	g.slash.attach = func(ctx context.Context) { g.attachAgents(ctx, voices, bindings) }
 	g.surface.running = startSlashRuntime(g.run(), g.slash)
 
 	select {

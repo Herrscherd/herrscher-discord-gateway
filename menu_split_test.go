@@ -89,7 +89,7 @@ func TestAMenuWhoseHeaderedPromptIsTooLongSendsTheLeadAsMessages(t *testing.T) {
 func TestAMenuForAnAgentWithItsOwnBotFitsWithTheHouseHeader(t *testing.T) {
 	house, own := &menuRecorder{}, &menuRecorder{}
 	bots := newVoiceBots(house.client())
-	bots.register("bob", own.client(), "bot-app")
+	bots.register(bots.slot("bob"), own.client(), "bot-app")
 	g := &Gateway{c: voicedClient{bots}, voices: bots, log: testLog()}
 	prompt := strings.Repeat("a", gatewayMaxLen)
 

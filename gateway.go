@@ -128,7 +128,6 @@ func (g *Gateway) BindSessionControl(ctrl gateway.SessionControl) {
 
 	voices := gateway.DirectoryVoices(ctrl, gatewayKind)
 	g.slash.ctrl = ctrl
-	g.slash.attach = func(ctx context.Context) { g.attachAgents(ctx, voices) }
 	contentHouse := houseNeedsContent(voices, tokenGiven)
 	if contentHouse {
 		g.slash.socket.intents |= intentMessageContent
@@ -142,16 +141,28 @@ func (g *Gateway) BindSessionControl(ctrl gateway.SessionControl) {
 	if g.surface.closed {
 		return
 	}
-	g.expectAgents(voices)
+	bindings := g.expectAgents(voices)
+	g.slash.attach = func(ctx context.Context) { g.attachAgents(ctx, voices, bindings) }
 	g.surface.running = startSlashRuntime(g.run(), g.slash)
 }
 
-func (g *Gateway) expectAgents(voices []gateway.AgentVoice) {
-	var agents []string
-	for _, voice := range agentBotVoices(voices) {
-		agents = append(agents, voice.Agent)
+type agentBinding struct {
+	voice gateway.AgentVoice
+	slot  *agentSlot
+}
+
+func (g *Gateway) expectAgents(voices []gateway.AgentVoice) []agentBinding {
+	candidates := agentBotVoices(voices)
+	names := make([]string, 0, len(candidates))
+	for _, voice := range candidates {
+		names = append(names, voice.Agent)
 	}
-	g.voices.expect(agents)
+	slots := g.voices.expect(names)
+	bindings := make([]agentBinding, 0, len(candidates))
+	for index, voice := range candidates {
+		bindings = append(bindings, agentBinding{voice: voice, slot: slots[index]})
+	}
+	return bindings
 }
 
 func agentBotVoices(voices []gateway.AgentVoice) []gateway.AgentVoice {
@@ -185,13 +196,14 @@ func houseNeedsContent(voices []gateway.AgentVoice, owned func(gateway.AgentVoic
 const appIDTimeout = 10 * time.Second
 
 type resolvedAgent struct {
+	slot  *agentSlot
 	voice gateway.AgentVoice
 	bot   *dctl.Client
 	appID string
 }
 
-func (g *Gateway) attachAgents(ctx context.Context, voices []gateway.AgentVoice) {
-	sockets := g.bindAgents(ctx, voices)
+func (g *Gateway) attachAgents(ctx context.Context, voices []gateway.AgentVoice, bindings []agentBinding) {
+	sockets := g.bindAgents(ctx, voices, bindings)
 	var running sync.WaitGroup
 	for _, socket := range sockets {
 		running.Add(1)
@@ -203,16 +215,17 @@ func (g *Gateway) attachAgents(ctx context.Context, voices []gateway.AgentVoice)
 	running.Wait()
 }
 
-func (g *Gateway) bindAgents(ctx context.Context, voices []gateway.AgentVoice) []*ws {
+func (g *Gateway) bindAgents(ctx context.Context, voices []gateway.AgentVoice, bindings []agentBinding) []*ws {
 	if g.voices == nil {
 		return nil
 	}
-	resolved := g.resolveAgents(ctx, voices)
+	g.warnInvalidAgentNames(voices)
+	resolved := g.resolveAgents(ctx, bindings)
 	g.settleHouseContent(voices)
 	sockets := make([]*ws, 0, len(resolved))
 	for index := range resolved {
 		socket := g.agentSocket(resolved[index])
-		g.voices.attach(resolved[index].voice.Agent, socket)
+		g.voices.attach(resolved[index].slot, socket)
 		sockets = append(sockets, socket)
 	}
 	return sockets
@@ -232,10 +245,9 @@ func (g *Gateway) settleHouseContent(voices []gateway.AgentVoice) {
 }
 
 func (g *Gateway) agentSocket(agent resolvedAgent) *ws {
-	name := agent.voice.Agent
 	var socket *ws
 	onMessage := func(ctx context.Context, msg messageCreate) {
-		g.slash.router.onAgentMessage(ctx, name, msg, socket.readsContent())
+		g.slash.router.onAgentMessage(ctx, g.voices.nameOf(agent.slot), msg, socket.readsContent())
 	}
 	socket = newWS(g.agents.socketURL(), agent.voice.Token.Secret(), g.log, nil, onMessage, nil)
 	if agent.voice.Reply == gateway.ReplyInChannels {
@@ -245,16 +257,14 @@ func (g *Gateway) agentSocket(agent resolvedAgent) *ws {
 	return socket
 }
 
-func (g *Gateway) resolveAgents(ctx context.Context, voices []gateway.AgentVoice) []resolvedAgent {
-	g.warnInvalidAgentNames(voices)
-	candidates := agentBotVoices(voices)
-	results := make([]*resolvedAgent, len(candidates))
+func (g *Gateway) resolveAgents(ctx context.Context, bindings []agentBinding) []resolvedAgent {
+	results := make([]*resolvedAgent, len(bindings))
 	var pending sync.WaitGroup
-	for index, voice := range candidates {
+	for index, binding := range bindings {
 		pending.Add(1)
 		go func() {
 			defer pending.Done()
-			results[index] = g.resolveAgent(ctx, voice)
+			results[index] = g.resolveAgent(ctx, binding)
 		}()
 	}
 	pending.Wait()
@@ -275,19 +285,19 @@ func (g *Gateway) warnInvalidAgentNames(voices []gateway.AgentVoice) {
 	}
 }
 
-func (g *Gateway) resolveAgent(ctx context.Context, voice gateway.AgentVoice) *resolvedAgent {
-	defer g.voices.settle(voice.Agent)
-	bot := g.agents.botFor(voice.Token.Secret())
+func (g *Gateway) resolveAgent(ctx context.Context, binding agentBinding) *resolvedAgent {
+	defer g.voices.settle(binding.slot)
+	bot := g.agents.botFor(binding.voice.Token.Secret())
 	appID, err := appIDOf(ctx, bot)
 	if err != nil {
 		if ctx.Err() == nil {
-			g.log.Warn("agent bot token rejected, the agent answers through the house bot", "agent", voice.Agent, "err", err)
+			g.log.Warn("agent bot token rejected, the agent answers through the house bot", "agent", binding.voice.Agent, "err", err)
 		}
 		return nil
 	}
-	g.voices.register(voice.Agent, bot, appID)
-	g.voices.registerGlobal(voice.Agent, g.agents.globalBotFor(voice.Token.Secret()))
-	return &resolvedAgent{voice: voice, bot: bot, appID: appID}
+	g.voices.register(binding.slot, bot, appID)
+	g.voices.registerGlobal(binding.slot, g.agents.globalBotFor(binding.voice.Token.Secret()))
+	return &resolvedAgent{slot: binding.slot, voice: binding.voice, bot: bot, appID: appID}
 }
 
 func appIDOf(ctx context.Context, bot *dctl.Client) (string, error) {

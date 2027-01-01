@@ -107,8 +107,8 @@ func newRoutedDesk(t *testing.T, table routeTable, voice gateway.AgentVoice, cal
 	client := botsWith(transport)("tok")
 	global := dctl.New("tok", "", dctl.WithGlobalCommands(), dctl.WithHTTPClient(&http.Client{Transport: transport}))
 	bots := newVoiceBots(nil)
-	bots.register(deskAgent, client, testAppID)
-	bots.registerGlobal(deskAgent, global)
+	bots.register(bots.slot(deskAgent), client, testAppID)
+	bots.registerGlobal(bots.slot(deskAgent), global)
 	rt, _ := newVoiceRouter(t, []gateway.AgentVoice{voice}, bots)
 	ctrl := directoryCtrl{fakeCtrl: newFakeCtrl(), voices: []gateway.AgentVoice{voice}}
 	return &Gateway{voices: bots, log: testLog(), msgs: testMessages(), deskWait: time.Second, slash: &slash{ctrl: ctrl, router: rt}}

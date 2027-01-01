@@ -15,7 +15,7 @@ func TestRefreshBotAsksForTheContentIntentOnceOnTheLiveSocket(t *testing.T) {
 	voice.Reply = gateway.ReplyInChannels
 	g := newRoutedDesk(t, deskRoutes(oneGuild()), voice, &calls)
 	socket := newWS(identifyingGateway(t, identify), "tok", testLog(), nil, nil, nil)
-	g.voices.attach(deskAgent, socket)
+	g.voices.attach(g.voices.slot(deskAgent), socket)
 	stop := runUntilStopped(t, socket)
 	defer stop()
 	waitForIdentify(t, identify, func(identified) bool { return true }, "the first connection")
@@ -40,7 +40,7 @@ func TestRefreshBotLeavesTheContentIntentOffForAMentionAgent(t *testing.T) {
 	var calls []string
 	g := newRoutedDesk(t, deskRoutes(oneGuild()), deskVoice(), &calls)
 	socket := newWS(identifyingGateway(t, identify), "tok", testLog(), nil, nil, nil)
-	g.voices.attach(deskAgent, socket)
+	g.voices.attach(g.voices.slot(deskAgent), socket)
 	stop := runUntilStopped(t, socket)
 	defer stop()
 	waitForIdentify(t, identify, func(identified) bool { return true }, "the first connection")

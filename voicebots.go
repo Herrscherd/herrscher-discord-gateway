@@ -2,11 +2,19 @@ package discord
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"unicode/utf8"
 
 	"github.com/Herrscherd/dctl"
+
+	"github.com/Herrscherd/herrscher-contracts/gateway"
+)
+
+var (
+	errBotNameTaken = errors.New("another live bot already has this name")
+	errBadBotName   = errors.New("the new name is not a valid bot name")
 )
 
 type ownBot struct {
@@ -15,25 +23,45 @@ type ownBot struct {
 	appID  string
 }
 
+type agentSlot struct {
+	name      string
+	resolving bool
+}
+
 type voiceBots struct {
 	house  *dctl.Client
 	places *placeCache
 
 	mu         sync.Mutex
 	own        map[string]ownBot
-	resolving  map[string]bool
+	slots      map[string]*agentSlot
 	sockets    map[string]*ws
 	generation uint64
 }
 
 func newVoiceBots(house *dctl.Client) *voiceBots {
-	return &voiceBots{house: house, places: newPlaceCache(), own: make(map[string]ownBot), resolving: make(map[string]bool), sockets: make(map[string]*ws)}
+	return &voiceBots{house: house, places: newPlaceCache(), own: make(map[string]ownBot), slots: make(map[string]*agentSlot), sockets: make(map[string]*ws)}
 }
 
-func (b *voiceBots) attach(agent string, socket *ws) {
+func (b *voiceBots) slot(agent string) *agentSlot {
+	if s, ok := b.slots[agent]; ok {
+		return s
+	}
+	s := &agentSlot{name: agent}
+	b.slots[agent] = s
+	return s
+}
+
+func (b *voiceBots) nameOf(slot *agentSlot) string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.sockets[agent] = socket
+	return slot.name
+}
+
+func (b *voiceBots) attach(slot *agentSlot, socket *ws) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.sockets[slot.name] = socket
 }
 
 func (b *voiceBots) socketOf(agent string) *ws {
@@ -45,19 +73,19 @@ func (b *voiceBots) socketOf(agent string) *ws {
 	return b.sockets[agent]
 }
 
-func (b *voiceBots) register(agent string, client *dctl.Client, appID string) {
+func (b *voiceBots) register(slot *agentSlot, client *dctl.Client, appID string) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.own[agent] = ownBot{client: client, appID: appID}
+	b.own[slot.name] = ownBot{client: client, appID: appID}
 	b.generation++
 }
 
-func (b *voiceBots) registerGlobal(agent string, global *dctl.Client) {
+func (b *voiceBots) registerGlobal(slot *agentSlot, global *dctl.Client) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	own := b.own[agent]
+	own := b.own[slot.name]
 	own.global = global
-	b.own[agent] = own
+	b.own[slot.name] = own
 }
 
 func (b *voiceBots) version() uint64 {
@@ -69,25 +97,32 @@ func (b *voiceBots) version() uint64 {
 	return b.generation
 }
 
-func (b *voiceBots) expect(agents []string) {
+func (b *voiceBots) expect(agents []string) []*agentSlot {
 	if b == nil {
-		return
+		return nil
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	slots := make([]*agentSlot, 0, len(agents))
 	for _, agent := range agents {
-		b.resolving[agent] = true
+		slot := b.slot(agent)
+		slot.resolving = true
+		slots = append(slots, slot)
 	}
 	b.generation++
+	return slots
 }
 
-func (b *voiceBots) settle(agent string) {
+func (b *voiceBots) settle(slot *agentSlot) {
 	if b == nil {
 		return
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	delete(b.resolving, agent)
+	slot.resolving = false
+	if _, live := b.own[slot.name]; !live && b.slots[slot.name] == slot {
+		delete(b.slots, slot.name)
+	}
 	b.generation++
 }
 
@@ -97,7 +132,8 @@ func (b *voiceBots) resolvingAgent(agent string) bool {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.resolving[agent]
+	slot, ok := b.slots[agent]
+	return ok && slot.resolving
 }
 
 func (b *voiceBots) awaiting() bool {
@@ -106,7 +142,46 @@ func (b *voiceBots) awaiting() bool {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return len(b.resolving) > 0
+	for _, slot := range b.slots {
+		if slot.resolving {
+			return true
+		}
+	}
+	return false
+}
+
+func (b *voiceBots) rename(agent, next string) error {
+	if b == nil {
+		return gateway.ErrNoOwnBot
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	slot, ok := b.slots[agent]
+	if !ok {
+		return gateway.ErrNoOwnBot
+	}
+	if agent == next {
+		return nil
+	}
+	if !validAgent(next) {
+		return fmt.Errorf("%w: %q", errBadBotName, next)
+	}
+	if _, taken := b.slots[next]; taken {
+		return fmt.Errorf("%w: %q", errBotNameTaken, next)
+	}
+	delete(b.slots, agent)
+	b.slots[next] = slot
+	slot.name = next
+	if bot, live := b.own[agent]; live {
+		delete(b.own, agent)
+		b.own[next] = bot
+	}
+	if socket, connected := b.sockets[agent]; connected {
+		delete(b.sockets, agent)
+		b.sockets[next] = socket
+	}
+	b.generation++
+	return nil
 }
 
 func (b *voiceBots) ownOf(agent string) (ownBot, bool) {

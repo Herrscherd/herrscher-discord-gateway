@@ -87,6 +87,16 @@ func (g *Gateway) RefreshBot(ctx context.Context, agent string) error {
 	return socket.setPresence(ctx, presenceFor(voice, &g.presenceSeen, g.log))
 }
 
+// RenameBot moves the bot of agent to newName on the live connection, and forgets the facts read under either name.
+func (g *Gateway) RenameBot(_ context.Context, agent, newName string) error {
+	if err := g.voices.rename(agent, newName); err != nil {
+		return err
+	}
+	g.facts.forget(agent)
+	g.facts.forget(newName)
+	return nil
+}
+
 func (g *Gateway) ownBotOf(agent string) (ownBot, bool) {
 	if g.voices == nil {
 		return ownBot{}, false
